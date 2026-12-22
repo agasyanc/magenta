@@ -1,6 +1,6 @@
-export type Tool = "move" | "pen" | "brush" | "rectangle" | "ellipse" | "text" | "hand"
+export type Tool = "move" | "pen" | "brush" | "rectangle" | "ellipse" | "frame" | "text" | "hand"
 const tools: Record<string, Tool> = {
-  KeyV: "move", KeyT: "text", KeyP: "pen", KeyB: "brush", KeyR: "rectangle", KeyL: "ellipse", KeyH: "hand"
+  KeyV: "move", KeyF:"frame", KeyT: "text", KeyP: "pen", KeyB: "brush", KeyR: "rectangle", KeyL: "ellipse", KeyH: "hand"
 }
 const arrows: Record<string, [number, number]> = {
   ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]
@@ -17,6 +17,8 @@ export function binding({ code, metaKey, ctrlKey, shiftKey, altKey }: Keys, tool
     return { action: "nudge", x: x * scale, y: y * scale } as const
   }
   if (mod) {
+    if (code==="KeyG" && altKey && !shiftKey) return { action:"wrapFrame" } as const
+    if (code==="KeyG" && shiftKey && !altKey) return { action:"unframe" } as const
     if (altKey) return
     if (shiftKey && code === "KeyC") return { action: "copyImage" } as const
     if (shiftKey && code === "KeyO") return { action: "outline" } as const

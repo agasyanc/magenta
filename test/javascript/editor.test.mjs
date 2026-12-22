@@ -1861,3 +1861,153 @@ test("copy image rasterizes text, strokes and exterior shadows without selection
   assert.deepEqual(mixed.pixel(185,70),[255,0,0,255])
   assert.equal(mixed.pixel(70,70)[3],0)
 })
+
+test("F adopts enclosed art, moving by label moves children, resizing only changes the frame",t=>{
+  const {key,drag,read} = rasterScene(t)
+  key("KeyF")
+  drag(60,60,300,300)
+  const [frame,shape]=read().objects
+  assert.equal(frame.type,"frame")
+  assert.equal(frame.clip,true)
+  assert.equal(shape.parentId,frame.id)
+  assert.deepEqual(frame.center,{x:180,y:180})
+  drag(79,48,119,78)
+  const [moved,child]=read().objects
+  assert.deepEqual(moved.center,{x:220,y:210})
+  assert.deepEqual(child.paths[0].nodes[0].p,{x:140,y:130})
+  drag(340,210,270,210)
+  const [resized,inside]=read().objects
+  assert.equal(resized.width,170)
+  assert.deepEqual(inside,child)
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read().objects,[moved,child])
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read().objects,[frame,shape])
+})
+
+test("wrap selection, duplicate nested frames, delete and unframe preserve child IDs and history",async t=>{
+  const {key,read,insert,editor} = rasterScene(t)
+  await insert()
+  const wrap=()=>key("KeyG",{ctrlKey:true,altKey:true})
+  key("KeyA",{ctrlKey:true})
+  wrap()
+  wrap()
+  const nested=read()
+  const [outer,inner,art,photo]=nested.objects
+  assert.deepEqual(nested.objects.map(i=>i.type),["frame","frame","vector","image"])
+  assert.equal(inner.parentId,outer.id)
+  assert.equal(art.parentId,inner.id)
+  assert.equal(photo.parentId,inner.id)
+  key("KeyD",{metaKey:true})
+  key("ArrowRight")
+  const [a,b,c,d]=read().objects.slice(4)
+  assert.notEqual(a.id,outer.id)
+  assert.equal(b.parentId,a.id)
+  assert.equal(c.parentId,b.id)
+  assert.equal(d.parentId,b.id)
+  assert.equal(c.paths[0].nodes[0].p.x,101)
+  assert.equal(d.center.x,401)
+  key("Delete")
+  assert.deepEqual(read(),nested)
+  key("KeyA",{metaKey:true})
+  key("KeyG",{metaKey:true,shiftKey:true})
+  assert.equal(read().objects[0].id,inner.id)
+  assert.equal(read().objects[0].parentId,undefined)
+  key("KeyZ",{ctrlKey:true})
+  assert.deepEqual(read(),nested)
+  editor.openFile(JSON.stringify(nested))
+  assert.deepEqual(read(),nested)
+})
+
+test("frame clipping applies to canvas, PNG copy and SVG while unclipped children can overflow",async t=>{
+  const {key,pointer,read,editor,fonts} = textScene(t)
+  const {image}=pngClipboard(t)
+  key("KeyF")
+  pointer("pointerdown",60,60)
+  pointer("pointerup",300,300)
+  const doc=read()
+  doc.objects[0].width=100
+  editor.openFile(JSON.stringify(doc))
+  const surface=skia.MakeSurface(800,600)
+  t.after(()=>surface.dispose())
+  const canvas=surface.getCanvas()
+  const alpha=x=>canvas.readPixels(x,175,{width:1,height:1,colorType:skia.ColorType.RGBA_8888,
+    alphaType:skia.AlphaType.Unpremul,colorSpace:skia.ColorSpace.SRGB})[3]
+  canvas.clear(skia.TRANSPARENT)
+  editor.animation.drawFrame(canvas,1,0)
+  assert.deepEqual([alpha(110),alpha(145),alpha(240)],[0,255,0])
+  const svg=await editorFormats(skia,fonts).write(editor.exportFile(),"svg").blob.text()
+  assert.match(svg,/clip-path="url\(#magenta-frame-/)
+  key("KeyA",{metaKey:true})
+  key("KeyC",{metaKey:true,shiftKey:true})
+  const png=await image()
+  assert.deepEqual([png.width,png.height],[100,240])
+  assert.deepEqual(png.pixel(50,90),[42,38,51,255])
+  doc.objects[0].clip=false
+  editor.openFile(JSON.stringify(doc))
+  canvas.clear(skia.TRANSPARENT)
+  editor.animation.drawFrame(canvas,1,0)
+  assert.equal(alpha(110),255)
+})
+
+test("moving art through a frame boundary updates ownership without changing world coordinates",t=>{
+  const {key,drag,read}=rasterScene(t)
+  key("KeyF")
+  drag(330,50,620,300)
+  drag(175,175,475,175)
+  const [frame,item]=read().objects
+  assert.equal(item.parentId,frame.id)
+  assert.equal(item.paths[0].nodes[0].p.x,400)
+  drag(475,175,175,175)
+  assert.equal(read().objects[1].parentId,undefined)
+})
+
+test("frame hierarchy rejects dangling, non-frame and cyclic parents",t=>{
+  const {key,drag,read}=rasterScene(t)
+  key("KeyF")
+  drag(60,60,300,300)
+  const doc=read()
+  for (const id of ["missing",doc.objects[1].id,doc.objects[0].id]) {
+    doc.objects[0].parentId=id
+    assert.throws(()=>parseDocument(JSON.stringify(doc)))
+  }
+})
+
+test("copy and cut preserve editable frame children, remap assets and paste into a new tree",async t=>{
+  const {key,read,host,insert}=rasterScene(t)
+  await insert()
+  key("KeyA",{metaKey:true})
+  key("KeyG",{metaKey:true,altKey:true})
+  const original=read()
+  const data = new Map()
+  const clipboardData={setData:(k,v)=>data.set(k,v),getData:k=>data.get(k) ?? "",files:[]}
+  const send=kind=>host.dispatchEvent(Object.assign(new Event(kind,{cancelable:true}),{clipboardData}))
+  send("copy")
+  send("paste")
+  const [frame,shape,image]=read().objects.slice(3)
+  assert.equal(shape.parentId,frame.id)
+  assert.equal(image.parentId,frame.id)
+  assert.notEqual(frame.id,original.objects[0].id)
+  assert.equal(read().assets.length,1)
+  assert.equal(image.assetId,original.assets[0].id)
+  send("cut")
+  assert.deepEqual(read(),original)
+})
+
+test("rotating a frame rotates its contents, while drawing inside assigns the new parent",t=>{
+  const {key,read,drag}=rasterScene(t)
+  key("KeyF")
+  drag(320,100,620,400)
+  key("KeyR")
+  drag(360,150,460,200)
+  const [outside,frame,item]=read().objects
+  assert.equal(item.parentId,frame.id)
+  drag(350,88,370,108)
+  const moved=read().objects
+  assert.deepEqual(moved[0],outside)
+  assert.deepEqual(moved[2].paths[0].nodes[0].p,{x:380,y:170})
+  key("KeyR",{shiftKey:true})
+  const rotated=read().objects
+  assert.notDeepEqual(rotated[2].paths[0].nodes[0].p,moved[2].paths[0].nodes[0].p)
+  assert.deepEqual(rotated[0],outside)
+})

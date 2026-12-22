@@ -9,7 +9,9 @@ class EditorTest < ActionDispatch::IntegrationTest
     assert_select 'link[rel=stylesheet][href*="palka"]', 1
     assert_select "button#files", 1
     assert_select "template#server-content form", 1
-    assert_select "#tools button[data-tool]", 7
+    assert_select "#tools button[data-tool]", 8
+    assert_select "button[data-tool=frame]", 1
+    assert_select "#frame-panel[hidden]", 1
     assert_select "button[data-tool=text]", 1
     assert_select "#text-panel[hidden]", 1
     assert_select "#text-panel select[name=sizing] option", 3

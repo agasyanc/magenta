@@ -64,7 +64,7 @@ Formats in `app/javascript/files/formats.ts` convert those blobs to native
 documents and optionally export them. New importers can register a file
 extension without changing the Rails controller or editor interactions.
 
-Version 11 reads versions 1 through 10 and uses JSON with a `format` marker (`magenta`), `version`, document
+Version 12 reads versions 1 through 11 and uses JSON with a `format` marker (`magenta`), `version`, document
 `id`, `name`, an ordered `objects` array (back to front) and an
 `assets` array for embedded originals. Image objects reference a shared
 asset ID and store their center, dimensions, rotation in radians and optional
@@ -73,6 +73,27 @@ stable ID, type `vector`, paint settings and one or more paths. Each path
 stores its closed flag and ordered anchors. Positions are in world units,
 with Bézier controls stored as offsets from their anchor. The camera, tools,
 selection and undo stack stay in the editor session.
+
+### Frames
+
+Press **F** and drag to draw a frame. Hold Shift for a square or Alt to
+draw from the center. A click creates a 100 × 100 frame. Drawing around
+existing objects adopts fully enclosed siblings. Frames can nest.
+
+- Use **Cmd/Ctrl+Alt+G** to wrap the selection and **Cmd/Ctrl+Shift+G**
+  to remove a frame while keeping its contents.
+- Drag the name above a frame to move it with its children. Select a child
+  directly to edit it. Dragging its center across the frame boundary changes
+  its parent. Resizing a single frame keeps child geometry in place.
+- The Frame panel edits name, width, height, background color, opacity and
+  **Clip content**. Clipping is on by default and also applies to SVG and PNG.
+- Delete removes the full subtree. Alt-drag and Cmd/Ctrl+D duplicate it.
+  Copy and paste use editable frame data in browsers that preserve custom
+  clipboard formats, with SVG as the plain-text representation.
+
+Version 12 stores a frame as a block with a name, background color and clip
+flag. Children reference a frame by `parentId` and keep world coordinates.
+The object list stores each frame followed by its descendants in paint order.
 
 ### Animation data and frame sampling
 

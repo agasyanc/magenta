@@ -1,3 +1,7 @@
+import { svgMarkup } from "./files/formats"
+import { frameControls } from "./frame_controls"
+import { adopt, frameSelection, unpackFrames, followFrames, childrenOf, drawContainer, extent, frameAt, makeFrame, orderFrames, reparent, subtree, visibleAt, type Item } from "./frames"
+import type { FrameObject } from "./document"
 import { selectionPNG } from "./copy_image"
 import { animationProperties, pruneTracks, sampleObject, validateTracks, type AnimationKey, type AnimationTrack } from "./animation"
 import { beginEffects } from "./effects"
@@ -115,6 +119,13 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
       notify("Could not read the texture. Try PNG, JPEG, WebP or GIF.", "error")
     }
   }
+  const frames = frameControls(camera,update=>{
+    if (pointer!==undefined) return
+    const previous=save()
+    update()
+    commit(previous)
+    refresh()
+  },refresh)
   const panel = document.getElementById?.("appearance")
   const inspector = panel && appearanceControls(panel, update => {
     if (pointer !== undefined) return
@@ -167,6 +178,7 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
       for (const item of blocks) {
         if (item.type !== "text" || !item.text.trim()) continue
         const glyphs = outlineText(item,typography.layout(item),fonts)
+        for (const glyph of glyphs) glyph.parentId=item.parentId
         if (glyphs.length) replacements.set(item,glyphs)
       }
     } catch (error) {
@@ -185,9 +197,72 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     commit(previous)
   }
 
+  function simplifySelection() {
+    const included = subtree(doc.objects,blocks)
+    const parents = new Set([...included].map(item=>item.id))
+    for (const item of included) {
+      if (!item.parentId || !parents.has(item.parentId)) continue
+      if (item.type==="vector") {
+        for (const n of shapeKnots(item)) selected.delete(n)
+        if (active===item) active=undefined
+      } else blocks.delete(item)
+    }
+  }
+
+  function createFrame(start:Point) {
+    select()
+    const frame = makeFrame(doc.objects,start.add(new Point(50,50)),100,100)
+    doc.objects.push(frame)
+    blocks.add(frame)
+    drag = (p,event)=>{
+      if (start.distance(p)*camera.zoom<=4) return
+      const rect = bounds(box(start,magnet(p,event),false,event.shiftKey,event.altKey).nodes.map(n=>n.p))
+      frame.center=rect.center
+      frame.width=Math.max(1,rect.width)
+      frame.height=Math.max(1,rect.height)
+    }
+    finish=()=>{
+      adopt(doc.objects,frame)
+      choose("move")
+    }
+  }
+
+  function wrapFrame() {
+    simplifySelection()
+    const roots:Item[] = [...blocks,...pickedShapes()]
+    if (!roots.length) return
+    const rect=bounds(roots.flatMap(extent))
+    const frame=makeFrame(doc.objects,rect.center,Math.max(1,rect.width),Math.max(1,rect.height))
+    if (roots.every(item=>item.parentId===roots[0].parentId)) frame.parentId=roots[0].parentId
+    const top=Math.max(...roots.map(item=>doc.objects.indexOf(item)))
+    doc.objects.splice(top,0,frame)
+    for (const item of roots) item.parentId=frame.id
+    select()
+    blocks.add(frame)
+    choose("move")
+  }
+
+  function unframe() {
+    simplifySelection()
+    const removed = new Map([...blocks].filter((item):item is FrameObject=>item.type==="frame").map(f=>[f.id,f]))
+    if (!removed.size) return
+    select()
+    doc.objects=doc.objects.filter(item=>!removed.has(item.id))
+    for (const item of doc.objects) {
+      const parent = item.parentId && removed.get(item.parentId)
+      if (!parent) continue
+      item.parentId=parent.parentId
+      if (item.type==="vector") {
+        active ??= item
+        shapeKnots(item).forEach(n=>selected.add(n))
+      } else blocks.add(item)
+    }
+  }
+
   function createText(start: Point) {
     select()
     const item = textBlock(start)
+    item.parentId=frameAt(doc.objects,start)?.id
     doc.objects.push(item)
     blocks.add(item)
     typography!.reflow(item,start)
@@ -233,6 +308,7 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
       selected: [...selected].map(n => index.get(n)).filter(i => i !== undefined) }
   }
   function commit(snapshot: Snapshot) {
+    doc.objects=orderFrames(doc.objects)
     for (const item of doc.objects) {
       identifyParts(item)
       pruneTracks(item)
@@ -273,19 +349,24 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
   }
   function duplicate() {
     const originals = new Map(parts().map(s => [s.id, s]))
-    const copies: (VectorObject | Block)[] = []
+    const included = subtree(doc.objects,blocks)
+    const copies:Item[] = []
+    const ids = new Map<string,string>()
+    const descendants = new Set<Item>()
     for (const item of doc.objects) {
-      if (item.type !== "vector") {
-        if (blocks.has(item)) copies.push({ ...item, id: newId() })
-      } else {
-        const part = originals.get(item.id)
-        if (part) copies.push(duplicateVector(part))
-      }
+      const parent = item.parentId && ids.get(item.parentId)
+      const part = item.type==="vector" ? (included.has(item) ? item : originals.get(item.id)) : undefined
+      if (!part && !included.has(item)) continue
+      const copy = item.type==="vector" ? duplicateVector(part!) : {...item,id:newId()}
+      if (parent) { copy.parentId=parent; descendants.add(copy) }
+      ids.set(item.id,copy.id)
+      copies.push(copy)
     }
     if (!copies.length) return
     doc.objects.push(...copies)
     select()
     for (const copy of copies) {
+      if (descendants.has(copy)) continue
       if (copy.type !== "vector") blocks.add(copy)
       else {
         active = copy
@@ -309,6 +390,7 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
       })
       const snapshot = save()
       doc.assets = assets
+      for (const item of added) item.parentId=frameAt(doc.objects,item.center)?.id
       doc.objects.push(...added)
       select()
       blocks.add(added.at(-1)!)
@@ -332,6 +414,31 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
   })
   window.addEventListener("paste", e => {
     if (editing || pointer !== undefined || !e.clipboardData || (e.target instanceof HTMLElement && e.target.matches("input,textarea,select"))) return
+    const native=e.clipboardData.getData("application/x-magenta-frames")
+    if (native?.startsWith('{"format":"magenta"') && native.length<=48_000_000) {
+      e.preventDefault()
+      const center=camera.toWorld(canvas.clientWidth/2,canvas.clientHeight/2)
+      try {
+        const {items,roots,assets}=unpackFrames(native,doc,center)
+        for (const asset of assets.slice(doc.assets.length)) cache.get(asset)
+        const previous=save()
+        doc.assets=assets
+        doc.objects.push(...items)
+        select()
+        for (const item of roots) {
+          if (item.type==="vector") {
+            active ??= item
+            shapeKnots(item).forEach(n=>selected.add(n))
+          } else blocks.add(item)
+        }
+        choose("move")
+        commit(previous)
+      } catch {
+        cache.retain(doc.assets)
+        notify("Cannot paste this frame.","error")
+      }
+      return
+    }
     const files = imageFiles(e.clipboardData)
     if (files.length && !e.clipboardData.getData("image/svg+xml")) {
       e.preventDefault()
@@ -351,6 +458,7 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     e.preventDefault()
     const snapshot = save()
     if (assets.length > doc.assets.length) doc.assets = assets
+    reparent(doc.objects,added)
     doc.objects = doc.objects.concat(added)
     commit(snapshot)
     select(added.at(-1))
@@ -360,7 +468,8 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
   async function copyImage() {
     if (pointer!==undefined || editing) return
     const shapes = new Set(pickedShapes())
-    const items = doc.objects.filter(item=>item.type==="vector" ? shapes.has(item) : blocks.has(item))
+    const included = subtree(doc.objects,[...shapes,...blocks])
+    const items = doc.objects.filter(item=>included.has(item))
     if (!items.length) { notify("Select objects to copy as PNG."); return }
     if (!navigator.clipboard?.write || typeof ClipboardItem==="undefined") {
       notify("Copy as PNG requires clipboard access over HTTPS or localhost.", "error")
@@ -368,7 +477,14 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     }
     try {
       const assets = new Map(doc.assets.map(asset=>[asset.id,asset]))
-      const png = selectionPNG(kit,items,(ctx,item)=>drawItem(ctx,item,assets,false),typography)
+      const children = childrenOf(items)
+      const ids = new Set(items.map(item=>item.id))
+      function paintItem(ctx:Canvas,item:Item) {
+        drawItem(ctx,item,assets,false,()=>children.get(item.id)?.forEach(child=>paintItem(ctx,child)))
+      }
+      const png = selectionPNG(kit,items,(ctx,item)=>{
+        if (!item.parentId || !ids.has(item.parentId)) paintItem(ctx,item)
+      },typography)
       if (!png) { notify("Nothing visible to copy."); return }
       await navigator.clipboard.write([new ClipboardItem({"image/png":png})])
       notify("Copied as PNG")
@@ -379,8 +495,24 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
   }
 
   function copy(e: ClipboardEvent) {
-    if (!active || !e.clipboardData || pointer !== undefined) return
+    if (!e.clipboardData || pointer !== undefined || editing) return
     if (e.target instanceof HTMLElement && e.target.closest("dialog, input, textarea, select")) return
+    if ([...blocks].some(item=>item.type==="frame")) {
+      const selection=frameSelection(doc,[...blocks,...pickedShapes()])
+      const content=serializeDocument(selection)
+      e.preventDefault()
+      e.clipboardData.setData("text/plain",fonts ? svgMarkup(selection,kit,fonts) : content)
+      e.clipboardData.setData("application/x-magenta-frames",content)
+      if (e.type==="cut") {
+        const previous=save()
+        const removed=new Set(selection.objects.map(item=>item.id))
+        doc.objects=doc.objects.filter(item=>!removed.has(item.id))
+        select()
+        commit(previous)
+      }
+      return
+    }
+    if (!active) return
     e.preventDefault()
     const textures = new TextureExport(doc.assets,cache.get)
     const markup = parts().flatMap(s => {
@@ -500,13 +632,16 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
   }
 
   function transformSelection(points: Anchor[], code: string, backwards: boolean) {
+    const follow=followFrames(doc.objects,blocks)
     const group = groupBlocks(blocks)
     transformNodes([...points, ...group.points], code, backwards)
     group.apply()
+    follow()
   }
 
   function deleteBlocks() {
-    doc.objects = doc.objects.filter(s => s.type === "vector" || !blocks.has(s))
+    const removed = subtree(doc.objects,blocks)
+    doc.objects = doc.objects.filter(s=>!removed.has(s))
     blocks.clear()
   }
 
@@ -523,18 +658,35 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
       const grip = blockHit(image, p, z, true)
       if (grip && grip.type !== "body") return { item: image, grip }
     }
-    for (let i = doc.objects.length - 1; i >= 0; i--) {
-      const item = doc.objects[i]
+    const visible = visibleAt(doc.objects,p)
+    const hasFrames = visible.some(item=>item.type==="frame")
+    for (let i=visible.length-1;i>=0;i--) {
+      const item=visible[i]
+      if (item.type==="frame") {
+        const delta=p.subtract(blockCorners(item)[0].p).multiply(z)
+        if (delta.y>=-22 && delta.y<0 && delta.x>=0 && delta.x<=(frames?.labelWidth(item) ?? 60))
+          return {item,grip:{type:"body",axis:"center"} as const}
+      }
       if (item.type !== "vector") {
         const grip = blockHit(item, p, z, false)
         if (grip) return { item, grip }
-      } else if (markerAt(shapeKnots(item), p, 4/z) || item.paths.some(path => segmentAt(path,p,4/z))) return
+      } else {
+        if (markerAt(shapeKnots(item), p, 4/z) || item.paths.some(path => segmentAt(path,p,4/z))) return
+        if (hasFrames && kit.Path && layers(appearance(item)).some(l=>l.kind==="fill" && l.visible)) {
+          const path=kit.Path.MakeFromSVGString(pathData(item))
+          if (item.evenOdd) path?.setFillType(kit.FillType.EvenOdd)
+          const inside=path?.contains(p.x,p.y)
+          path?.delete()
+          if (inside) return {vector:item}
+        }
+      }
     }
   }
 
   function hover(p: Point, keys: Modifiers) {
     const hit = doc.objects.length && !frameHit(targets(), p, camera.zoom) && pickBlock(p)
     if (hit) {
+      if (hit.vector) { canvas.style.cursor="move"; return }
       const { grip, item } = hit
       if (hovered) { hovered = undefined; refresh() }
       if (grip.type === "body") canvas.style.cursor = "move"
@@ -658,7 +810,7 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     if (cmd.action === "cancel") {
       if (pointer !== undefined) cancel()
       else if (tool === "pen" || tool === "move") select()
-      else if (tool === "brush" || tool === "hand") choose("move")
+      else choose("move")
       preview = undefined
       guides = {}
       refresh()
@@ -676,7 +828,12 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
       return
     }
     if (pointer !== undefined) return
-    if (cmd.action === "history") {
+    if (cmd.action==="wrapFrame" || cmd.action==="unframe") {
+      const snapshot=save()
+      if (cmd.action==="wrapFrame") wrapFrame()
+      else unframe()
+      commit(snapshot)
+    } else if (cmd.action === "history") {
       const snapshot = (cmd.redo ? redo : undo).pop()
       if (snapshot) {
         (cmd.redo ? undo : redo).push(save())
@@ -688,7 +845,9 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
       else if (tool === "pen") { select(); preview = undefined }
 
     } else if (cmd.action === "all") {
+      select()
       for (const obj of doc.objects) {
+        if (obj.parentId) continue
         if (obj.type !== "vector") blocks.add(obj)
         else {
           active ??= obj
@@ -702,7 +861,11 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
         if (blocks.size) {
           if (cmd.action === "delete") deleteBlocks()
           if (cmd.action === "nudge") {
-            for (const item of blocks) item.center = item.center.add(new Point(cmd.x, cmd.y))
+            const delta=new Point(cmd.x,cmd.y)
+            for (const item of subtree(doc.objects,blocks)) {
+              if (item.type!=="vector") item.center=item.center.add(delta)
+              else for (const node of nodes(item)) if (!selected.has(node)) node.p=node.p.add(delta)
+            }
           }
           if (cmd.action === "transform" && !active) transformSelection([], cmd.code, cmd.backwards)
         }
@@ -774,7 +937,7 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     const z = camera.zoom
     const previous = [...selected]
     const previousBlocks = [...blocks]
-    const ordered = vectors().slice().reverse()
+    const ordered = visibleAt(doc.objects,start).filter((i):i is VectorObject=>i.type==="vector").reverse()
     const groupFrame = groupBlocks(blocks)
     const points = singleBlock() ? [] : [...previous, ...groupFrame.points]
     const grip = frameHit(points, start, z)
@@ -787,7 +950,8 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     if (control && control.type !== "body") {
       resolver = references(vectors(), selected, camera.visibleRect(canvas.clientWidth, canvas.clientHeight))
       const transform = frameDrag(points, start, z, e.ctrlKey || e.metaKey, (p, d, k, mirror) => snap([p], d, k, mirror))!
-      drag = (p, keys) => { transform(p, keys); groupFrame.apply() }
+      const follow=followFrames(doc.objects,blocks)
+      drag = (p, keys) => { transform(p, keys); groupFrame.apply(); follow() }
       return
     }
     if (control && blocks.size) {
@@ -796,22 +960,40 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     }
     const hit = doc.objects.length && !control && pickBlock(start)
     if (hit) {
+      if (hit.vector) {
+        const shape=hit.vector
+        const knots=shapeKnots(shape)
+        const included=knots.every(n=>selected.has(n))
+        if (!included && !e.shiftKey) select(shape)
+        knots.forEach(n=>selected.add(n))
+        active=shape
+        simplifySelection()
+        beginMove(start,e,()=>{
+          if (included && e.shiftKey) knots.forEach(n=>selected.delete(n))
+          active=pickedShapesFromPoints()[0]
+        })
+        return
+      }
       if (hit.grip.type !== "body") {
         const item = hit.item
         if (item.type === "text" && hit.grip.type !== "rotate") resizeText(item,start,hit.grip.axis)
-        else drag = blockDrag(item,start,z)
+        else if (item.type==="frame" && hit.grip.type==="rotate") {
+          const transform=blockDrag(item,start,z),follow=followFrames(doc.objects,blocks)
+          drag=(p,keys)=>{transform(p,keys);follow()}
+        } else drag = blockDrag(item,start,z)
         return
       }
       const included = blocks.has(hit.item)
       if (!e.shiftKey && !included || !selected.size && !blocks.size) select()
       blocks.add(hit.item)
+      simplifySelection()
       beginMove(start, e, () => {
         if (e.shiftKey && included) blocks.delete(hit.item)
       })
       return
     }
     if (!e.shiftKey) blocks.clear()
-    const all = vectors().flatMap(shapeKnots)
+    const all = ordered.slice().reverse().flatMap(shapeKnots)
     const marker = markerAt(all, start, 4 / z)
     const edge = marker ? undefined : ordered.flatMap(s => s.paths)
       .map(path => segmentAt(path, start, 4 / z)).find(Boolean)
@@ -849,6 +1031,7 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
           const { x, y } = n.p
           if (x >= marquee.left && x <= marquee.right && y >= marquee.top && y <= marquee.bottom) selected.add(n)
         }
+        simplifySelection()
         active = pickedShapesFromPoints()[0]
       }
       finish = () => { marquee = undefined }
@@ -896,20 +1079,24 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
         if (raw.length() * camera.zoom <= 4) return
         if (e.altKey) duplicate()
         else if (!blocks.size && (e.ctrlKey || e.metaKey)) extrude(vectors(), selected)
-        moving = [...selected]
-        placements = [...blocks].map(item => ({ item, center: item.center }))
+        const included=subtree(doc.objects,blocks)
+        moving=[...new Set([...selected,...[...included].flatMap(item=>item.type==="vector" ? shapeKnots(item) : [])])]
+        placements=[...included].flatMap(item=>item.type==="vector" ? [] : [{item,center:item.center}])
         sources = moving.map(n => n.p).concat([...blocks].flatMap(item => blockCorners(item).map(n => n.p)))
-        resolver = references(vectors(), selected, camera.visibleRect(canvas.clientWidth, canvas.clientHeight))
+        resolver = references(vectors(), new Set(moving), camera.visibleRect(canvas.clientWidth, canvas.clientHeight))
         update = translation(moving, vectors())
       }
       const onlyHandles = !placements.length && moving.every(n => n instanceof Handle)
       guides = {}
       const constrained = keys.shiftKey && !onlyHandles ? snapDirection(raw, Math.PI / 4) : raw
-      const delta = placements.length && !moving.length ? constrained : snap(sources, constrained, keys)
+      const delta = placements.length && !selected.size ? constrained : snap(sources, constrained, keys)
       for (const { item, center } of placements) item.center = center.add(delta)
       update(delta, !e.altKey && keys.altKey, keys.shiftKey)
     }
-    finish = () => { if (!update) click?.() }
+    finish = () => {
+      if (!update) click?.()
+      else reparent(doc.objects,[...blocks,...pickedShapesFromPoints().filter(s=>nodes(s).every(n=>selected.has(n)))])
+    }
   }
 
   function pull(node: Anchor, start: Point, side?: "left" | "right") {
@@ -970,6 +1157,7 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
       else end.path.nodes.push(node)
     } else {
       const shape = vector({ paths: [{ nodes: [node], closed: false }] })
+      shape.parentId=frameAt(doc.objects,start)?.id
       doc.objects.push(shape)
       select(shape)
     }
@@ -1083,12 +1271,14 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
       if (drag) { refresh(); return true }
       gradient.close()
     }
-    if (tool === "text") createText(raw)
+    if (tool==="frame") createFrame(raw)
+    else if (tool === "text") createText(raw)
     else if (tool === "move") move(raw, e)
     else if (tool === "pen") penDown(raw, e.shiftKey, e)
     else {
       const start = tool === "brush" ? raw : magnet(raw, e)
       const shape = vector({ paths: [], fill: tool !== "brush" })
+      shape.parentId=frameAt(doc.objects,start)?.id
       doc.objects.push(shape)
       select(shape)
       if (tool === "brush") {
@@ -1184,7 +1374,11 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     if (pointer === e.pointerId) cancel()
   }, true)
 
-  function drawItem(ctx:Canvas,shape:VectorObject | Block,assets:Map<string,ImageAsset>,interactive:boolean) {
+  function drawItem(ctx:Canvas,shape:Item,assets:Map<string,ImageAsset>,interactive:boolean,children:()=>void) {
+    if (shape.type==="frame") {
+      drawContainer(kit,ctx,paint,shape,children,interactive ? frames?.preview(shape) : undefined)
+      return
+    }
     if (shape.type === "text") {
       const z = camera.zoom
       typography!.draw(ctx, interactive ? controls!.preview(shape) : shape, z, interactive && editing?.item === shape ? controls!.input : undefined)
@@ -1240,6 +1434,7 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     const shapes = time === undefined && (tool === "move" || tool === "brush" || tool === "pen") ? pickedShapes() : []
     if (time === undefined) {
       const text = singleBlock()
+      frames?.show(doc.objects,!hand && tool==="move" && text?.type==="frame" ? text : undefined)
       controls?.show(!hand && tool === "move" && text?.type === "text" ? text : undefined)
       if (gradient.active && !gradient.target(shapes)) gradient.close()
       if (bitmap.active && !bitmap.target(shapes)) bitmap.close()
@@ -1247,13 +1442,15 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     }
     typography?.retain(new Set(doc.objects.filter(s => s.type === "text").map(s => s.id)))
     const assets = new Map(doc.assets.map(asset => [asset.id, asset]))
-    for (const source of doc.objects) {
+    const groups = childrenOf(doc.objects)
+    function render(source:Item) {
+      const children = ()=>groups.get(source.id)?.forEach(render)
       if (time===undefined || !source.tracks?.length) {
-        drawItem(ctx,source,assets,time===undefined)
-        continue
+        drawItem(ctx,source,assets,time===undefined,children)
+        return
       }
       const {item,pose} = sampleObject(source,time)
-      if (!pose.visible || !pose.opacity) continue
+      if (!pose.visible || !pose.opacity) return
       const center = source.type==="vector" ? gradientFrame(source).world({x:.5,y:.5}) : source.center
       if (item.type==="text" && source.type==="text" && typography) {
         const base = typography.layout(source)
@@ -1273,10 +1470,11 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
         ctx.saveLayer(alpha)
         alpha.delete()
       }
-      drawItem(ctx,item,assets,false)
+      drawItem(ctx,item,assets,false,children)
       if (pose.opacity<1) ctx.restore()
       ctx.restore()
     }
+    groups.get(undefined)?.forEach(render)
     if (time!==undefined) { ctx.restore(); return }
     const editingTexture = !hand && bitmap.active && bitmap.target(shapes)
     if (editingTexture) {
@@ -1313,7 +1511,7 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     }
     const showNodes = !hand && (tool === "move" || tool === "pen")
     if (showNodes) {
-      const anchors = vectors().flatMap(nodes)
+      const anchors = vectors().filter(s=>!s.parentId || s===active || shapeKnots(s).some(n=>selected.has(n))).flatMap(nodes)
       paint.setStrokeWidth(1 / z)
       for (const n of anchors) {
         for (const side of ["left", "right"] as const) {
@@ -1347,7 +1545,7 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     paint.setStrokeWidth(1 / z)
     paint.setColor(pink)
     const image = singleBlock()
-    if (!hand && (tool === "move" || (tool === "text" && pointer !== undefined))) {
+    if (!hand && (tool === "move" || ((tool === "frame" || tool === "text") && pointer !== undefined))) {
       if (image) drawBlockFrame(kit, ctx, image, z, paint)
       else for (const item of blocks) {
         const points = blockCorners(item)

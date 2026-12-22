@@ -8,7 +8,7 @@ class ServerFile < ApplicationRecord
   private
     def magenta_document
       data = JSON.parse(content.to_s)
-      return if data.is_a?(Hash) && data["format"] == "magenta" && (1..11).include?(data["version"]) &&
+      return if data.is_a?(Hash) && data["format"] == "magenta" && (1..12).include?(data["version"]) &&
         data["id"].is_a?(String) && data["id"].present? && data["name"].is_a?(String) &&
         data["objects"].is_a?(Array) && data["assets"].is_a?(Array)
 

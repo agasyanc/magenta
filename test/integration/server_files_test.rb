@@ -2,7 +2,7 @@ require "test_helper"
 
 class ServerFilesTest < ActionDispatch::IntegrationTest
   setup do
-    @content = { format: "magenta", version: 11, name: "Test", id: "abc", objects: [], assets: [] }.to_json
+    @content = { format: "magenta", version: 12, name: "Test", id: "abc", objects: [], assets: [] }.to_json
     get root_path
   end
 
@@ -40,7 +40,10 @@ class ServerFilesTest < ActionDispatch::IntegrationTest
                width: 16, cap: "round", join: "miter", miterLimit: 4, position: "outside", dash: [ 40, 24, 0, 24 ], dashOffset: -8 }
     shadow = { id: "fx", kind: "effect", type: "inner", visible: true, color: "#000000", x: 2, y: -3, blur: 6 }
     tracks = [ { path: [ "layer", "fx", "blur" ], keys: [ { time: 0, value: 6 }, { time: 1, value: 12 } ] } ]
-    document["objects"] << { type: "vector", id: "shape", tracks: tracks, appearance: [ layer, stroke, shadow ], paths: [ { closed: true, nodes: nodes } ] }
+    document["objects"] << { type: "frame", id: "frame", name: "Cover", color: "#ffffff", clip: true,
+                             center: { x: 50, y: 50 }, width: 100, height: 100, rotation: 0 }
+    document["objects"] << { type: "vector", id: "shape", parentId: "frame", tracks: tracks,
+                             appearance: [ layer, stroke, shadow ], paths: [ { closed: true, nodes: nodes } ] }
     content = document.to_json
     post server_files_path, params: { name: "Pattern", content: content }, as: :json
     assert_response :created
@@ -65,7 +68,7 @@ class ServerFilesTest < ActionDispatch::IntegrationTest
 
   test "rejects malformed or unsupported documents" do
     assert_no_difference "ServerFile.count" do
-      [ "not json", "{}", @content.sub('"version":11', '"version":110') ].each do |bad|
+      [ "not json", "{}", @content.sub('"version":12', '"version":120') ].each do |bad|
         post server_files_path, params: { name: "Bad", content: bad }, as: :json
         assert_response :unprocessable_content
       end

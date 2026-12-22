@@ -1,3 +1,4 @@
+import { orderFrames } from "./frames"
 import { validateTracks, type Animated } from "./animation"
 import { isTexture } from "./texture"
 import { Appearance } from "@agasyanc/palka/appearance"
@@ -6,7 +7,7 @@ import { Point } from "@agasyanc/palka/geometry"
 import type { Anchor, Contour, Shape } from "./geometry"
 
 // Objects are stored in paint order. Geometry has no dependency on document IDs.
-export type VectorObject = Shape & { id: string, type: "vector" }
+export type VectorObject = Shape & { id: string, parentId?:string, type: "vector" }
 export type ImageAsset = Readonly<{ id: string, data: string }>
 export type ImageObject = BlockGeometry & { type: "image", assetId: string }
 export type CharacterStyle = {
@@ -19,14 +20,16 @@ export type TextObject = BlockGeometry & CharacterStyle & {
   type: "text", text: string, runs?: TextRun[], align: "Left" | "Center" | "Right"
   column?: number, fixedHeight?: number
 }
-export type Block = ImageObject | TextObject
+export type FrameObject = BlockGeometry & { type:"frame", name:string, color:string, clip:boolean }
+export type Block = ImageObject | TextObject | FrameObject
 type BlockGeometry = Animated & {
+  parentId?:string
   id: string
   center: Point, width: number, height: number, rotation: number, flipY?: boolean, shear?: number
 }
 export type MagentaDocument = {
   format: "magenta"
-  version: 11
+  version: 12
   id: string
   name: string
   objects: (VectorObject | Block)[]
@@ -39,7 +42,7 @@ export function newId() {
 }
 
 export function newDocument(name = "Untitled"): MagentaDocument {
-  return { format: "magenta", version: 11, id: newId(), name, objects: [], assets: [] }
+  return { format: "magenta", version: 12, id: newId(), name, objects: [], assets: [] }
 }
 
 export function vector(shape: Shape): VectorObject {
@@ -133,7 +136,7 @@ export function parseDocument(text: string, shared?: ImageAsset[]): MagentaDocum
   const doc: Omit<MagentaDocument, "version"> & { version: number } = JSON.parse(text)
   check(doc?.format === "magenta")
   const legacy = doc.version === 1
-  if (![1,2,3,4,5,6,7,8,9,10,11].includes(doc.version)) throw new Error("Unsupported Magenta document version")
+  if (![1,2,3,4,5,6,7,8,9,10,11,12].includes(doc.version)) throw new Error("Unsupported Magenta document version")
   check(typeof doc.id === "string" && doc.id && typeof doc.name === "string")
   check(Array.isArray(doc.assets) && (!legacy || !doc.assets.length) && Array.isArray(doc.objects))
   const ids = new Set([doc.id])
@@ -144,16 +147,21 @@ export function parseDocument(text: string, shared?: ImageAsset[]): MagentaDocum
     return { id: asset.id, data: asset.data }
   })
   const resources = new Set(assets.map(a => a.id))
-  const objects = doc.objects.map(obj => {
+  const objects = doc.objects.map((obj):VectorObject|Block => {
     check(obj && typeof obj.id === "string" && obj.id && !ids.has(obj.id))
     ids.add(obj.id)
-    if (obj.type === "image" || obj.type === "text") {
+    if (obj.type === "image" || obj.type === "text" || obj.type==="frame") {
       check(obj.shear === undefined || Number.isFinite(obj.shear))
       check(obj.flipY === undefined || typeof obj.flipY === "boolean")
       check(Number.isFinite(obj.rotation))
       check(Number.isFinite(obj.width) && obj.width > 0 && Number.isFinite(obj.height) && obj.height > 0)
       const geometry = { id: obj.id, center: point(obj.center),
         width: obj.width, height: obj.height, rotation: obj.rotation, flipY: obj.flipY, shear: obj.shear }
+      if (obj.type==="frame") {
+        check(doc.version>=12 && typeof obj.name==="string" && obj.name.trim() && typeof obj.clip==="boolean" && typeof obj.color==="string")
+        readColor(obj.color)
+        return {...geometry,type:"frame",name:obj.name,clip:obj.clip,color:obj.color}
+      }
       if (obj.type === "image") {
         check(resources.has(obj.assetId))
         return { ...geometry, type: obj.type, assetId: obj.assetId }
@@ -190,6 +198,11 @@ export function parseDocument(text: string, shared?: ImageAsset[]): MagentaDocum
   })
   const assetIds = [...resources]
   objects.forEach((item:VectorObject|Block,i)=>{
+    const parent = doc.objects[i].parentId
+    if (parent!==undefined) {
+      check(doc.version>=12 && typeof parent==="string" && parent.length)
+      item.parentId=parent
+    }
     identifyParts(item,true)
     const tracks = doc.objects[i].tracks
     if (tracks !== undefined) {
@@ -197,5 +210,5 @@ export function parseDocument(text: string, shared?: ImageAsset[]): MagentaDocum
       item.tracks = validateTracks(item,tracks,assetIds)
     }
   })
-  return { format: "magenta", version: 11, id: doc.id, name: doc.name, objects, assets }
+  return { format: "magenta", version: 12, id: doc.id, name: doc.name, objects:orderFrames(objects), assets }
 }

@@ -148,6 +148,7 @@ function bindings(source:Item, assets?:readonly string[], requested?:AnimationTr
     point(["center"],item.center,p=>{item.center=p})
     const add = props(item,[])
     add("width",positive); add("height",positive); add("rotation"); add("shear",undefined,0); add("flipY",undefined,false)
+    if (item.type==="frame") { add("color","color"); add("clip") }
     if (item.type==="image") add("assetId",assets)
     if (item.type==="text") {
       add("align",["Left","Center","Right"]); add("column",positive); add("fixedHeight",positive)

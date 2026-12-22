@@ -1,3 +1,5 @@
+import { childrenOf, framePath } from "../frames"
+import { readColor } from "../appearance"
 import { TextureExport, imageURI } from "../texture"
 import { svgLayers } from "../appearance"
 import type { CanvasKit, TypefaceFontProvider } from "canvaskit-wasm"
@@ -88,7 +90,7 @@ export function editorFormats(kit: CanvasKit, fonts: TypefaceFontProvider) {
   return new Formats([nativeFormat,svg,raster,plainText])
 }
 
-function svgMarkup(doc: MagentaDocument, kit: CanvasKit, fonts: TypefaceFontProvider) {
+export function svgMarkup(doc: MagentaDocument, kit: CanvasKit, fonts: TypefaceFontProvider) {
   const engine = textLayout(kit,fonts)
   const points: Point[] = []
   const markup: string[] = []
@@ -96,21 +98,36 @@ function svgMarkup(doc: MagentaDocument, kit: CanvasKit, fonts: TypefaceFontProv
   const textures = new TextureExport(doc.assets,cache.get)
   let pad = 1
   try {
-    for (const item of doc.objects) {
-      if (item.type === "image") {
-        const data = doc.assets.find(asset => asset.id === item.assetId)!.data
-        const { center, width, height, rotation, shear, flipY } = item
-        points.push(...blockCorners(item).map(n => n.p))
-        const transform = `translate(${center.x} ${center.y}) rotate(${rotation*180/Math.PI}) matrix(1 0 ${shear ?? 0} 1 0 0) scale(1 ${flipY ? -1 : 1})`
-        markup.push(`<image transform="${transform}" x="${-width/2}" y="${-height/2}" width="${width}" height="${height}" preserveAspectRatio="none" href="${imageURI(data)}"/>`)
-        continue
-      }
-      const shapes = item.type === "text" ? outlineText(item,engine.layout(item),fonts) : [item]
-      for (const shape of shapes) {
-        for (const node of shapeKnots(shape)) points.push(node.p)
-        markup.push(svgLayers(kit,shape,pathData(shape),textures,false,n => { pad = Math.max(pad,n) }))
+    const groups = childrenOf(doc.objects)
+    let serial = 0
+    function render(parent?:string,clipped=false) {
+      for (const item of groups.get(parent) ?? []) {
+        if (item.type==="frame") {
+          const d=framePath(item), color=readColor(item.color)
+          if (!clipped) points.push(...blockCorners(item).map(n=>n.p))
+          markup.push(`<path d="${d}" fill="${color.toHexString()}" fill-opacity="${color.alpha}"/>`)
+          const id="magenta-frame-"+serial++
+          if (item.clip) markup.push(`<defs><clipPath id="${id}"><path d="${d}"/></clipPath></defs><g clip-path="url(#${id})">`)
+          render(item.id,clipped || item.clip)
+          if (item.clip) markup.push("</g>")
+          continue
+        }
+        if (item.type === "image") {
+          const data = doc.assets.find(asset => asset.id === item.assetId)!.data
+          const { center, width, height, rotation, shear, flipY } = item
+          if (!clipped) points.push(...blockCorners(item).map(n => n.p))
+          const transform = `translate(${center.x} ${center.y}) rotate(${rotation*180/Math.PI}) matrix(1 0 ${shear ?? 0} 1 0 0) scale(1 ${flipY ? -1 : 1})`
+          markup.push(`<image transform="${transform}" x="${-width/2}" y="${-height/2}" width="${width}" height="${height}" preserveAspectRatio="none" href="${imageURI(data)}"/>`)
+          continue
+        }
+        const shapes = item.type === "text" ? outlineText(item,engine.layout(item),fonts) : [item]
+        for (const shape of shapes) {
+          if (!clipped) for (const node of shapeKnots(shape)) points.push(node.p)
+          markup.push(svgLayers(kit,shape,pathData(shape),textures,false,n => { if (!clipped) pad = Math.max(pad,n) }))
+        }
       }
     }
+    render()
   } finally { engine.retain(new Set()); cache.retain([]) }
   if (!points.length) throw new Error("There is nothing to export.")
   const rect = bounds(points)

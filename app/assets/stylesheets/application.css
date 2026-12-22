@@ -101,15 +101,15 @@ output::before { content: "Ø "; }
 #text-panel label input { width: 34px; }
 #text-color, #appearance { font-variant-numeric: tabular-nums; }
 #text-color { display: flex; font: 500 12px system-ui; }
-:is(#appearance,#text-color) .palka-color { gap: 4px; flex: 0 0 180px; }
-:is(#appearance,#text-color) .palka-color input {
+:is(#appearance,#text-color,#frame-panel) .palka-color { gap: 4px; flex: 0 0 180px; }
+:is(#appearance,#text-color,#frame-panel) .palka-color input {
   background: #f5f4f7; border: none; border-radius: 6px; height: 28px; padding: 0 4px;
   width: 77px; text-align: center; font: 500 12px system-ui;
 }
-:is(#appearance,#text-color) .palka-color input[type=color] { width: 30px; padding: 2px; }
+:is(#appearance,#text-color,#frame-panel) .palka-color input[type=color] { width: 30px; padding: 2px; }
 .palka-color input::-webkit-color-swatch-wrapper { padding: 1px; }
 .palka-color input::-webkit-color-swatch { border: none; border-radius: 4px; }
-:is(#appearance,#text-color) .palka-opacity input { width: 40px; }
+:is(#appearance,#text-color,#frame-panel) .palka-opacity input { width: 40px; }
 .palka-opacity { color: #726e79; font-size: 11px; }
 .palka-error { color: #bc1341; }
 @media (max-width: 510px) {
@@ -150,3 +150,22 @@ output::before { content: "Ø "; }
 #appearance .stroke-options .palka-input { background: #f5f4f7; border-color: transparent; }
 #appearance .stroke-options .palka-input-control { width: 100%; font-variant-numeric: tabular-nums; }
 #appearance .stroke-options select:disabled { background: #f5f4f7; color: #726e79; }
+
+#frame-labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+#frame-labels span {
+  position: absolute; left: 0; top: 0; max-width: 220px; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; color: #77727f; font: 500 12px/20px system-ui;
+}
+#frame-labels .selected { color: var(--palka-accent); }
+#frame-panel {
+  position: fixed; right: 16px; top: 16px; width: min(250px,calc(100vw - 56px)); padding: 14px;
+  background: white; border-radius: 12px; box-shadow: 0 4px 18px #29203818, 0 0 0 1px #29203812;
+  font: 500 12px system-ui; --palka-control-height: 28px; --palka-gap: 5px;
+}
+#frame-panel:not([hidden]) { display: grid; gap: 12px; }
+#frame-panel > div { display: flex; gap: 8px; }
+#frame-panel .palka-color { flex-wrap: nowrap; gap: 4px; }
+#frame-panel .palka-input-control { min-width: 0; width: 100%; }
+#frame-panel button { justify-self: start; padding: 0 9px; background: #f5f4f7; }
+#frame-panel button[aria-pressed=true] { color: #b90060; background: #ffe2f0; }
+#frame-panel button[aria-pressed=true]::before { content: "✓"; }

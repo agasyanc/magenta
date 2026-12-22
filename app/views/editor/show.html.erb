@@ -1,4 +1,6 @@
 <canvas data-files="<%= server_files_path %>" data-fonts="<%= %w[Inter_400Regular Inter_700Bold NotoSerif_400Regular NotoSerif_700Bold].map { |name| asset_path("#{name}.ttf") }.join(" ") %>" tabindex="-1" data-wasm="<%= asset_path("canvaskit.wasm") %>?v=1" aria-label="Infinite canvas"></canvas>
+<div id="frame-labels"></div>
+<aside id="frame-panel" hidden></aside>
 <header><button id="files">Magenta</button></header>
 <template id="server-content">
   <small>Access is tied to this browser’s cookie. Keep a local backup.</small>
@@ -18,6 +20,7 @@
 <div id="tools" role="toolbar" aria-label="Drawing tools">
   <% {
     move: ["Select (V)", "M5 3l15 10-7 1-4 7Z"],
+    frame: ["Frame (F)", "M7 3v18M17 3v18M3 7h18M3 17h18"],
     pen: ["Pen (P)", "M3 3l13 4 2 8-3 3-8-2Z M3 3l7 7 M10 11a1 1 0 1 0 2 0a1 1 0 1 0-2 0 M14 19l5-5 2 2-5 5Z"],
     brush: ["Brush (B)", "M9 13Q18 1 21 3Q23 6 12 15 M12 15C12 21 5 21 3 20C6 18 4 12 9 13Z"],
     rectangle: ["Rectangle (R)", "M4 5h16v14H4Z"],
