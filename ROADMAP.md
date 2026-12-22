@@ -1,45 +1,76 @@
 # Magenta roadmap
 
-## v0.1 · Web editor
+[Overview](README.md) · [Editor guide](docs/editor.md) · [Contributing](CONTRIBUTING.md)
 
-- Stabilize point, segment, selection and transform gestures on the infinite canvas.
-- Keep the Rails app available for local use and self-hosting.
-- Cover pointer capture, modifiers, keyboard shortcuts and undo with regression tests.
+Magenta should open straight to a canvas. A designer can keep a file on one
+device, move it to a team’s own server or choose a paid, managed workspace.
+The same editable document should travel between all three.
 
-## v0.2 · Portable documents
+This is a working list. The order reflects current priorities. Dates, pricing
+and plan limits are open questions.
 
-- [x] Define the versioned vector document and test round trips for compound
-  paths, control points, winding, fills and strokes.
-- [x] Open and download local .magenta files. Keep SVG clipboard support.
-- [x] Paste or drop images as objects in paint order. Store each original once in
-  the document assets and reference it by ID from its placements. Keep
-  decoded CanvasKit images out of undo snapshots and document files.
-- [x] Separate local and server storage from format import and export.
-- [ ] Add autosave and recovery. Separate clipboard and asset access from
-  editing commands for the desktop shell.
+## Available today
 
-## Animation
+- [x] Infinite canvas, vector drawing, direct point editing and transforms.
+- [x] Nested frames, styled text, images, layered paints and effects.
+- [x] Portable documents with embedded originals, SVG export and PNG clipboard.
+- [x] Local and server file adapters, manual saves and stale-write detection.
+- [x] Animation tracks and frame sampling through the [editor API](docs/document.md#animation-data-and-frame-sampling).
 
-- [x] Store object tracks in native documents and sample individual frames
-  with Palka, including independent anchor and Bézier handle channels.
-- [ ] Add timeline, playback controls and keyframe editing in the inspector.
+## Next · Protect work in progress
 
-## Desktop preview · Electron candidate
+The first milestone is simple to test. Close a tab unexpectedly, open Magenta
+again and recover the last draft without overwriting a newer server copy.
 
-Build a small offline prototype using the same TypeScript editor bundle and
-local CanvasKit WASM. Electron is the first candidate because it gives the
-editor a common Chromium runtime across macOS, Windows and Linux.
+- [ ] Show the active destination, unsaved changes and the last successful save.
+- [ ] Save local recovery drafts and offer restore, download or discard on return.
+- [ ] Queue server saves while offline and retry when connectivity returns.
+- [ ] On a conflicting edit, preserve both copies and let the user choose.
+- [ ] Add named versions, previews and restore as a new revision.
 
-- Launch without a Rails process or network access. Keep Rails optional for
-  connecting to a self-hosted instance later.
-- Keep the renderer sandboxed with context isolation. Expose only the file
-  operations needed for Open, Save and Save As through a narrow preload API.
-- Verify native shortcuts, clipboard SVG, trackpad zoom, stylus input, focus
-  loss during drags, high-DPI rendering and WebGL recovery on each platform.
-  Replay the same editing sequences in the browser and desktop app and
-  compare saved geometry, selection and undo.
-- Measure startup, installer size, memory and frame times on a shared scene.
-  Compare Tauri with the same checks if Electron's footprint is a problem.
-  Choose the shell after the prototype.
-- Before public distribution, test crash recovery, unsaved-change prompts,
-  signed installers and updates.
+## Next · Workspaces and projects
+
+- [ ] Keep a direct path to a blank canvas and local files without signing in.
+- [ ] Add accounts, recovery and a way to claim existing browser-owned files.
+- [ ] Create personal and team workspaces with invitations and owner, editor and viewer roles.
+- [ ] Organize projects and documents with thumbnails, search, recent files, favorites and trash.
+- [ ] Add pages within a document and shared libraries for colors, type and components.
+
+## Deployment and service
+
+### Self-hosted
+
+- [ ] Package a single-instance installation with persistent storage and a health check.
+- [ ] Document configuration, first-owner setup and invitation-only registration.
+- [ ] Ship backup and restore commands and test upgrades against existing documents.
+- [ ] Offer local disk storage by default and optional object storage for larger libraries.
+- [ ] Add storage quotas, request limits and an administration view.
+
+### Managed hosting
+
+- [ ] Offer hosted personal and team workspaces with managed upgrades and backups.
+- [ ] Add subscription management, invoices and visible storage usage.
+- [ ] Let owners download a complete workspace and move it to their own installation.
+- [ ] Define retention, cancellation and deletion policies before accepting paid customers.
+
+## Later · Work together
+
+- [ ] Share links with view or comment permissions, expiry and revocation.
+- [ ] Pin comments to frames and objects, reply in threads and resolve discussions.
+- [ ] Show presence, cursors and selections, with an option to follow a teammate.
+- [ ] Synchronize concurrent edits and preserve individual undo history.
+
+## Later · Extend the editor
+
+- [ ] Add layout constraints, reusable components and instance overrides.
+- [ ] Add a timeline, playback, keyframe editing, motion paths and easing curves.
+- [ ] Package large documents with separate assets, previews and a manifest.
+- [ ] Add import and export adapters and optional server-side conversion jobs.
+- [ ] Expose a documented automation API and extension permissions.
+
+## Later · Desktop
+
+- [ ] Run the same editor offline with native file access and optional workspace sync.
+- [ ] Check shortcuts, clipboard, trackpad, pen input and high-density displays.
+- [ ] Replay the same editing sessions on web and desktop and compare saved documents.
+- [ ] Test recovery, installer signing and updates before distribution.

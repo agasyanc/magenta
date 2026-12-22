@@ -2011,3 +2011,14 @@ test("rotating a frame rotates its contents, while drawing inside assigns the ne
   assert.notDeepEqual(rotated[2].paths[0].nodes[0].p,moved[2].paths[0].nodes[0].p)
   assert.deepEqual(rotated[0],outside)
 })
+
+test("the editable Bloom example opens and exports the repository cover",async t=>{
+  const {editor,fonts,read} = textScene(t)
+  editor.openFile(readFileSync("examples/bloom.magenta","utf8"))
+  const {objects} = read()
+  assert.equal(objects[0].type,"frame")
+  assert.ok(objects.some(item=>item.type==="text" && item.text==="Magenta"))
+  assert.ok(objects.some(item=>item.type==="vector"))
+  const svg = await editorFormats(skia,fonts).write(editor.exportFile(),"svg").blob.text()
+  assert.equal(svg,readFileSync("docs/cover.svg","utf8").trim())
+})
