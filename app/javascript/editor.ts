@@ -1,0 +1,1458 @@
+import { selectionPNG } from "./copy_image"
+import { animationProperties, pruneTracks, sampleObject, validateTracks, type AnimationKey, type AnimationTrack } from "./animation"
+import { beginEffects } from "./effects"
+import { drawStroke } from "./strokes"
+import { TextureEditor } from "./texture_editor"
+import { TextureExport, textureShader, isTexture, dimensions, texture, type TextureKind } from "./texture"
+import { GradientEditor } from "./gradient_editor"
+import { gradientFrame, isRamp, shader, switchPaint } from "./gradients"
+import { Appearance, Fill, Stroke } from "@agasyanc/palka/appearance"
+import { appearanceControls } from "./appearance_controls"
+import { appearance, colorOf, layers, stroke, svgLayers } from "./appearance"
+import { Toggle } from "@agasyanc/palka/ui"
+import { notify } from "./notifications"
+import { outlineText } from "./outlines"
+import { scaleText } from "./text_runs"
+import { connect, breakEdge, removePoints } from "./contours"
+import { curvePull, toggleSmooth } from "./curves"
+import { shapeKnots, knots, edgeKnots, markerAt, translation, selectedParts, handle, Handle, owner } from "./knots"
+import { corners, roundDrag } from "./corners"
+import { setTextSizing, textBlock, textLayout } from "./text"
+import { textControls } from "./text_controls"
+import type { Canvas, CanvasKit, TypefaceFontProvider } from "canvaskit-wasm"
+import { AutoPanController, type Camera } from "@agasyanc/palka/camera"
+import { Matrix, Point, Rectangle, snapDirection } from "@agasyanc/palka/geometry"
+import { PenTool } from "@agasyanc/palka/path"
+import { box, brush, nodes, parsePaste, pathData, insertAt, segmentAt, reverse, transformNodes, type Anchor, type Shape } from "./geometry"
+import { binding, type Tool } from "./keys"
+import { bounds, extrude, frame, frameHit, frameDrag, references, type Drag, type Modifiers } from "./selection"
+import { identifyParts, pruneImages, newDocument, vector, duplicateVector, parseDocument, serializeDocument, newId, snapshotContent, type Block, type TextObject, type ImageAsset, type VectorObject } from "./document"
+import { groupBlocks, blockCorners, imageCache, imageFiles, encodeImage, placement, blockHit, blockDrag, drawImage, drawBlockFrame } from "./images"
+
+type Snapshot = { session: object, assets: ImageAsset[], blocks: string[], content: string, active?: string, selected: number[] }
+
+export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasElement, refresh: () => void, fonts?: TypefaceFontProvider) {
+  let doc = newDocument()
+  let session = {}
+  function vectors(): VectorObject[] {
+    return doc.objects.filter(s => s.type === "vector")
+  }
+  const cache = imageCache(kit)
+  const blocks = new Set<Block>()
+  let active: VectorObject | undefined
+  let diameter = 100
+  let primary = false, shift = false
+  let last: Point | undefined
+  let press = new Point()
+  let live: Modifiers = { ctrlKey: false, metaKey: false, shiftKey: false, altKey: false }
+  const autoPan = new AutoPanController({
+    bounds: () => ({ width: canvas.clientWidth, height: canvas.clientHeight }),
+    pan(delta, cursor) {
+      if (!drag) return
+      camera.panBy(delta)
+      last = camera.toWorld(cursor.x, cursor.y)
+      drag(last, live)
+      refresh()
+    }
+  })
+  let marquee: Rectangle | undefined
+  let guides: { x?: number, y?: number, line?: { origin: Point, unit: Point } } = {}
+  let resolver = references(vectors())
+  const sizeLabel = document.querySelector("output")!
+  let tool: Tool = "move"
+  let hand = false
+  let preview: Point | undefined
+  let drag: Drag | undefined
+  let finish: (() => void) | undefined
+  let pointer: number | undefined
+  let before: Snapshot
+  const selected = new Set<Anchor>()
+  const undo: Snapshot[] = [], redo: Snapshot[] = []
+  const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-tool]"), element =>
+    new Toggle({ element, controlled: true, onChange: () => {
+      cancel()
+      endText()
+      choose(element.dataset.tool as Tool)
+      canvas.focus()
+    } }))
+  let hovered: Anchor | undefined
+  const paint = new kit.Paint()
+  paint.setAntiAlias(true)
+  paint.setStrokeCap(kit.StrokeCap.Round)
+  paint.setStrokeJoin(kit.StrokeJoin.Round)
+  const ink = kit.Color(42, 38, 51), pink = kit.Color(228, 0, 115)
+  const world = (e: PointerEvent) => camera.toWorld(e.clientX, e.clientY)
+
+  const gradient = new GradientEditor(refresh)
+  const bitmap = new TextureEditor(id => cache.get(doc.assets.find(asset => asset.id === id)!),refresh)
+
+  async function setTexture(shapes: VectorObject[], ids: string[], kind: TextureKind, source: File | string) {
+    const current = doc
+    const stacks = shapes.map(appearance)
+    try {
+      const data = typeof source === "string" ? doc.assets.find(asset => asset.id === source)?.data : await encodeImage(source)
+      if (!data || doc !== current || pointer !== undefined || editing ||
+          shapes.some((shape,i) => !doc.objects.includes(shape) || appearance(shape) !== stacks[i])) return
+      const asset = doc.assets.find(a => a.data === data) ?? {id:newId(),data}
+      const size = dimensions(cache.get(asset))
+      const next = shapes.map((shape,i) => {
+        const layer = layers(stacks[i]).find(item => item.id === ids[i])!
+        const frame = gradientFrame(shape,layer instanceof Stroke ? layer.width : 1)
+        const paint = isTexture(layer.paint) && layer.paint.kind === kind ?
+          layer.paint.with({asset:asset.id}) : texture(kind,asset.id,size,frame)
+        return stacks[i].update(layer.id,{paint})
+      })
+      const original = save()
+      if (!doc.assets.includes(asset)) doc.assets = [...doc.assets,asset]
+      shapes.forEach((shape,i) => { shape.appearance = next[i] })
+      commit(original)
+      gradient.close()
+      choose("move")
+      if (shapes.length === 1) bitmap.select(shapes[0],ids[0])
+      refresh()
+    } catch {
+      cache.retain(doc.assets)
+      notify("Could not read the texture. Try PNG, JPEG, WebP or GIF.", "error")
+    }
+  }
+  const panel = document.getElementById?.("appearance")
+  const inspector = panel && appearanceControls(panel, update => {
+    if (pointer !== undefined) return
+    const original = save()
+    update()
+    commit(original)
+    refresh()
+  },refresh,gradient,() => choose("move"),bitmap,setTexture,() => doc.assets)
+
+  const typography = fonts && textLayout(kit, fonts)
+  let restoreFrame: (() => void) | undefined
+  let editing: { item: TextObject, before: Snapshot } | undefined
+  const controls = fonts && textControls(camera, (item, change) => {
+    const original = editing ? undefined : save()
+    const layout = typography!.layout(item)
+    const stretch = new Point(item.width / layout.width, item.height / layout.height)
+    change()
+    typography!.reflow(item, undefined, stretch)
+    if (original) commit(original)
+    refresh()
+  }, endText, refresh)
+
+  function beginText(item: TextObject, original: Snapshot, index?: number) {
+    select()
+    blocks.add(item)
+    choose("move")
+    editing = { item, before: original }
+    controls!.start(item,index)
+    canvas.style.cursor = "text"
+  }
+
+  function endText() {
+    if (!editing) return
+    const { item, before } = editing
+    editing = undefined
+    controls!.stop()
+    if (!item.text.length) {
+      doc.objects = doc.objects.filter(obj => obj !== item)
+      blocks.delete(item)
+    }
+    commit(before)
+    canvas.focus({ preventScroll: true })
+    updateCursor()
+  }
+
+  function convertText() {
+    if (pointer !== undefined || !fonts || !typography) return
+    const replacements = new Map<TextObject,VectorObject[]>()
+    try {
+      for (const item of blocks) {
+        if (item.type !== "text" || !item.text.trim()) continue
+        const glyphs = outlineText(item,typography.layout(item),fonts)
+        if (glyphs.length) replacements.set(item,glyphs)
+      }
+    } catch (error) {
+      console.error(error)
+      notify("Could not convert text to outlines. The original text is unchanged.", "error")
+      return
+    }
+    if (!replacements.size) return
+    endText()
+    const previous = save()
+    doc.objects = doc.objects.flatMap<Block | VectorObject>(item =>
+      item.type === "text" ? replacements.get(item) ?? [item] : [item])
+    // No selection frame should intercept the first anchor drag.
+    select()
+    choose("move")
+    commit(previous)
+  }
+
+  function createText(start: Point) {
+    select()
+    const item = textBlock(start)
+    doc.objects.push(item)
+    blocks.add(item)
+    typography!.reflow(item,start)
+    drag = p => {
+      const width = Math.abs(p.x-start.x), height = Math.abs(p.y-start.y)
+      const horizontal = width * camera.zoom > 4
+      const vertical = height * camera.zoom > 4
+      item.column = horizontal ? width : vertical ? item.size : undefined
+      item.fixedHeight = vertical ? height : undefined
+      typography!.reflow(item, new Point(horizontal ? Math.min(start.x,p.x) : start.x,
+        vertical ? Math.min(start.y,p.y) : start.y))
+    }
+    finish = () => beginText(item, before)
+  }
+
+  function select(shape?: VectorObject) {
+    blocks.clear()
+    active = shape
+    hovered = undefined
+    selected.clear()
+    refresh()
+  }
+  function choose(next: Tool) {
+    if (next !== "move") { gradient.close(); bitmap.close() }
+    preview = undefined
+    tool = next
+    guides = {}
+    buttons.forEach(b => { b.pressed = b.element.dataset.tool === tool })
+    updateCursor()
+    refresh()
+  }
+  function updateCursor() {
+    sizeLabel.hidden = tool !== "brush"
+    sizeLabel.value = String(diameter)
+    canvas.style.cursor = hand || tool === "hand" ? primary ? shift ? "zoom-out" : "zoom-in" : "grab" : tool === "move" ? "default" : tool === "text" ? "text" : "crosshair"
+    refresh()
+  }
+  choose("move")
+
+  function save() {
+    const index = new Map(vectors().flatMap(shapeKnots).map((n,i) => [n, i]))
+    return { session, content: snapshotContent(doc), assets: doc.assets, blocks: [...blocks].map(item => item.id), active: active?.id,
+      selected: [...selected].map(n => index.get(n)).filter(i => i !== undefined) }
+  }
+  function commit(snapshot: Snapshot) {
+    for (const item of doc.objects) {
+      identifyParts(item)
+      pruneTracks(item)
+    }
+    pruneImages(doc)
+    cache.retain(doc.assets)
+    if (snapshot.content === snapshotContent(doc) && snapshot.assets === doc.assets) return
+    undo.push(snapshot)
+    if (undo.length > 100) undo.shift()
+    redo.length = 0
+  }
+  function restore(state: Snapshot) {
+    session = state.session
+    doc = parseDocument(state.content, state.assets)
+    cache.retain(doc.assets)
+    select(vectors().find(s => s.id === state.active))
+    for (const item of doc.objects) if (item.type !== "vector" && state.blocks.includes(item.id)) blocks.add(item)
+    const all = vectors().flatMap(shapeKnots)
+    for (const i of state.selected) selected.add(all[i])
+    preview = marquee = undefined
+    guides = {}
+  }
+  function cancel() {
+    if (pointer === undefined) return
+    autoPan.stop()
+    pointer = drag = finish = undefined
+    if (restoreFrame) { restoreFrame(); restoreFrame = undefined; refresh() }
+    else if (!editing) restore(before)
+  }
+  function pickedShapesFromPoints() {
+    return vectors().filter(s => shapeKnots(s).some(n => selected.has(n)))
+  }
+  function pickedShapes() {
+    return selected.size ? pickedShapesFromPoints() : active ? [active] : []
+  }
+  function parts() {
+    return selected.size ? selectedParts(vectors(), selected) : pickedShapes()
+  }
+  function duplicate() {
+    const originals = new Map(parts().map(s => [s.id, s]))
+    const copies: (VectorObject | Block)[] = []
+    for (const item of doc.objects) {
+      if (item.type !== "vector") {
+        if (blocks.has(item)) copies.push({ ...item, id: newId() })
+      } else {
+        const part = originals.get(item.id)
+        if (part) copies.push(duplicateVector(part))
+      }
+    }
+    if (!copies.length) return
+    doc.objects.push(...copies)
+    select()
+    for (const copy of copies) {
+      if (copy.type !== "vector") blocks.add(copy)
+      else {
+        active = copy
+        shapeKnots(copy).forEach(n => selected.add(n))
+      }
+    }
+  }
+  async function insertImages(files: File[], center: Point) {
+    const current = doc
+    try {
+      const encoded = await Promise.all(files.map(encodeImage))
+      if (current !== doc || pointer !== undefined || editing) return
+      const assets = [...doc.assets]
+      const z = camera.zoom
+      const added = encoded.map((data, i) => {
+        let asset = assets.find(a => a.data === data)
+        if (!asset) { asset = { id: newId(), data }; assets.push(asset) }
+        const offset = i * 24 / z
+        return placement(asset, cache.get(asset), center.add(new Point(offset,offset)),
+          canvas.clientWidth * 0.8 / z, canvas.clientHeight * 0.8 / z)
+      })
+      const snapshot = save()
+      doc.assets = assets
+      doc.objects.push(...added)
+      select()
+      blocks.add(added.at(-1)!)
+      choose("move")
+      commit(snapshot)
+    } catch {
+      cache.retain(doc.assets)
+      notify("Could not read the image. Try PNG, JPEG, WebP or GIF.", "error")
+    }
+  }
+  canvas.addEventListener("dragover", e => {
+    e.preventDefault()
+    if (e.dataTransfer) e.dataTransfer.dropEffect = "copy"
+  })
+  canvas.addEventListener("drop", e => {
+    e.preventDefault()
+    if (pointer !== undefined || !e.dataTransfer) return
+    endText()
+    const files = imageFiles(e.dataTransfer)
+    if (files.length) void insertImages(files, camera.toWorld(e.clientX, e.clientY))
+  })
+  window.addEventListener("paste", e => {
+    if (editing || pointer !== undefined || !e.clipboardData || (e.target instanceof HTMLElement && e.target.matches("input,textarea,select"))) return
+    const files = imageFiles(e.clipboardData)
+    if (files.length && !e.clipboardData.getData("image/svg+xml")) {
+      e.preventDefault()
+      void insertImages(files, camera.toWorld(canvas.clientWidth / 2, canvas.clientHeight / 2))
+      return
+    }
+    const text = (e.clipboardData.getData("image/svg+xml") || e.clipboardData.getData("text/plain")).trim()
+    if (!text || text.length > (text.includes("data-magenta-asset") ? 48_000_000 : 2_000_000)) return
+    const center = camera.toWorld(canvas.clientWidth / 2, canvas.clientHeight / 2)
+    let added: VectorObject[]
+    const assets = [...doc.assets]
+    try {
+      added = parsePaste(kit,text,center,assets).map(vector)
+      if (!added.length) return
+      for (const asset of assets.slice(doc.assets.length)) cache.get(asset)
+    } catch { cache.retain(doc.assets); return }
+    e.preventDefault()
+    const snapshot = save()
+    if (assets.length > doc.assets.length) doc.assets = assets
+    doc.objects = doc.objects.concat(added)
+    commit(snapshot)
+    select(added.at(-1))
+    added.flatMap(shapeKnots).forEach(n => selected.add(n))
+    choose("move")
+  })
+  async function copyImage() {
+    if (pointer!==undefined || editing) return
+    const shapes = new Set(pickedShapes())
+    const items = doc.objects.filter(item=>item.type==="vector" ? shapes.has(item) : blocks.has(item))
+    if (!items.length) { notify("Select objects to copy as PNG."); return }
+    if (!navigator.clipboard?.write || typeof ClipboardItem==="undefined") {
+      notify("Copy as PNG requires clipboard access over HTTPS or localhost.", "error")
+      return
+    }
+    try {
+      const assets = new Map(doc.assets.map(asset=>[asset.id,asset]))
+      const png = selectionPNG(kit,items,(ctx,item)=>drawItem(ctx,item,assets,false),typography)
+      if (!png) { notify("Nothing visible to copy."); return }
+      await navigator.clipboard.write([new ClipboardItem({"image/png":png})])
+      notify("Copied as PNG")
+    } catch (error) {
+      notify(error instanceof DOMException && error.name==="NotAllowedError" ?
+        "Allow clipboard access to copy as PNG." : "Could not copy the selection as PNG.", "error")
+    }
+  }
+
+  function copy(e: ClipboardEvent) {
+    if (!active || !e.clipboardData || pointer !== undefined) return
+    if (e.target instanceof HTMLElement && e.target.closest("dialog, input, textarea, select")) return
+    e.preventDefault()
+    const textures = new TextureExport(doc.assets,cache.get)
+    const markup = parts().flatMap(s => {
+      // Skia coalesces consecutive move commands. Keep isolated anchors
+      // separate while preserving the fill rule for compound contours.
+      const paths = s.paths.filter(path => path.nodes.length > 1)
+      const groups = s.paths.filter(path => path.nodes.length === 1).map(path => [path])
+      if (paths.length) groups.unshift(paths)
+      return groups.map(paths => svgLayers(kit,s,pathData({ paths }),textures,true))
+    })
+    e.clipboardData.setData("text/plain", `<svg xmlns="http://www.w3.org/2000/svg">${textures.defs()}${markup.join("")}</svg>`)
+    if (e.type === "cut") {
+      const snapshot = save()
+      edit(active, { action: "delete" })
+      commit(snapshot)
+    }
+  }
+  window.addEventListener("copy", copy)
+  window.addEventListener("cut", copy)
+
+  function endpoint() {
+    if (tool !== "pen" || !active || selected.size !== 1) return
+    const [node] = selected
+    const path = active.paths.find(p => !p.closed && (p.nodes[0] === node || p.nodes.at(-1) === node))
+    if (path) return { node, path, prepend: path.nodes.length > 1 && path.nodes[0] === node }
+  }
+
+  function reverseSelected(path: Shape["paths"][number]) {
+    const handles = knots(path).filter((n): n is Handle => n instanceof Handle && selected.has(n))
+    reverse(path,vectors().find(s=>s.paths.includes(path)))
+    handles.forEach(n => selected.delete(n))
+    handles.forEach(n => selected.add(handle(n.owner, n.side === "left" ? "right" : "left")))
+  }
+
+  function edit(shape: Shape, cmd: NonNullable<ReturnType<typeof binding>>) {
+    const all = vectors().flatMap(shapeKnots)
+    const targets = selected.size ? [...selected] : shapeKnots(shape)
+    const paths = vectors().flatMap(s => s.paths).filter(path => knots(path).some(n => selected.size ? selected.has(n) : shape.paths.includes(path)))
+    const owners = pickedShapes()
+    const end = endpoint()
+    switch (cmd.action) {
+      case "cycle": {
+        blocks.clear()
+        const index = all.indexOf([...selected][0])
+        selected.clear()
+        selected.add(all[(index < 0 ? (cmd.step > 0 ? 0 : all.length - 1) : index + cmd.step + all.length) % all.length])
+        active = pickedShapes()[0]
+        break
+      }
+      case "nudge":
+        translation(targets, vectors())(new Point(cmd.x, cmd.y))
+        break
+      case "transform":
+        transformSelection(targets, cmd.code, cmd.backwards)
+        if (cmd.code === "KeyR") break
+        for (const path of paths) {
+          if (path.closed && !owners.some(s => s.width && s.paths.includes(path)) && path.nodes.every(n => targets.includes(n))) reverseSelected(path)
+        }
+        break
+      case "reverse": paths.forEach(reverseSelected); break
+      case "stroke":
+        for (const owner of owners) {
+          if (owner.appearance) {
+            const stack = owner.appearance
+            const lastWidth = owner.lastWidth ?? 10
+            owner.appearance = new Appearance(stack.items.map(layer => {
+              if (!(layer instanceof Stroke || layer instanceof Fill)) return layer
+              if (layer instanceof Stroke) {
+                owner.lastWidth = layer.width
+                return new Fill({ id: layer.id, paint: layer.paint, visible: layer.visible, blendMode: layer.blendMode, opacity: layer.opacity })
+              }
+              return stroke(layer.id,layer.paint,lastWidth)
+                .with({ visible: layer.visible, blendMode: layer.blendMode, opacity: layer.opacity })
+            }))
+            continue
+          }
+          if (owner.width) {
+            owner.lastWidth = owner.width
+            owner.width = undefined
+            owner.fill = owner.paths.some(path => path.closed)
+          } else {
+            owner.fill = false
+            owner.width = owner.lastWidth ?? 10
+          }
+        }
+        break
+      case "size":
+        for (const owner of owners) {
+          if (owner.appearance) {
+            const top = layers(owner.appearance).slice().reverse().find(item => item instanceof Stroke && item.visible)
+            if (top instanceof Stroke) owner.appearance = owner.appearance.update(top.id,{width: Math.max(1,top.width+cmd.delta)})
+          } else if (!owner.fill) owner.width = Math.max(1, (owner.width ?? 2) + cmd.delta)
+        }
+        break
+      case "join":
+      case "merge":
+        if (connect(vectors(), selected, cmd.action === "merge", camera.zoom)) {
+          doc.objects = doc.objects.filter(s => s.type !== "vector" || s.paths.length)
+          active = pickedShapesFromPoints()[0]
+        } else if (cmd.action === "join" && tool === "move") {
+          for (const path of paths) if (path.nodes.length > 1) path.closed = !path.closed
+        }
+        for (const s of owners) if (!s.width) s.fill = s.paths.some(p => p.closed)
+        break
+      case "break":
+        if (owners.length === 1 && breakEdge(owners[0], selected)) owners[0].fill = owners[0].paths.some(p => p.closed)
+        break
+      case "delete":
+        for (const path of paths) removePoints(path, new Set(targets))
+        for (const s of vectors()) s.paths = s.paths.filter(path => path.nodes.length)
+        doc.objects = doc.objects.filter(s => s.type !== "vector" || s.paths.length)
+        selected.clear()
+        if (end?.path.nodes.length) selected.add(end.prepend ? end.path.nodes[0] : end.path.nodes.at(-1)!)
+        if (!shape.paths.length || !selected.size) select()
+        break
+    }
+  }
+
+  function transformSelection(points: Anchor[], code: string, backwards: boolean) {
+    const group = groupBlocks(blocks)
+    transformNodes([...points, ...group.points], code, backwards)
+    group.apply()
+  }
+
+  function deleteBlocks() {
+    doc.objects = doc.objects.filter(s => s.type === "vector" || !blocks.has(s))
+    blocks.clear()
+  }
+
+  function singleBlock() {
+    if (blocks.size !== 1 || selected.size) return
+    const [item] = blocks
+    return item.shear ? undefined : item
+  }
+
+  function pickBlock(p: Point) {
+    const z = camera.zoom
+    const image = singleBlock()
+    if (image) {
+      const grip = blockHit(image, p, z, true)
+      if (grip && grip.type !== "body") return { item: image, grip }
+    }
+    for (let i = doc.objects.length - 1; i >= 0; i--) {
+      const item = doc.objects[i]
+      if (item.type !== "vector") {
+        const grip = blockHit(item, p, z, false)
+        if (grip) return { item, grip }
+      } else if (markerAt(shapeKnots(item), p, 4/z) || item.paths.some(path => segmentAt(path,p,4/z))) return
+    }
+  }
+
+  function hover(p: Point, keys: Modifiers) {
+    const hit = doc.objects.length && !frameHit(targets(), p, camera.zoom) && pickBlock(p)
+    if (hit) {
+      const { grip, item } = hit
+      if (hovered) { hovered = undefined; refresh() }
+      if (grip.type === "body") canvas.style.cursor = "move"
+      else if (grip.type === "rotate") canvas.style.cursor = "crosshair"
+      else {
+        const angle = grip.pivot.angle() + item.rotation
+        canvas.style.cursor = ["ew-resize","nwse-resize","ns-resize","nesw-resize"][(Math.round(angle * 4 / Math.PI) % 4 + 4) % 4]
+      }
+      return
+    }
+    const control = keys.shiftKey ? null : frameHit(targets(), p, camera.zoom)
+    const marker = control ? undefined : markerAt(vectors().flatMap(shapeKnots), p, 4 / camera.zoom)
+    if (marker !== hovered) { hovered = marker; refresh() }
+    if (!control) canvas.style.cursor = marker ? "pointer" : "default"
+    else if (control.type === "body") canvas.style.cursor = "move"
+    else if (control.type === "rotate") canvas.style.cursor = "crosshair"
+    else if (control.type === "side") canvas.style.cursor = Boolean(control.pivot.x) !== (keys.ctrlKey || keys.metaKey) ? "ew-resize" : "ns-resize"
+    else if (keys.ctrlKey || keys.metaKey) canvas.style.cursor = "move"
+    else canvas.style.cursor = control.axis === "nw" || control.axis === "se" ? "nwse-resize" : "nesw-resize"
+  }
+
+  function modifiers(e: KeyboardEvent) {
+    live = e
+    shift = e.shiftKey
+    primary = e.ctrlKey || e.metaKey
+    if (pointer !== undefined && last && tool !== "brush") drag?.(last, e)
+    updateCursor()
+    if (last && !hand && tool === "move" && pointer === undefined) hover(last, e)
+    refresh()
+  }
+  window.addEventListener("keydown", e => {
+    if (e.isComposing || e.defaultPrevented) return
+    if (e.target instanceof HTMLElement) {
+      if (e.target.closest("dialog, [role=menu], #notifications, #appearance input, #appearance select")) return
+      if (e.target.closest("button") && ["Enter","Space"].includes(e.code)) return
+    }
+    const cmd = binding(e, tool)
+    if (cmd?.action === "outline" && [...blocks].some(item => item.type === "text")) {
+      e.preventDefault()
+      if (!e.repeat) convertText()
+      return
+    }
+    if (editing || (e.target instanceof HTMLElement &&
+        (e.target.isContentEditable || e.target.matches("input,textarea,select")))) return
+    if (cmd?.action==="copyImage") {
+      if (pointer===undefined && (active || selected.size || blocks.size)) {
+        e.preventDefault()
+        if (!e.repeat) void copyImage()
+      }
+      return
+    }
+    if (pointer === undefined && !hand && (bitmap.active || e.code === "KeyI")) {
+      const shapes = pickedShapes()
+      const current = bitmap.target(shapes)
+      if (e.code === "KeyI" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && shapes.length === 1) {
+        const layer = layers(appearance(shapes[0])).slice().reverse().find(item => item.visible && isTexture(item.paint))
+        if (layer) {
+          e.preventDefault()
+          if (e.repeat) return
+          if (current) bitmap.close()
+          else { gradient.close(); choose("move"); bitmap.select(shapes[0],layer.id) }
+          return
+        }
+      }
+      if (current && (cmd?.action === "cancel" || cmd?.action === "enter")) {
+        e.preventDefault()
+        bitmap.close()
+        return
+      }
+      if (current && (cmd?.action === "nudge" || cmd?.action === "delete")) {
+        e.preventDefault()
+        const original = save()
+        if (cmd.action === "nudge") current.set(Matrix.translation(cmd.x,cmd.y))
+        else {
+          const shape = shapes[0]
+          shape.appearance = appearance(shape).remove(current.layer.id)
+          bitmap.close()
+        }
+        commit(original)
+        refresh()
+        return
+      }
+    }
+    if (pointer === undefined && !hand && (gradient.active || e.code === "KeyG")) {
+      const shapes = pickedShapes()
+      const current = gradient.target(shapes)
+      if (e.code === "KeyG" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && shapes.length === 1) {
+        e.preventDefault()
+        if (e.repeat) return
+        if (current) { gradient.close(); return }
+        const shape = shapes[0], stack = appearance(shape)
+        const visible = layers(stack).slice().reverse().filter(layer => layer.visible)
+        const layer = visible.find(item => isRamp(item.paint)) ?? visible.find(item => item.kind === "fill") ?? visible[0]
+        if (!layer) return
+        const ramp = isRamp(layer.paint) ? layer.paint : switchPaint(layer.paint,"linear",undefined,shape)
+        if (!isRamp(ramp)) return
+        const snapshot = save()
+        shape.appearance = stack.update(layer.id,{paint:ramp})
+        commit(snapshot)
+        choose("move")
+        bitmap.close()
+        gradient.select(shape,layer.id,ramp.stops[0].id)
+        return
+      }
+      if (current && (cmd?.action === "delete" || cmd?.action === "cancel" || cmd?.action === "enter")) {
+        e.preventDefault()
+        if (cmd.action === "delete") {
+          const snapshot = save()
+          gradient.remove(current)
+          commit(snapshot)
+        } else gradient.close()
+        return
+      }
+    }
+    if (["Shift", "Alt", "Control", "Meta"].includes(e.key)) modifiers(e)
+    if (!cmd || cmd.action === "outline" || (cmd.action === "cycle" && !vectors().length)) return
+    if (cmd.action === "cycle" && !active) select(vectors()[0])
+    e.preventDefault()
+    if (e.repeat && !["nudge", "cycle", "size"].includes(cmd.action)) return
+    if (cmd.action === "hold") { hand = true; modifiers(e); return }
+    if (cmd.action === "cancel") {
+      if (pointer !== undefined) cancel()
+      else if (tool === "pen" || tool === "move") select()
+      else if (tool === "brush" || tool === "hand") choose("move")
+      preview = undefined
+      guides = {}
+      refresh()
+      return
+    }
+    if (cmd.action === "tool") {
+      if (!e.repeat) { cancel(); choose(cmd.tool) }
+      return
+    }
+    if (cmd.action === "size" && tool === "brush") {
+      diameter = Math.min(1000, Math.max(2, diameter + cmd.delta))
+      if (pointer !== undefined && active) active.width = diameter
+      updateCursor()
+      refresh()
+      return
+    }
+    if (pointer !== undefined) return
+    if (cmd.action === "history") {
+      const snapshot = (cmd.redo ? redo : undo).pop()
+      if (snapshot) {
+        (cmd.redo ? undo : redo).push(save())
+        restore(snapshot)
+      }
+    } else if (cmd.action === "enter") {
+      const block = singleBlock()
+      if (block?.type === "text") beginText(block,save())
+      else if (tool === "pen") { select(); preview = undefined }
+
+    } else if (cmd.action === "all") {
+      for (const obj of doc.objects) {
+        if (obj.type !== "vector") blocks.add(obj)
+        else {
+          active ??= obj
+          shapeKnots(obj).forEach(n => selected.add(n))
+        }
+      }
+    } else if (active || blocks.size) {
+      const snapshot = save()
+      if (cmd.action === "duplicate") duplicate()
+      else {
+        if (blocks.size) {
+          if (cmd.action === "delete") deleteBlocks()
+          if (cmd.action === "nudge") {
+            for (const item of blocks) item.center = item.center.add(new Point(cmd.x, cmd.y))
+          }
+          if (cmd.action === "transform" && !active) transformSelection([], cmd.code, cmd.backwards)
+        }
+        if (active) edit(active, cmd)
+      }
+      commit(snapshot)
+    }
+    refresh()
+  })
+  window.addEventListener("keyup", e => {
+    if (e.code === "Space") hand = false
+    if (["Shift", "Alt", "Control", "Meta", " "].includes(e.key)) modifiers(e)
+  })
+  window.addEventListener("blur", () => {
+    cancel()
+    hand = primary = shift = false
+    updateCursor()
+  })
+  function targets() {
+    return singleBlock() ? [] : [...selected, ...[...blocks].flatMap(blockCorners)]
+  }
+  function snap(sources: Point[], delta: Point, keys: Modifiers, mirror?: Point) {
+    guides = {}
+    if (keys.ctrlKey || keys.metaKey || delta.is_zero) return delta
+    const refs = sources.length > 1 ? [...sources, bounds(sources).center] : sources
+    const result = resolver.snapDelta(refs, delta, 6 / camera.zoom, { x: mirror, y: mirror })
+    guides = { x: result.x?.target.x, y: result.y?.target.y, line: result.line }
+    return result.delta
+  }
+  function magnet(p: Point, keys: Modifiers) {
+    guides = {}
+    if (keys.ctrlKey || keys.metaKey) return p
+    const result = resolver.snapPoint(p, 6 / camera.zoom)
+    guides = { x: result.x?.target.x, y: result.y?.target.y, line: result.line }
+    return result.point
+  }
+  function resizeText(item: TextObject, start: Point, axis: string) {
+    const initial = { ...item, fixedHeight: item.fixedHeight, column: item.column }
+    const { center, rotation, width, height, size, runs, column, fixedHeight } = initial
+    const sx = axis.includes("w") ? -1 : axis.includes("e") ? 1 : 0
+    const sy = axis.includes("n") ? -1 : axis.includes("s") ? 1 : 0
+    if (editing) restoreFrame = () => Object.assign(item,initial)
+    const scaleType = sx && sy && !fixedHeight ? blockDrag(item,start,camera.zoom) : undefined
+    drag = (p, keys) => {
+      Object.assign(item,initial)
+      if (p.distance(start)*camera.zoom < 2) return
+      if (scaleType) {
+        scaleType(p,{ ...keys,shiftKey:true })
+        const factor = item.width/width
+        scaleText(item,size,runs,factor)
+        item.column = column ? column*factor : undefined
+        typography!.reflow(item,blockCorners(item)[0].p)
+        return
+      }
+      const delta = p.subtract(start).rotate(-rotation).multiply(keys.altKey ? 2 : 1)
+      const w = Math.max(1,width+sx*delta.x)
+      const h = Math.max(1,height+sy*delta.y)
+      item.column = w
+      item.fixedHeight = sy || fixedHeight ? h : undefined
+      const next = typography!.layout(item)
+      item.width = next.width
+      item.height = next.height
+      const offset = new Point(sx*(item.width-width)/2, (sy || 1)*(item.height-height)/2)
+      item.center = keys.altKey ? center : center.add(offset.rotate(rotation))
+    }
+  }
+
+  function move(start: Point, e: PointerEvent) {
+    const z = camera.zoom
+    const previous = [...selected]
+    const previousBlocks = [...blocks]
+    const ordered = vectors().slice().reverse()
+    const groupFrame = groupBlocks(blocks)
+    const points = singleBlock() ? [] : [...previous, ...groupFrame.points]
+    const grip = frameHit(points, start, z)
+    const control = e.shiftKey && (!blocks.size || grip?.type === "body" ||
+      markerAt(previous, start, 4 / z)) ? null : grip
+    if (!e.shiftKey && selected.size && !blocks.size) {
+      drag = roundDrag(corners(vectors(), selected, z), start, selected, z)
+      if (drag) return
+    }
+    if (control && control.type !== "body") {
+      resolver = references(vectors(), selected, camera.visibleRect(canvas.clientWidth, canvas.clientHeight))
+      const transform = frameDrag(points, start, z, e.ctrlKey || e.metaKey, (p, d, k, mirror) => snap([p], d, k, mirror))!
+      drag = (p, keys) => { transform(p, keys); groupFrame.apply() }
+      return
+    }
+    if (control && blocks.size) {
+      beginMove(start, e)
+      return
+    }
+    const hit = doc.objects.length && !control && pickBlock(start)
+    if (hit) {
+      if (hit.grip.type !== "body") {
+        const item = hit.item
+        if (item.type === "text" && hit.grip.type !== "rotate") resizeText(item,start,hit.grip.axis)
+        else drag = blockDrag(item,start,z)
+        return
+      }
+      const included = blocks.has(hit.item)
+      if (!e.shiftKey && !included || !selected.size && !blocks.size) select()
+      blocks.add(hit.item)
+      beginMove(start, e, () => {
+        if (e.shiftKey && included) blocks.delete(hit.item)
+      })
+      return
+    }
+    if (!e.shiftKey) blocks.clear()
+    const all = vectors().flatMap(shapeKnots)
+    const marker = markerAt(all, start, 4 / z)
+    const edge = marker ? undefined : ordered.flatMap(s => s.paths)
+      .map(path => segmentAt(path, start, 4 / z)).find(Boolean)
+    const group = marker ? [marker] : edge ? edgeKnots(edge.a, edge.b) : []
+    const included = group.length > 0 && group.every(n => selected.has(n))
+    if (edge?.curved && included && !e.shiftKey) {
+      const pull = curvePull(vectors(), selected, edge)
+      if (pull && pull.count > 1) {
+        drag = (p, keys) => pull.apply(p.subtract(start), keys.shiftKey)
+        return
+      }
+    }
+
+    if (control?.type === "body" && !edge?.curved) {
+      beginMove(start, e)
+      return
+    }
+    if (!group.length) {
+      if (!e.shiftKey) select()
+      let started = false
+      drag = (p, keys) => {
+        if (!started && start.distance(p) * z <= 4) return
+        started = true
+        marquee = bounds([start, p])
+        selected.clear()
+        blocks.clear()
+        if (keys.shiftKey) {
+          previous.forEach(n => selected.add(n))
+          previousBlocks.forEach(item => blocks.add(item))
+        }
+        for (const item of doc.objects) {
+          if (item.type !== "vector" && blockCorners(item).every(n => marquee!.contains(n.p))) blocks.add(item)
+        }
+        for (const n of all) {
+          const { x, y } = n.p
+          if (x >= marquee.left && x <= marquee.right && y >= marquee.top && y <= marquee.bottom) selected.add(n)
+        }
+        active = pickedShapesFromPoints()[0]
+      }
+      finish = () => { marquee = undefined }
+      return
+    }
+    if (edge && !edge.curved && e.altKey) {
+      const third = edge.b.p.subtract(edge.a.p).multiply(1 / 3)
+      edge.a.right = third
+      edge.b.left = third.multiply(-1)
+      edge.a.free = edge.b.free = true
+      return
+    }
+    if ((!included || edge?.curved) && !e.shiftKey) selected.clear()
+    group.forEach(n => selected.add(n))
+    active = pickedShapesFromPoints()[0]
+    if (edge?.curved && !(e.shiftKey && included)) {
+      const pull = curvePull(vectors(), new Set(group), edge)!
+      let moved = false
+      drag = (p, keys) => {
+        if (!moved && p.distance(start) * z <= 4) return
+        moved = true
+        const delta = p.subtract(start)
+        pull.apply(keys.shiftKey ? snapDirection(delta, Math.PI / 4) : delta, false)
+      }
+      finish = () => { if (moved) select() }
+      return
+    }
+    beginMove(start, e, () => {
+      if (e.shiftKey && included) group.forEach(n => selected.delete(n))
+      else if (!e.shiftKey) {
+        selected.clear()
+        group.forEach(n => selected.add(n))
+      }
+      active = pickedShapesFromPoints()[0]
+    })
+  }
+
+  function beginMove(start: Point, e: PointerEvent, click?: () => void) {
+    let update: ReturnType<typeof translation> | undefined
+    let moving: Anchor[] = [], sources: Point[] = []
+    let placements: { item: Block, center: Point }[] = []
+    drag = (p, keys) => {
+      const raw = p.subtract(start)
+      if (!update) {
+        if (raw.length() * camera.zoom <= 4) return
+        if (e.altKey) duplicate()
+        else if (!blocks.size && (e.ctrlKey || e.metaKey)) extrude(vectors(), selected)
+        moving = [...selected]
+        placements = [...blocks].map(item => ({ item, center: item.center }))
+        sources = moving.map(n => n.p).concat([...blocks].flatMap(item => blockCorners(item).map(n => n.p)))
+        resolver = references(vectors(), selected, camera.visibleRect(canvas.clientWidth, canvas.clientHeight))
+        update = translation(moving, vectors())
+      }
+      const onlyHandles = !placements.length && moving.every(n => n instanceof Handle)
+      guides = {}
+      const constrained = keys.shiftKey && !onlyHandles ? snapDirection(raw, Math.PI / 4) : raw
+      const delta = placements.length && !moving.length ? constrained : snap(sources, constrained, keys)
+      for (const { item, center } of placements) item.center = center.add(delta)
+      update(delta, !e.altKey && keys.altKey, keys.shiftKey)
+    }
+    finish = () => { if (!update) click?.() }
+  }
+
+  function pull(node: Anchor, start: Point, side?: "left" | "right") {
+    const gesture = new PenTool()
+    gesture.pointerdown(start.multiply(camera.zoom), {
+      kind: "edit", side: side && (side === "left" ? "incoming" : "outgoing"),
+      vertex: { id: "anchor", position: node.p, incoming: node.left ?? null, outgoing: node.right ?? null,
+        mode: node.free ? "free" : "aligned" }
+    })
+    drag = (p, event) => {
+      const target = event.shiftKey ? p : magnet(p, event)
+      const v = gesture.pointerdrag(p.multiply(camera.zoom), target.rounded(), { shift: event.shiftKey, alt: event.altKey })
+      if (!v) return
+      node.left = v.incoming ?? undefined
+      node.right = v.outgoing ?? undefined
+      node.free = v.mode === "free"
+    }
+  }
+
+  function penDown(start: Point, constrain: boolean, keys: Modifiers) {
+    const end = endpoint()
+    const hit = markerAt(vectors().flatMap(shapeKnots), start, 3 / camera.zoom)
+    if (hit instanceof Handle) {
+      select(vectors().find(s => nodes(s).includes(hit.owner)))
+      selected.add(hit)
+      pull(hit.owner, start, hit.side)
+      return
+    }
+    for (const shape of vectors().slice().reverse()) {
+      for (const path of shape.paths) {
+        const node = path.nodes.find(n => n === hit)
+        if (!node) continue
+        if (end?.path === path && end.node !== node && (node === path.nodes[0] || node === path.nodes.at(-1))) {
+          path.closed = true
+          shape.fill = !shape.width
+        }
+        select(shape)
+        if (!path.closed) selected.add(node)
+        pull(node, start)
+        if (path.closed) finish = () => select()
+        return
+      }
+    }
+    for (const shape of vectors().slice().reverse()) {
+      for (const path of shape.paths) {
+        const node = insertAt(path, start, 3 / camera.zoom)
+        if (!node) continue
+        select(shape)
+        selected.add(node)
+        pull(node, start)
+        if (path.closed) finish = () => select()
+        return
+      }
+    }
+    const node: Anchor = { p: (constrain && end ? new PenTool().place(start, end.node.p, true) : magnet(start, keys)).rounded() }
+    if (end) {
+      if (end.prepend) end.path.nodes.unshift(node)
+      else end.path.nodes.push(node)
+    } else {
+      const shape = vector({ paths: [{ nodes: [node], closed: false }] })
+      doc.objects.push(shape)
+      select(shape)
+    }
+    selected.clear()
+    selected.add(node)
+    pull(node, start)
+  }
+
+  canvas.addEventListener("dblclick", e => {
+    if (tool !== "move" || bitmap.active || gradient.target(pickedShapes())) return
+    const p = camera.toWorld(e.clientX, e.clientY)
+    const block = singleBlock()
+    if (block?.type === "text") {
+      const grip = blockHit(block,p,camera.zoom,true)
+      if (grip?.type === "side" || grip?.type === "corner") {
+        const previous = save()
+        const { center, width, height, rotation } = block
+        const vertical = grip.axis === "n" || grip.axis === "s"
+        setTextSizing(block,vertical ? "height" : "width")
+        typography!.reflow(block)
+        const offset = new Point((block.width-width)/2 * (grip.axis.includes("w") ? -1 : 1),
+          (block.height-height)/2 * (grip.axis.includes("n") ? -1 : 1))
+        block.center = center.add(offset.rotate(rotation))
+        if (!editing) commit(previous)
+        refresh()
+        return
+      }
+      if (!blockHit(block,p,camera.zoom,false)) return
+      if (!editing) beginText(block,save())
+      else {
+        const word = typography!.layout(block).paragraph.getWordBoundary(typography!.indexAt(block,p))
+        controls!.input.setSelectionRange(word.start,word.end)
+        refresh()
+      }
+      return
+    }
+    if (!active) return
+    const hit = markerAt(shapeKnots(active), p, 4 / camera.zoom)
+    if (!hit) {
+      const contour = active.paths.find(path => segmentAt(path, p, 4 / camera.zoom))
+      if (contour) knots(contour).forEach(node => selected.add(node))
+    } else {
+      const snapshot = save()
+      const n = owner(hit)
+      const path = active.paths.find(path => path.nodes.includes(n))!
+      toggleSmooth(path, n)
+      commit(snapshot)
+    }
+    refresh()
+  })
+
+  function down(e: PointerEvent) {
+    if (pointer !== undefined) return true
+    if (hand || tool === "hand" || e.button !== 0 || e.pointerType === "touch") return false
+    if (editing) {
+      const { item } = editing
+      const hit = blockHit(item,world(e),camera.zoom,true)
+      if (hit?.type === "side" || hit?.type === "corner") {
+        e.preventDefault()
+        pointer = e.pointerId
+        canvas.setPointerCapture(pointer)
+        press = new Point(e.clientX,e.clientY)
+        last = world(e)
+        live = e
+        resizeText(item,last,hit.axis)
+        return true
+      }
+      const overflow = item.fixedHeight ? Math.max(0,typography!.layout(item).paragraph.getHeight()-item.height) : 0
+      const local = world(e).subtract(item.center).rotate(-item.rotation)
+      if (hit?.type === "body" || (overflow && Math.abs(local.x) <= item.width/2 &&
+          local.y >= item.height/2 && local.y <= item.height/2+overflow)) {
+        e.preventDefault()
+        const input = controls!.input
+        input.focus({ preventScroll:true })
+        const from = typography!.indexAt(item, world(e))
+        input.setSelectionRange(from,from)
+        pointer = e.pointerId
+        canvas.setPointerCapture(pointer)
+        press = new Point(e.clientX,e.clientY)
+        last = world(e)
+        live = e
+        drag = p => {
+          const to = typography!.indexAt(item,p)
+          input.setSelectionRange(Math.min(from,to),Math.max(from,to), to < from ? "backward" : "forward")
+        }
+        refresh()
+        return true
+      }
+      endText()
+    }
+    press = new Point(e.clientX, e.clientY)
+    live = e
+    // Commit focused appearance fields before starting a separate canvas gesture.
+    canvas.focus({ preventScroll: true })
+    pointer = e.pointerId
+    canvas.setPointerCapture(pointer)
+    before = save()
+    const raw = last = world(e)
+    preview = undefined
+    resolver = references(vectors())
+    hovered = undefined
+    const textureTarget = bitmap.active && bitmap.target(pickedShapes())
+    if (textureTarget) {
+      drag = bitmap.down(textureTarget,raw,camera.zoom)
+      if (drag) { refresh(); return true }
+      bitmap.close()
+    }
+    const target = gradient.active && gradient.target(pickedShapes())
+    if (target) {
+      drag = gradient.down(target,raw,camera.zoom)
+      if (drag) { refresh(); return true }
+      gradient.close()
+    }
+    if (tool === "text") createText(raw)
+    else if (tool === "move") move(raw, e)
+    else if (tool === "pen") penDown(raw, e.shiftKey, e)
+    else {
+      const start = tool === "brush" ? raw : magnet(raw, e)
+      const shape = vector({ paths: [], fill: tool !== "brush" })
+      doc.objects.push(shape)
+      select(shape)
+      if (tool === "brush") {
+        shape.width = diameter
+        const samples = [start]
+        const path = { nodes: [{ p: start }] as Anchor[], closed: false }
+        shape.paths.push(path)
+        drag = p => {
+          if (samples.at(-1)!.distance(p) * camera.zoom < 2) return
+          samples.push(p)
+          path.nodes.push({ p })
+        }
+        finish = () => {
+          if (samples.length < 2) path.nodes = [{ p: start }]
+          else path.nodes = brush(samples, camera.zoom)
+        }
+      } else {
+        const ellipse = tool === "ellipse"
+        drag = (p, event) => {
+          if (!shape.paths.length && raw.distance(p) * camera.zoom <= 4) return
+          const path = box(start, magnet(p, event), ellipse, event.shiftKey, event.altKey)
+          reverse(path)
+          for (const n of knots(path)) n.p = n.p.rounded()
+          shape.paths[0] = path
+        }
+        finish = () => {
+          const points = nodes(shape)
+          if (!points.length || points.every(n => n.p.x === start.x) || points.every(n => n.p.y === start.y)) {
+            doc.objects.pop()
+            select()
+            return
+          }
+          choose("move")
+        }
+      }
+    }
+    refresh()
+    return true
+  }
+  canvas.addEventListener("pointermove", e => {
+    if (pointer !== undefined || hand || tool === "hand") return
+    if (editing) {
+      const hit = blockHit(editing.item,world(e),camera.zoom,true)
+      if (hit?.type === "side" || hit?.type === "corner") hover(world(e),e)
+      else canvas.style.cursor = "text"
+      return
+    }
+    if (tool === "move") {
+      last = world(e)
+      const textureTarget = bitmap.active && bitmap.target(pickedShapes())
+      if (textureTarget) {
+        const hit = bitmap.hit(textureTarget,last,camera.zoom)
+        canvas.style.cursor = hit === "move" ? "move" : hit === "rotate" ? "crosshair" :
+          typeof hit === "number" ? (hit%2 ? "nesw-resize" : "nwse-resize") : "default"
+      } else if (gradient.active && gradient.target(pickedShapes())) canvas.style.cursor = "crosshair"
+      else hover(last, e)
+      return
+    }
+    live = e
+    resolver = references(vectors())
+    preview = world(e)
+    shift = e.shiftKey
+    primary = e.ctrlKey || e.metaKey
+    refresh()
+  })
+
+  // Capture can be lost before the button is released. Keep tracking the
+  // initiating pointer even if the final events target a different element.
+  window.addEventListener("pointermove", e => {
+    if (pointer !== e.pointerId || !drag) return
+    last = world(e)
+    live = e
+    drag(last, e)
+    const cursor = new Point(e.clientX, e.clientY)
+    if (cursor.distance(press) > 4) autoPan.update(cursor)
+    else autoPan.stop()
+    refresh()
+  }, true)
+  window.addEventListener("pointerup", e => {
+    if (pointer !== e.pointerId) return
+    autoPan.stop()
+    const release = world(e)
+    // Keep the displayed result unless the release supplies a new position.
+    if (!last || !release.equals(last)) drag?.(release, e)
+    finish?.()
+    pointer = drag = finish = undefined
+    guides = {}
+    restoreFrame = undefined
+    if (!editing) commit(before)
+    refresh()
+  }, true)
+  window.addEventListener("pointercancel", e => {
+    if (pointer === e.pointerId) cancel()
+  }, true)
+
+  function drawItem(ctx:Canvas,shape:VectorObject | Block,assets:Map<string,ImageAsset>,interactive:boolean) {
+    if (shape.type === "text") {
+      const z = camera.zoom
+      typography!.draw(ctx, interactive ? controls!.preview(shape) : shape, z, interactive && editing?.item === shape ? controls!.input : undefined)
+      return
+    }
+    if (shape.type === "image") {
+      drawImage(kit, ctx, shape, cache.get(assets.get(shape.assetId)!))
+      return
+    }
+    if (!shape.paths.length) return
+    const path = kit.Path.MakeFromSVGString(pathData(shape))
+    if (!path) return
+    if (shape.evenOdd) path.setFillType(kit.FillType.EvenOdd)
+    const stack = (interactive ? inspector?.preview.get(shape) : undefined) ?? appearance(shape)
+    const filtered = beginEffects(kit,ctx,stack)
+    for (const layer of layers(stack)) {
+      if (!layer.visible) continue
+      const fill = isTexture(layer.paint) ? textureShader(kit,layer.paint,cache.get(assets.get(layer.paint.asset)!),
+        gradientFrame(shape,layer instanceof Stroke ? layer.width : 1)) :
+        isRamp(layer.paint) ? shader(kit,layer.paint,gradientFrame(shape,layer instanceof Stroke ? layer.width : 1)) : null
+      paint.setColor(fill ? kit.Color(255,255,255,layer.opacity) : kit.Color(...colorOf(layer).toArray()))
+      if (!fill && layer.opacity!==1) paint.setAlphaf(colorOf(layer).alpha*layer.opacity)
+      if (fill) paint.setShader(fill)
+      const blend = layer.blendMode
+      if (blend !== "normal") {
+        const key = (blend[0].toUpperCase()+blend.slice(1)) as Exclude<keyof typeof kit.BlendMode, "values">
+        paint.setBlendMode(kit.BlendMode[key])
+      }
+      if (layer instanceof Stroke) drawStroke(kit,ctx,paint,path,shape,layer)
+      else {
+        paint.setStyle(kit.PaintStyle.Fill)
+        ctx.drawPath(path,paint)
+      }
+      if (fill) { paint.setShader(null); fill.delete() }
+      if (blend !== "normal") paint.setBlendMode(kit.BlendMode.SrcOver)
+    }
+    if (filtered) ctx.restore()
+    if (interactive && !hand && tool !== "hand" && (shape === active || shapeKnots(shape).some(n => selected.has(n)))) {
+      paint.setStyle(kit.PaintStyle.Stroke)
+      paint.setStrokeWidth(1 / camera.zoom)
+      paint.setColor(pink)
+      ctx.drawPath(path, paint)
+    }
+    path.delete()
+  }
+
+  function draw(ctx: Canvas, ratio: number, time?: number) {
+    const z = camera.zoom
+    ctx.save()
+    ctx.scale(ratio, ratio)
+    ctx.translate(camera.pan.x, camera.pan.y)
+    ctx.scale(z, z)
+    const shapes = time === undefined && (tool === "move" || tool === "brush" || tool === "pen") ? pickedShapes() : []
+    if (time === undefined) {
+      const text = singleBlock()
+      controls?.show(!hand && tool === "move" && text?.type === "text" ? text : undefined)
+      if (gradient.active && !gradient.target(shapes)) gradient.close()
+      if (bitmap.active && !bitmap.target(shapes)) bitmap.close()
+      inspector?.show(hand ? [] : shapes)
+    }
+    typography?.retain(new Set(doc.objects.filter(s => s.type === "text").map(s => s.id)))
+    const assets = new Map(doc.assets.map(asset => [asset.id, asset]))
+    for (const source of doc.objects) {
+      if (time===undefined || !source.tracks?.length) {
+        drawItem(ctx,source,assets,time===undefined)
+        continue
+      }
+      const {item,pose} = sampleObject(source,time)
+      if (!pose.visible || !pose.opacity) continue
+      const center = source.type==="vector" ? gradientFrame(source).world({x:.5,y:.5}) : source.center
+      if (item.type==="text" && source.type==="text" && typography) {
+        const base = typography.layout(source)
+        const frame = typography.layout(item)
+        if (!source.tracks.some(t=>t.path[0]==="width")) item.width *= frame.width/base.width
+        if (!source.tracks.some(t=>t.path[0]==="height")) item.height *= frame.height/base.height
+      }
+      const pivot = center.add(new Point(pose.pivotX,pose.pivotY))
+      ctx.save()
+      ctx.translate(pivot.x+pose.x,pivot.y+pose.y)
+      ctx.rotate(pose.rotation*180/Math.PI,0,0)
+      ctx.concat([pose.scaleX,pose.shear,0,0,pose.scaleY,0,0,0,1])
+      ctx.translate(-pivot.x,-pivot.y)
+      if (pose.opacity<1) {
+        const alpha = new kit.Paint()
+        alpha.setAlphaf(pose.opacity)
+        ctx.saveLayer(alpha)
+        alpha.delete()
+      }
+      drawItem(ctx,item,assets,false)
+      if (pose.opacity<1) ctx.restore()
+      ctx.restore()
+    }
+    if (time!==undefined) { ctx.restore(); return }
+    const editingTexture = !hand && bitmap.active && bitmap.target(shapes)
+    if (editingTexture) {
+      bitmap.draw(editingTexture,kit,ctx,paint,z)
+      ctx.restore()
+      return
+    }
+    const editingGradient = !hand && gradient.target(shapes)
+    if (editingGradient) {
+      gradient.draw(editingGradient,kit,ctx,paint,z)
+      ctx.restore()
+      return
+    }
+    const end = endpoint()
+    if (preview && !hand && tool === "brush") {
+      paint.setStyle(kit.PaintStyle.Stroke)
+      paint.setStrokeWidth(1 / z)
+      paint.setColor(pink)
+      ctx.drawCircle(preview.x, preview.y, diameter / 2, paint)
+    }
+    if (!end && preview && !hand && ["pen", "rectangle", "ellipse"].includes(tool)) magnet(preview, live)
+    if (end && preview && !hand) {
+      guides = {}
+      const tip = { p: shift ? new PenTool().place(preview, end.node.p, true) : magnet(preview, { ctrlKey: primary, metaKey: false, altKey: false, shiftKey: false }) }
+      const line = end.prepend ? [tip, end.node] : [end.node, tip]
+      const segment = kit.Path.MakeFromSVGString(pathData({ paths: [{ nodes: line, closed: false }] }))
+      if (segment) {
+        paint.setStyle(kit.PaintStyle.Stroke)
+        paint.setStrokeWidth(1 / z)
+        paint.setColor(pink)
+        ctx.drawPath(segment, paint)
+        segment.delete()
+      }
+    }
+    const showNodes = !hand && (tool === "move" || tool === "pen")
+    if (showNodes) {
+      const anchors = vectors().flatMap(nodes)
+      paint.setStrokeWidth(1 / z)
+      for (const n of anchors) {
+        for (const side of ["left", "right"] as const) {
+          if (!n[side]) continue
+          const h = handle(n, side)
+          const {x,y} = h.p
+          paint.setColor(pink)
+          paint.setStyle(kit.PaintStyle.Stroke)
+          ctx.drawLine(n.p.x, n.p.y, x, y, paint)
+          paint.setStyle(kit.PaintStyle.Fill)
+          paint.setColor(selected.has(h) ? pink : kit.WHITE)
+          ctx.drawCircle(x,y, (hovered === h ? 5 : 3.5) / z, paint)
+          paint.setStyle(kit.PaintStyle.Stroke)
+          paint.setColor(selected.has(h) ? ink : pink)
+          ctx.drawCircle(x,y, (hovered === h ? 5 : 3.5) / z, paint)
+        }
+      }
+      for (const node of anchors) {
+        const { x, y } = node.p
+        const r = (hovered === node ? 5 : 4) / z
+        const smooth = !(node.free ?? (!node.left && !node.right))
+        for (const fill of [true,false]) {
+          paint.setStyle(fill ? kit.PaintStyle.Fill : kit.PaintStyle.Stroke)
+          paint.setColor(fill && !selected.has(node) ? kit.WHITE : pink)
+          if (smooth) ctx.drawCircle(x, y, r, paint)
+          else ctx.drawRect(kit.XYWHRect(x-r,y-r,2*r,2*r), paint)
+        }
+      }
+    }
+    paint.setStyle(kit.PaintStyle.Stroke)
+    paint.setStrokeWidth(1 / z)
+    paint.setColor(pink)
+    const image = singleBlock()
+    if (!hand && (tool === "move" || (tool === "text" && pointer !== undefined))) {
+      if (image) drawBlockFrame(kit, ctx, image, z, paint)
+      else for (const item of blocks) {
+        const points = blockCorners(item)
+        points.forEach(({ p }, i) => {
+          const next = points[(i+1) % points.length].p
+          ctx.drawLine(p.x, p.y, next.x, next.y, paint)
+        })
+      }
+    }
+    const view = camera.visibleRect(canvas.clientWidth, canvas.clientHeight)
+    if (guides.line) {
+      const { unit, origin } = guides.line
+      const length = Math.hypot(view.width, view.height)
+      const a = origin.subtract(unit.multiply(length)), b = origin.add(unit.multiply(length))
+      ctx.drawLine(a.x, a.y, b.x, b.y, paint)
+    }
+    if (guides.x !== undefined) ctx.drawLine(guides.x, view.top, guides.x, view.bottom, paint)
+    if (guides.y !== undefined) ctx.drawLine(view.left, guides.y, view.right, guides.y, paint)
+    if (marquee) ctx.drawRect(kit.XYWHRect(marquee.x, marquee.y, marquee.width, marquee.height), paint)
+    if (!marquee && !hand && tool === "move" && selected.size && !blocks.size) {
+      for (const { center } of corners(vectors(), selected, z)) {
+        paint.setStyle(kit.PaintStyle.Fill)
+        paint.setColor(kit.WHITE)
+        ctx.drawCircle(center.x, center.y, 4 / z, paint)
+        paint.setStyle(kit.PaintStyle.Stroke)
+        paint.setColor(pink)
+        ctx.drawCircle(center.x, center.y, 4 / z, paint)
+      }
+    }
+    if (!marquee && !hand && tool === "move" && targets().length > 1) {
+      const gizmo = frame(targets(), z)
+      const rect = gizmo.bounds
+      paint.setStrokeWidth(0.7 / z)
+      ctx.drawRect(kit.XYWHRect(rect.x, rect.y, rect.width, rect.height), paint)
+      for (const { position: p } of gizmo.corners) {
+        ctx.drawRect(kit.XYWHRect(p.x - 3/z, p.y - 3/z, 6/z, 6/z), paint)
+      }
+    }
+    ctx.restore()
+  }
+
+  canvas.addEventListener("pointerleave", () => { hovered = last = undefined; preview = undefined; guides = {}; refresh() })
+  function exportFile() {
+    if (pointer !== undefined) return
+    return { name: doc.name, content: serializeDocument(doc) }
+  }
+
+  function openFile(content: string) {
+    if (pointer !== undefined) throw new Error("Finish the current gesture before opening a file.")
+    const next = parseDocument(content)
+    try {
+      for (const asset of next.assets) cache.get(asset)
+    } catch (error) {
+      cache.retain(doc.assets)
+      throw error
+    }
+    endText()
+    cache.retain(next.assets)
+    const previous = save()
+    session = {}
+    doc = next
+    select()
+    marquee = undefined
+    choose("move")
+    commit(previous)
+  }
+
+  function target(id:string) {
+    const item = doc.objects.find(o=>o.id===id)
+    if (!item) throw new Error("Missing animation owner")
+    return item
+  }
+  const animation = {
+    properties:(id:string)=>animationProperties(target(id),doc.assets.map(a=>a.id)),
+    tracks:(id:string)=>structuredClone(target(id).tracks ?? []),
+    replace(id:string, tracks:AnimationTrack[]) {
+      if (pointer!==undefined || editing) throw new Error("Finish the current edit before changing animation.")
+      const item = target(id)
+      const next = validateTracks(item,structuredClone(tracks),doc.assets.map(a=>a.id))
+      const previous = save()
+      item.tracks = next
+      commit(previous)
+      refresh()
+    },
+    setKey(id:string,path:string[],key:AnimationKey) {
+      const tracks = animation.tracks(id)
+      const track = tracks.find(t=>JSON.stringify(t.path)===JSON.stringify(path))
+      if (track) {
+        const previous = track.keys.find(k=>k.time===key.time)
+        if (previous) Object.assign(previous,key)
+        else track.keys.push(key)
+      } else tracks.push({path,keys:[key]})
+      animation.replace(id,tracks)
+    },
+    removeKey(id:string,path:string[],time:number) {
+      const tracks = animation.tracks(id)
+      const track = tracks.find(t=>JSON.stringify(t.path)===JSON.stringify(path))
+      if (!track?.keys.some(k=>k.time===time)) return
+      track.keys = track.keys.filter(k=>k.time!==time)
+      animation.replace(id,tracks.filter(t=>t.keys.length))
+    },
+    drawFrame(ctx:Canvas,ratio:number,time:number) {
+      if (!Number.isFinite(time)) throw new Error("Invalid frame time")
+      draw(ctx,ratio,time)
+    }
+  }
+  return { down, draw, animation, copyImage, exportFile, openFile, fileSession: () => session }
+}

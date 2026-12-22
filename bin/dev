@@ -1,0 +1,7 @@
+#!/usr/bin/env sh
+set -e
+if ! command -v foreman >/dev/null; then
+  gem install foreman
+fi
+export PORT="${PORT:-3000}"
+exec foreman start -f Procfile.dev "$@"
