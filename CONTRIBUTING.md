@@ -71,6 +71,13 @@ server copy. Rails also checks workspace boundaries in
 
 ### Accounts
 
+Run `bin/check-admin` to test account management, policies and local snapshots in Chrome.
+The Compose test also exercises online backups through Solid Queue.
+
+Run `bin/check-setup` for Team and `bin/check-setup --personal` for Personal.
+Each run creates a temporary database and exercises the first-owner wizard
+in Chrome, including concurrent submissions and recovery code download.
+
 Run `bin/check-accounts` to check invitation links, registration, recovery
 codes and owner-assisted password resets in two Chrome profiles. Run
 `bin/check-accounts --approval` to check manual approval with guest editing
@@ -117,3 +124,25 @@ reopening preserves editable content. Record format changes in the
 - Keep a patch focused. Describe user-visible changes, tests and remaining
   limitations. Include a small screenshot when the interaction is easier to show.
 - Keep credentials, cookies and private workspace data out of public reports.
+
+## Docker Compose
+
+With Docker Engine and Compose running locally, run `node test/compose.mjs`
+from the repository root. The test builds the production image, provisions
+an owner, saves a document and queues a job with the worker stopped. It
+verifies a backup, restores it onto fresh storage and checks account data,
+sessions, versions, permissions, comments, uploads and job completion.
+The Rails backup tests require the sqlite3 and tar command-line tools.
+It uses a random project name, ephemeral loopback port and temporary key,
+then deletes its own containers, image and volume.
+
+## Release upgrade checks
+
+From the repository root with the `v0.1.0-alpha.1` tag available, run
+`ruby test/upgrade_personal.rb` with the project gems installed and
+`node test/upgrade.mjs` with the Docker prerequisites above. The first
+check uses isolated local Rails checkouts. The second builds the tagged
+source and current checkout with the same Dockerfile, then tests HTTP
+access, database migration and recovery across two temporary Compose
+projects. Both scripts remove their own test data on exit. See the
+[upgrade guide](docs/alpha-2-upgrade.md) for the manual procedure.

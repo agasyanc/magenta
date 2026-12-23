@@ -1,0 +1,16 @@
+#!/usr/bin/env ruby
+require_relative "../test/browser/server"
+
+ENV.delete("SMTP_ADDRESS")
+ENV.delete("MAGENTA_PUBLIC_URL")
+ENV["MAGENTA_TEAM_CREATION"] = "admins"
+ENV["MAGENTA_GUEST_ACCESS"] = "false"
+ENV.delete("MAGENTA_REGISTRATION")
+check_browser("admin", mode: "team", local: false) do
+  ENV["MAGENTA_BACKUP_DIR"] = File.join(File.dirname(ActiveRecord::Base.connection_db_config.database), "backups")
+  password = SecureRandom.hex(16)
+  User.create!(name: "Studio owner", email: "owner@example.test", password: password, role: "owner")
+  User.create!(name: "Mira", email: "mira@example.test", password: password)
+  User.create!(name: "Yuri", email: "yuri@example.test", password: password, pending_approval: true)
+  { "CHECK_PASSWORD" => password }
+end

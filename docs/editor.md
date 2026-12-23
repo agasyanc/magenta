@@ -46,6 +46,10 @@ Use [instance settings](architecture.md#settings-and-setup) to configure access.
 
 ### Upgrading an existing installation
 
+For a server or local profile already on alpha.1, follow the
+[alpha.2 upgrade and rollback guide](alpha-2-upgrade.md). The steps below
+cover the earlier transition to workspace storage.
+
 1. Finish pending saves, download important documents and stop the server
    and workers before upgrading. Keep the old source revision available.
 2. Back up the SQLite database and the secret used to encrypt browser

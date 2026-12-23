@@ -138,7 +138,7 @@ class AccountsController < ApplicationController
       else
         RecoveryCode.consume!(user, params.expect(:code).to_s.strip.downcase)
       end
-      user.update!(password: params.expect(:password).to_s)
+      user.update!(password: params.expect(:password).to_s, activation_pending: false)
       user.recovery_codes.delete_all if token.present?
     end
     head :no_content
@@ -161,15 +161,20 @@ class AccountsController < ApplicationController
     return head :forbidden unless @account.valid_password?(params.expect(:password).to_s)
 
     user = User.find_by!(email: email, role: "user")
+    AdminEvent.create!(actor: @account, operation: "Issued reset link", subject: user.email)
     render json: { token: user.generate_token_for(:password_reset) }
   end
 
   def pending
-    render json: User.where(pending_approval: true).order(:id), only: %i[id email name]
+    render json: User.where(pending_approval: true, suspended_at: nil).order(:id), only: %i[id email name]
   end
 
   def approve
-    User.find_by!(id: params.expect(:id), pending_approval: true).update!(pending_approval: false)
+    User.transaction do
+      user = User.find_by!(id: params.expect(:id), pending_approval: true, role: "user", suspended_at: nil)
+      user.update!(pending_approval: false)
+      AdminEvent.create!(actor: @account, operation: "Approved user", subject: user.email)
+    end
     head :no_content
   end
 

@@ -9,6 +9,51 @@ The same editable document should travel between all three.
 This is a working list. The order reflects current priorities. Dates, pricing
 and plan limits are open questions.
 
+## Milestone · 0.1.0-alpha.2
+
+**Goal** — A designer or small team can install Magenta on one server,
+create the first owner, invite a collaborator and recover the installation
+on a fresh machine. Preserve password-free local Personal use and guest
+editing. Keep the portable document format compatible with alpha.1.
+
+### Release scope, in order
+
+1. **First owner.** Add `bin/rails magenta:setup` and a Palka setup screen
+   unlocked by a single-use console token. Support remote Personal and Team,
+   owner credentials, recovery codes, registration and guest settings.
+   Both entry points must close after setup, including concurrent attempts.
+   Existing installations must keep their owner and documents.
+2. **Single-server installation.** Provide a Compose example with persistent
+   SQLite databases and storage, a stable secret, the web process and a
+   working job queue. Document HTTPS, WebSockets, the existing `/up` check,
+   worker verification and optional SMTP. Test restarts and upgrades.
+3. **Backup and recovery.** Ship backup and restore commands, document what
+   to preserve separately and rehearse rollback. Check the original files,
+   versions, memberships, grants and comments after restoring to fresh storage.
+4. **Owner controls.** Show registration, guest access and team creation
+   policies in Palka. Label environment overrides as read-only. Let an admin
+   create accounts when signup is closed. Record administrative changes.
+5. **Release rehearsal.** Run the checks below against a packaged build and
+   record results alongside the [alpha.1 baseline](docs/alpha-audit.md).
+
+### Acceptance checks
+
+- [ ] Complete fresh local and remote Personal setup and a Team install
+      without SMTP. Confirm that a second setup attempt cannot take ownership.
+- [ ] Invite an editor, edit from two profiles through the production proxy,
+      restart the service and verify that both profiles can reopen the result.
+- [ ] Exercise invitation, verification and reset delivery through the
+      production worker using a test mailbox.
+- [x] Upgrade a populated alpha.1 installation, restore on a clean volume
+      and verify document contents, permissions and history. Rehearse rollback.
+- [ ] Pass CI, browser regressions and the existing large-scene benchmark.
+      Compare navigation and playback on the same hardware as the baseline.
+
+**If time permits**, add recent documents across devices and improve dense
+curve navigation. Plan server asset deduplication and retention as a separate
+storage milestone with its own migration and restore tests. Keep public links,
+billing and desktop packaging outside this release.
+
 ## Available today
 
 - [x] Infinite canvas, vector drawing, direct point editing and transforms.
@@ -47,14 +92,15 @@ again and recover the last draft without overwriting a newer server copy.
 
 ## Phase 2 · Accounts and administration
 
-- [ ] Add console and token-protected web setup and remote Personal provisioning.
+- [x] Issue a console code and provision Personal or Team through the [first-owner wizard](docs/accounts.md#first-owner-on-a-server).
 - [x] Convert a local Personal owner to Team while retaining the workspace.
 - [x] Add Palka account dialogs, email/password sign-in and explicit guest file claiming.
 - [x] Enforce open, invite-only, approval and closed signup policies with revocable invitations.
-- [ ] Provision users directly through administration in closed mode.
+- [x] Provision users directly through administration in closed mode.
 - [x] Add optional mail, verification, recovery codes and password reset.
 - [ ] List devices and revoke individual sessions remotely.
-- [ ] Manage system roles, ownership transfer, audit events and instance settings.
+- [x] Manage system roles, audit events and instance settings in [Administration](docs/administration.md).
+- [ ] Transfer ownership with recipient confirmation.
 - [ ] Support account export and deletion with a 30-day cancellation period.
 
 ## Phase 3 · Workspaces and projects
@@ -76,11 +122,15 @@ again and recover the last draft without overwriting a newer server copy.
 
 ### Self-hosted
 
-- [ ] Package a single-instance installation with persistent storage and a health check.
-- [ ] Document configuration, first-owner setup and invitation-only registration.
-- [ ] Ship backup and restore commands and test upgrades against existing documents.
+- [x] Package a [single-server installation](docs/installation.md) with persistent storage and web and worker health checks.
+- [x] Test first-owner setup, sessions, saved files and queued work across container replacement.
+- [x] Document configuration, first-owner setup and invitation-only registration.
+- [x] Ship [backup, verification and restore commands](docs/backups.md). Verify accounts,
+      permissions, comments, file history, uploads and queued work after a clean restore.
+- [x] [Rehearse upgrades and rollback](docs/alpha-2-upgrade.md) against an existing alpha.1 installation.
 - [ ] Offer local disk storage by default and optional object storage for larger libraries.
-- [ ] Add storage quotas, request limits and an administration view.
+- [x] Manage verified online backups from the owner panel.
+- [ ] Add storage quotas and configurable request limits.
 
 ### Managed hosting
 

@@ -1,0 +1,7 @@
+#!/usr/bin/env ruby
+require_relative "../test/browser/server"
+
+%w[SMTP_ADDRESS MAGENTA_PUBLIC_URL MAGENTA_REGISTRATION MAGENTA_GUEST_ACCESS MAGENTA_GUEST_STORAGE].each { |key| ENV.delete(key) }
+check_browser("setup", mode: nil, local: false) do
+  { "CHECK_TOKEN" => InstanceSetup.issue!, "CHECK_MODE" => ARGV.include?("--personal") ? "personal" : "team" }
+end

@@ -1,3 +1,5 @@
+import { bindAdmin } from "./admin"
+import { bindSetup } from "./setup"
 import { bindPresence } from "./presence"
 import { bindComments } from "./comments"
 import { Button, Toolbar, Tooltip } from "@agasyanc/palka/ui"
@@ -188,7 +190,10 @@ async function start() {
   draw()
 }
 
-if (!canvas) bindAccount()
+const setup = document.querySelector<HTMLElement>("#setup")
+if (document.querySelector("#administration")) bindAdmin()
+else if (setup) bindSetup(setup)
+else if (!canvas) bindAccount()
 else start().catch(error => {
   status.textContent = "Could not load CanvasKit. Reload to try again."
   console.error(error)

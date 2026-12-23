@@ -1,0 +1,65 @@
+<% content_for :title, "Server setup · Magenta" %>
+<main id="setup">
+  <article>
+    <div class="brand">
+      <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#ce006b" stroke-width="2" aria-hidden="true">
+        <path d="M4 21V6Q4 3 6 6L13 16L20 6Q22 3 22 6V21"/>
+        <path fill="white" d="M2 19h4v4H2zM11 14h4v4h-4zM20 19h4v4h-4z"/>
+      </svg>
+      Magenta <span>Server setup</span>
+      <small aria-live="polite"></small>
+    </div>
+    <div class="progress" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <form method="post">
+      <h1>Unlock setup</h1>
+      <div>Run this command on your Magenta server to generate a private setup code.</div>
+      <code>bin/rails magenta:setup</code>
+      <label>Setup code<input id="token" type="password" autocomplete="off" required></label>
+      <small>The code expires in 30 minutes. Running the command again replaces it.</small>
+      <button class="primary">Continue</button>
+    </form>
+    <form method="post" hidden>
+      <h1>Who will use Magenta?</h1>
+      <div class="modes">
+        <button type="button" id="personal">Personal<span>One owner</span></button>
+        <button type="button" id="team">Team<span>Multiple accounts</span></button>
+      </div>
+      <small data-lock="mode">Mode set by the server environment</small>
+      <label id="policy">Registration
+        <select id="registration">
+          <option value="invite">Invitation only</option>
+          <option value="approval">Require approval</option>
+          <option value="open">Open to everyone</option>
+          <option value="closed">Closed</option>
+        </select>
+        <small data-lock="registration">Set by the server environment</small>
+      </label>
+      <small id="single">Registration is closed in Personal mode.</small>
+      <label><input id="guest_access" type="checkbox">Allow guests to use the editor</label>
+      <small data-lock="guest_access">Guest access set by the server environment</small>
+      <label><input id="guest_storage" type="checkbox">Allow guests to save files on this server</label>
+      <small data-lock="guest_storage">Guest storage set by the server environment</small>
+      <div class="actions"><button type="button">Back</button><button class="primary">Continue</button></div>
+    </form>
+    <form method="post" hidden>
+      <h1>Create the owner account</h1>
+      <div id="mail"></div>
+      <label>Display name<input id="name" required maxlength="80" autocomplete="name"></label>
+      <label>Email<input id="email" type="email" required maxlength="254" autocomplete="username"></label>
+      <label>Password<input id="password" type="password" required minlength="12" autocomplete="new-password"></label>
+      <small>At least 12 characters, up to 72 bytes.</small>
+      <label>Confirm password<input id="confirm" type="password" required autocomplete="new-password"></label>
+      <div class="actions"><button type="button">Back</button><button class="primary">Create owner</button></div>
+    </form>
+    <form method="post" hidden>
+      <h1>Save your recovery codes</h1>
+      <div>Each code restores access once. Keep these codes offline. They will only appear here.</div>
+      <code id="codes"></code>
+      <button type="button" id="download">Download codes (.txt)</button>
+      <div id="verify" hidden>Check your inbox to verify your email. Sign in to request another link if needed.</div>
+      <label><input type="checkbox" required>I saved my recovery codes</label>
+      <button class="primary">Open Magenta</button>
+    </form>
+    <div role="alert"></div>
+  </article>
+</main>

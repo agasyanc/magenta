@@ -55,7 +55,7 @@ jobs:
 
     steps:
       - name: Install packages
-        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libvips node-gyp
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libvips node-gyp sqlite3
 
       - name: Checkout code
         uses: actions/checkout@v6
@@ -82,3 +82,14 @@ jobs:
         env:
           RAILS_ENV: test
         run: bin/rails db:test:prepare test
+
+  compose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+      - name: Install Magenta and verify recovery on fresh storage
+        run: node test/compose.mjs

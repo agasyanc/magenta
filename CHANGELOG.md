@@ -1,5 +1,29 @@
 # Release notes
 
+## 0.1.0-alpha.2 · Self-hosting and recovery
+
+This preview adds tools for running Magenta on a single server.
+
+- Install the web app and background worker with Docker Compose using
+  `bin/install`. SQLite databases and uploads persist across restarts.
+- Set up the first owner in Palka, choose Personal or Team mode and
+  configure registration and guest access.
+- Manage accounts, permissions for server administrators and access
+  recovery from the new administration panel. Owners can review activity,
+  change policies and manage backups.
+- Create and verify a full backup, then restore it to empty storage.
+
+**Upgrading from alpha.1** — Stop writes and save the original secret and
+storage before starting the new application. Verify a pre-migration backup.
+Rollback restores the snapshot and excludes later edits. Keep the upgraded
+volume separately. The upgrade and rollback were tested with populated
+Personal and Team installations.
+
+[Installation](docs/installation.md) · [Administration](docs/administration.md) · [Backup and restore](docs/backups.md) · [Upgrade guide](docs/alpha-2-upgrade.md)
+
+This is an alpha release. Keep independent copies of important work.
+Production proxy collaboration and email delivery still need end-to-end testing.
+
 ## 0.1.0-alpha.1 · First alpha
 
 This first preview is intended for testing with copies of your work.

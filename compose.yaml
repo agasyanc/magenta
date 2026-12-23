@@ -1,0 +1,62 @@
+name: magenta
+
+x-app: &app
+  image: ${COMPOSE_PROJECT_NAME}-app:local
+  restart: unless-stopped
+  stop_grace_period: 45s
+  volumes:
+    - storage:/rails/storage
+    - backups:/rails/backups
+  environment:
+    - SECRET_KEY_BASE=${SECRET_KEY_BASE:?Run bin/install first}
+    - RAILS_MAX_THREADS=5
+    - MAGENTA_PUBLIC_URL
+    - MAGENTA_MAIL_FROM
+    - SMTP_ADDRESS
+    - SMTP_PORT
+    - SMTP_USERNAME
+    - SMTP_PASSWORD
+    - MAGENTA_MODE
+    - MAGENTA_REGISTRATION
+    - MAGENTA_GUEST_ACCESS
+    - MAGENTA_GUEST_STORAGE
+    - MAGENTA_TEAM_CREATION
+    - MAGENTA_TRASH_DAYS
+
+services:
+  web:
+    <<: *app
+    build: .
+    command: ["./bin/rails", "server"]
+    ports:
+      - "127.0.0.1:${MAGENTA_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/up"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+      start_period: 30s
+
+  worker:
+    <<: *app
+    pull_policy: never
+    command: ["./bin/jobs"]
+    depends_on:
+      web:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          sqlite3 -readonly storage/production_queue.sqlite3
+          "SELECT 1 FROM solid_queue_processes WHERE kind='Worker'
+          AND hostname='$$HOSTNAME' AND last_heartbeat_at > datetime('now','-2 minutes') LIMIT 1"
+          | grep -qx 1
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+volumes:
+  storage:
+  backups:

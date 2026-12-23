@@ -4,8 +4,8 @@
 
 This is the design for local, self-hosted and managed installations. The
 [roadmap](../ROADMAP.md) tracks which features ship. The [account guide](accounts.md) covers the implemented authentication,
-registration, invitations, recovery and guest file transfer flows. Full
-instance administration and first-owner setup for remote servers are planned.
+registration, invitations, recovery and guest file transfer flows. The
+[administration panel](administration.md) covers users, policies, snapshots and activity.
 
 ## Installation and identity
 
@@ -52,12 +52,13 @@ invitation, approval or administrator creation only. Invitations expire
 after seven days by default, are revocable and can be single-use and bound
 to an email. Copy links directly or deliver through configured mail.
 
-Plan both `bin/rails magenta:setup` and a Palka web wizard unlocked by a
-one-time console token. Choose mode, owner credentials, instance name,
-registration and guest policy, optional mail and recovery codes. Disable
-both setup paths atomically after ownership is established. Public signup
-never grants ownership. Provide separate console recovery. The local
-launcher bypasses the wizard for a fresh Personal profile.
+Run `bin/rails magenta:setup` to unlock the [Palka wizard](accounts.md#first-owner-on-a-server)
+at `/setup`. Only a digest and a 30-minute expiry are stored. A conditional
+write consumes the code in the transaction that creates the owner, personal
+workspace, recovery codes and access settings. Validation failures roll back
+the entire transaction. Public signup never grants ownership. The local
+launcher still creates a fresh Personal profile by default. Instance naming,
+mail configuration in the wizard and console recovery remain planned.
 
 Future settings cover branding, email verification, invitations, storage,
 upload limits, retention, team creation and sharing. Administrators can
@@ -183,7 +184,9 @@ or invalid merged geometry leave the local drawing separate. Undo and redo
 reapply the difference between the two checkpoints of a local edit to the
 current revision. Offline queued saves retain their existing conflict flow.
 
-Keep self-hosting and local editing available under MIT. Plan persistent
-storage, upgrade tests, backup and restore, optional managed subscriptions
-and workspace export. A desktop client can use the same local identity and
+Keep self-hosting and local editing available under MIT. The [single-server
+installer](installation.md) runs Rails and Solid Queue against a shared
+local volume. [Backup and restore](backups.md) covers the entire storage volume.
+Upgrade rehearsals, optional
+managed subscriptions and workspace export remain planned. A desktop client can use the same local identity and
 explicitly connect to a remote account.

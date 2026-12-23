@@ -6,7 +6,7 @@ import { ServerStorageAdapter } from "./files/storage"
 type User = { name:string, email:string|null, role:string, local_profile:boolean, verified_at:string|null }
 type State = {
   teams:Team[], can_create_team:boolean,
-  user:User|null, mode:string, registration:string, guest:boolean, mail:boolean, can_convert:boolean,
+  user:User|null, mode:string, registration:string, guest:boolean, mail:boolean, can_setup:boolean, can_convert:boolean,
   public_url?:string, workspace?:string, guest_key?:string, count:number, csrf:string
 }
 type Result = State & { codes?:string[], pending?:boolean, moved?:number }
@@ -213,6 +213,7 @@ export function bindAccount(change?:Switch) {
     field("password","Password","password")
     submit("Sign in",async data=>{apply(await request<Result>("/login",data));afterLogin()})
     button("Forgot password?",()=>recovery())
+    if (state.can_setup) button("Set up this server…",()=>{ window.open("/setup","_blank","noopener") })
     if (state.registration!=="closed") button(state.registration==="invite" && !inviteToken ? "Use invitation" : "Create account",()=>register(inviteToken))
   }
 
@@ -308,6 +309,8 @@ export function bindAccount(change?:Switch) {
   function profile() {
     const user = state.user!
     page(user.name,user.local_profile ? "Local profile · Personal mode" : user.email+" · "+user.role)
+    if (user.role==="owner" || (state.mode==="team" && user.role==="admin"))
+      button("Administration",()=>{ window.open("/admin","_blank","noopener") })
     if (state.mode==="team") button("Workspaces",()=>{dialog.close();workspaces()})
     if (state.guest_key) button(state.count ? "Move browser files ("+state.count+")" : "Check for browser files",async()=>{
       const fresh = await request<State>("")

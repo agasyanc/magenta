@@ -1,0 +1,36 @@
+#!/bin/sh
+set -eu
+umask 077
+[ "$#" -le 1 ] || { echo "Usage: bin/backup [FILE.magenta-backup]" >&2; exit 1; }
+file=${1:-backups/magenta-$(date -u +%Y%m%dT%H%M%SZ).magenta-backup}
+case "$file" in
+  *.magenta-backup) ;;
+  *) echo "Use a .magenta-backup filename" >&2; exit 1 ;;
+esac
+case "$file" in /*) ;; *) file=$PWD/$file ;; esac
+[ ! -e "$file" ] || { echo "Backup already exists" >&2; exit 1; }
+mkdir -p "$(dirname "$file")"
+cd "$(dirname "$0")/.."
+running=$(docker compose ps --status running --services web worker)
+temp=$(mktemp "$file.XXXXXX")
+if ! mkdir .backup.lock; then
+  rm -f "$temp"
+  echo "Backup in progress. Check .backup.lock." >&2
+  exit 1
+fi
+cleanup() {
+  result=$?
+  rm -f "$temp"
+  if [ -n "$running" ]; then
+    # Only services that were running before maintenance should resume.
+    docker compose up -d --no-recreate --no-build --wait --wait-timeout 180 $running || result=1
+  fi
+  rmdir .backup.lock
+  exit "$result"
+}
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
+if [ -n "$running" ]; then docker compose stop $running; fi
+docker compose run --rm --no-deps -T web ruby script/installation_backup.rb backup >"$temp"
+ln "$temp" "$file"
+echo "Backup saved to $file"

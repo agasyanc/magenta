@@ -27,8 +27,13 @@ class User < ApplicationRecord
     workspaces.find_by!(kind: "personal", memberships: { role: "owner" })
   end
 
+  # Keep pre-migration sessions valid until the first suspension or role change.
+  def authenticatable_salt
+    session_version.zero? ? super : "#{super}:#{session_version}"
+  end
+
   def active_for_authentication?
-    !local_profile? && !pending_approval? && super
+    !local_profile? && !pending_approval? && !activation_pending? && !suspended_at && super
   end
 
   private

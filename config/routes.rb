@@ -12,6 +12,19 @@ Rails.application.routes.draw do
   # Defines the root path route ("/")
   devise_for :users, skip: :all
   root "editor#show"
+  get "admin", to: "admin#show"
+  scope "admin", controller: :admin, defaults: { format: :json } do
+    get "state", action: :state
+    post "users", action: :create_user
+    patch "users/:id", action: :update_user
+    patch "settings", action: :settings
+    post "backups", action: :backup
+    post "backups/:id/download", action: :download
+    delete "backups/:id", action: :remove_backup
+  end
+  get "setup", to: "setup#show"
+  post "setup/unlock", to: "setup#unlock"
+  post "setup", to: "setup#create"
   resource :account, only: :show, defaults: { format: :json } do
     %i[register login logout recover reset codes claim enable_team verify send_verification admin_reset].each do |action|
       post action

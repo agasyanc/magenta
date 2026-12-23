@@ -1,0 +1,62 @@
+#administration { overflow: auto; height: 100dvh; line-height: 1.5; background: #f7f7fa; }
+#administration *, .ad-dialog * { box-sizing: border-box; }
+.ad-shell { max-width: 1160px; padding: 0 clamp(16px,4vw,48px) 48px; margin: auto; }
+.ad-header, .ad-heading, .ad-row, .ad-actions { display: flex; align-items: center; gap: 12px; }
+.ad-header { border-bottom: 1px solid #e2e1e7; height: 75px; margin-bottom: 36px; }
+.ad-header strong { font-size: 17px; margin-left: -6px; }
+.ad-header span { padding-left: 14px; border-left: 1px solid #d5d3dd; color: #61606b; }
+.ad-header a { margin-left:auto; color: #af005b; font-size: 13px; font-weight: 600; text-decoration: none; }
+.ad-grid { display: grid; grid-template-columns: 184px minmax(0,1fr); gap: clamp(24px,4vw,48px); }
+#ad-tabs, #ad-content, .ad-dialog form, .ad-dialog .palka-dialog-body { display: grid; gap: 16px; grid-template-columns: minmax(0,1fr); }
+#ad-tabs { gap: 6px; }
+#administration button, .ad-dialog .palka-dialog-body button {
+  color: #393741; border-radius: 9px; font: 550 13px system-ui; padding: 0 12px; min-height: 34px;
+  background: white; border: 1px solid #dfdee5;
+}
+#administration button:hover, .ad-dialog .palka-dialog-body button:hover { background: #f4f3f7; }
+#administration #ad-tabs button { text-align: left; justify-content: flex-start; background: transparent; border: 0; min-height: 40px; font-size: 14px; }
+#administration #ad-tabs button:hover { background: #eeedf3; }
+#administration #ad-tabs [aria-pressed=true] { color: #b90061; background: #ffe4f2; }
+#ad-identity { margin-top: 24px; padding: 16px 12px; border-top: 1px solid #dddde5; overflow-wrap: anywhere; }
+#ad-identity .ad-muted { text-transform: capitalize; }
+#administration .ad-primary, .ad-dialog .palka-dialog-body .ad-primary { background: #c90069; color: white; border-color: transparent; min-height: 38px; }
+#administration .ad-primary:hover, .ad-dialog .palka-dialog-body .ad-primary:hover { background: #aa0058; }
+#administration button:disabled { opacity: .48; cursor: default; }
+#administration .ad-danger { color: #b31f48; }
+#ad-content > button { justify-self: end; }
+.ad-heading { justify-content: space-between; margin-bottom: 8px; flex-wrap: wrap; }
+.ad-heading h1 { font-size: 28px; letter-spacing: -.8px; margin: 0 0 3px; }
+.ad-muted, .ad-empty { color: #676573; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.ad-list { border: 1px solid #e6e5ec; border-radius: 16px; background: white; box-shadow: 0 3px 12px #28203804; }
+.ad-row { padding: 19px 21px; justify-content: space-between; flex-wrap: wrap; }
+.ad-info { flex: 1 1 190px; overflow-wrap: anywhere; }
+.ad-info strong { display: block; margin-bottom: 3px; font-weight: 620; }
+.ad-row + .ad-row { border-top: 1px solid #eeedf2; }
+.ad-actions { flex-wrap: wrap; gap: 7px; max-width: 100%; }
+.ad-empty { text-align: center; padding: 44px 10px; }
+.ad-badge { border-radius: 20px; font-size: 12px; background: #fff2d5; color: #825404; padding: 4px 10px; margin-right: 5px; }
+.ad-badge.ok { background: #e4f6ed; color: #146448; }
+#administration input:not([type=checkbox]), #administration select, .ad-dialog input {
+  border-radius: 9px; height: 38px; padding: 0 11px; color: inherit; border: 1px solid #dcdbe2; background: white; font: 14px system-ui;
+}
+#administration input[type=search] { width: min(100%,360px); }
+#administration input[type=number] { width: 106px; }
+#administration input[type=checkbox] { width: 19px; height: 19px; accent-color: #cb006a; }
+#administration select { min-width: 166px; }
+#administration :disabled { opacity: .65; }
+.ad-dialog { width: min(390px,calc(100vw - 74px)); border: 0; border-radius: 18px; padding: 23px; color: inherit; }
+.ad-dialog::backdrop { background: #22162e45; }
+.ad-dialog .palka-dialog-header { margin-bottom: 16px; }
+.ad-dialog h2 { font-size: 20px; margin: 0; }
+.ad-dialog label { display: grid; gap: 5px; font-size: 13px; }
+.ad-dialog input { width: 100%; }
+.ad-dialog .palka-dialog-footer:not(:empty), #ad-status:not(:empty) { padding: 10px; margin: 12px 0; background: #fff0f6; color: #a0004a; border-radius: 8px; }
+@media (max-width: 760px) {
+  .ad-grid { display: block; }
+  .ad-header { height: 60px; margin-bottom: 18px; }
+  .ad-header span, #ad-identity { display: none; }
+  #ad-tabs { display: flex; flex-wrap: wrap; gap: 2px; margin-bottom: 18px; }
+  #administration #ad-tabs button { padding: 0 8px; font-size: 13px; }
+  .ad-row { padding: 15px; }
+  .ad-heading h1 { font-size: 23px; }
+}

@@ -1,18 +1,25 @@
 class ApplicationController < ActionController::Base
   allow_browser versions: :modern
-  before_action :resolve_identity
+  before_action :load_instance, :resolve_identity
 
   private
-    def resolve_identity
+    def load_instance
       response.headers["Cache-Control"] = "private, no-store"
       @settings = InstanceSetting.current
       if request.env["magenta.local_port"] && !LocalRequest.direct?(request)
-        return head :forbidden
+        head :forbidden
       end
+    end
 
+    def resolve_identity
+      pending = InstanceSetup.new(@settings).pending?
+      if pending
+        return redirect_to setup_path if is_a?(EditorController) && !request.path_parameters[:guest]
+        return head :forbidden if is_a?(AccountsController) && action_name == "register"
+      end
       unless request.path_parameters[:guest]
         @account = current_user
-        if !@account && @settings.mode == "personal" && request.env["magenta.local_port"]
+        if !pending && !@account && @settings.mode == "personal" && request.env["magenta.local_port"]
           owner = User.local_owner
           @account = owner if owner.local_profile?
         end
@@ -36,6 +43,7 @@ class ApplicationController < ActionController::Base
         can_create_team: @settings.can_create_team?(@account),
         mode: @settings.mode, mail: AccountMailer.enabled?, guest: @settings.guest_access,
         guest_key: guest&.sync_key, count: guest&.server_files&.count || 0,
+        can_setup: !@account && !request.path_parameters[:guest] && !User.exists?(role: "owner"),
         can_convert: @account&.local_profile? && !ENV.key?("MAGENTA_MODE")
       }
     end

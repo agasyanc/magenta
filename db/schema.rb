@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_000007) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_000009) do
   create_table "access_rules", force: :cascade do |t|
     t.integer "membership_id", null: false
     t.integer "project_id"
@@ -22,6 +22,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_000007) do
     t.index ["project_id"], name: "index_access_rules_on_project_id"
     t.index ["server_file_id"], name: "index_access_rules_on_server_file_id"
     t.check_constraint "(project_id IS NULL) != (server_file_id IS NULL)", name: "one_resource"
+  end
+
+  create_table "admin_events", force: :cascade do |t|
+    t.integer "actor_id", null: false
+    t.string "operation", null: false
+    t.string "subject"
+    t.datetime "created_at", null: false
+    t.index ["actor_id"], name: "index_admin_events_on_actor_id"
   end
 
   create_table "comments", force: :cascade do |t|
@@ -52,6 +60,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_000007) do
     t.datetime "updated_at", null: false
     t.integer "trash_days"
     t.string "team_creation"
+    t.string "setup_digest"
+    t.datetime "setup_expires_at"
     t.check_constraint "id = 1", name: "singleton_instance"
   end
 
@@ -152,6 +162,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_000007) do
     t.datetime "updated_at", null: false
     t.boolean "pending_approval", default: false, null: false
     t.datetime "verified_at"
+    t.datetime "suspended_at"
+    t.integer "session_version", default: 0, null: false
+    t.boolean "activation_pending", default: false, null: false
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["role"], name: "index_users_on_role", unique: true, where: "role = 'owner'"
     t.check_constraint "(local_profile AND role = 'owner' AND email IS NULL AND encrypted_password = '') OR\n        (NOT local_profile AND email IS NOT NULL AND encrypted_password <> '')", name: "user_credentials"
@@ -169,6 +182,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_000007) do
   add_foreign_key "access_rules", "memberships", on_delete: :cascade
   add_foreign_key "access_rules", "projects", on_delete: :cascade
   add_foreign_key "access_rules", "server_files", on_delete: :cascade
+  add_foreign_key "admin_events", "users", column: "actor_id"
   add_foreign_key "comments", "discussions", on_delete: :cascade
   add_foreign_key "comments", "users"
   add_foreign_key "discussions", "server_files", on_delete: :cascade

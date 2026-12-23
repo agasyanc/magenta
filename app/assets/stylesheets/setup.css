@@ -1,0 +1,43 @@
+#setup {
+  height: 100dvh; overflow: auto; display: flex; padding: 20px 12px; box-sizing: border-box;
+  background: radial-gradient(#dbd9e2 0.9px, transparent 1px) center / 20px 20px;
+  --palka-control-height: 40px; line-height: 1.5;
+}
+#setup [hidden] { display: none; }
+#setup article {
+  margin: auto; width: min(100%, 462px); padding: clamp(18px, 5vw, 36px); box-sizing: border-box;
+  background: white; border-radius: 20px; box-shadow: 0 12px 48px #32204710, 0 0 0 1px #32204712;
+}
+#setup .brand { display: flex; gap: 7px; align-items: center; font: 700 16px system-ui; }
+#setup .brand span { border-left: 1px solid #ddd; margin-left: 5px; padding-left: 12px; font: 13px system-ui; }
+#setup .brand small { margin-left: auto; font-weight: 400; }
+#setup .progress { display: flex; gap: 5px; margin: 20px 0 25px; }
+#setup i { height: 3px; flex: 1; background: var(--palka-border); border-radius: 2px; }
+#setup .active { background: var(--palka-accent); }
+#setup h1 { margin: 0; font: 650 24px/1.2 system-ui; letter-spacing: -.7px; }
+#setup form { display: grid; gap: 15px; grid-template-columns: minmax(0, 1fr); }
+#setup form[inert] { opacity: .65; }
+#setup small, #setup form > div, #setup button span { color: #65626e; }
+#setup small { font-size: 12px; }
+#setup label + small { margin-top: -10px; }
+#setup label { display: grid; gap: 6px; font-weight: 500; font-size: 13px; }
+#setup label:has([type=checkbox]) { display: flex; align-items: center; gap: 9px; }
+#setup label:has(:disabled) { color: #716e78; }
+#setup input:not([type=checkbox]), #setup select {
+  font: 14px system-ui; width: 100%; box-sizing: border-box; padding: 0 10px;
+  height: 40px; border-radius: 8px; border: 1px solid #d9d6df; background-color: white;
+}
+#setup code { white-space: pre-wrap; overflow-wrap: anywhere; background: #f6f5f8; padding: 14px; border-radius: 8px; font: 13px/1.8 monospace; }
+#setup #codes { text-align: center; font-size: clamp(10px, 2.85vw, 14px); }
+#setup button { padding: 0 14px; border: 1px solid #dedbe3; font: 600 14px system-ui; }
+#setup .primary { color: white; background: #ca0069; border: none; }
+#setup .primary:hover { background: #af005a; }
+#setup .actions, #setup .modes { display: flex; gap: 10px; }
+#setup .actions { margin-top: 6px; }
+#setup .actions .primary, #setup .modes button { flex: 1; }
+#setup .modes button { display: grid; height: auto; padding: 14px 6px; gap: 4px; }
+#setup button span { font: 12px system-ui; }
+#setup button[aria-pressed=true] { border-color: #df0074; color: #ba0061; background: #fff3f9; }
+#setup [role=alert]:not(:empty) { color: #af1743; margin-top: 16px; }
+#setup :focus-visible { outline: 2px solid #ce006b; outline-offset: 2px; }
+@media (max-width: 370px) { #setup .brand span { display: none; } }

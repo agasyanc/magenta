@@ -1,0 +1,21 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+
+docker compose version >/dev/null
+docker info >/dev/null
+if [ ! -e .env ] && [ -z "${SECRET_KEY_BASE:-}" ]; then
+  if docker volume inspect "${COMPOSE_PROJECT_NAME:-magenta}_storage" >/dev/null 2>&1; then
+    echo "Existing storage found. Restore .env or supply the original SECRET_KEY_BASE." >&2
+    exit 1
+  fi
+  secret=$(openssl rand -hex 64)
+  (umask 077; set -C; printf 'SECRET_KEY_BASE=%s\n' "$secret" > .env)
+  unset secret
+  echo "Generated .env. Keep a private backup with the storage volume."
+fi
+
+docker compose build web
+docker compose up -d --no-build --wait --wait-timeout 180
+echo "Magenta is listening on $(docker compose port web 3000)"
+docker compose exec -T web bin/rails magenta:install

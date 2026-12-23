@@ -2,6 +2,8 @@
 
 [Editor](editor.md) · [Architecture](architecture.md) · [Roadmap](../ROADMAP.md)
 
+See [Administration](administration.md) to manage accounts, server settings and snapshots.
+
 ## Local owner and Team mode
 
 With the default local launcher, the avatar beside Animate opens the
@@ -13,16 +15,44 @@ and preserves their workspace, documents and versions. Save the recovery
 codes immediately. The switch ends automatic sign-in. There is no reverse
 switch in the UI yet. A mode fixed by MAGENTA_MODE disables this action.
 
-Bootstrap on the trusted machine before deploying Team mode with the same
-database. Never expose the local listener. Use the regular Rails server
-behind HTTPS for remote access. Changing an environment setting alone
-does not provision an owner. First-owner setup on a remote instance is
-still planned.
+Before deploying a database with a local profile, complete this conversion
+on the trusted machine. Never expose the local listener.
+
+## First owner on a server
+
+For Docker Compose, follow the [installation guide](installation.md).
+For a manual installation, use the regular Rails server behind HTTPS. Run these commands with the same
+Rails environment and database as the web process, before opening access to
+other people.
+
+```sh
+bin/rails db:prepare
+bin/rails magenta:setup
+```
+
+1. Open `/setup` and enter the private code printed in the terminal. The
+   homepage leads here while the code is active. The code expires after
+   30 minutes. Running the command again invalidates the previous code.
+2. Choose **Personal** for one owner with registration closed, or **Team**
+   for multiple accounts. Team defaults to invitation only. Choose whether
+   visitors may edit without an account and whether they may save guest
+   files on the server. Guest storage requires guest access. Settings
+   [set in the environment](architecture.md#settings-and-setup) are read-only.
+3. Enter the owner's name, email and password. Use at least 12 characters
+   and at most 72 UTF-8 bytes. The owner gets a personal workspace in either
+   mode. Create shared workspaces separately in Team mode.
+4. Save the five single-use recovery codes offline before leaving the page.
+   Without SMTP the owner is signed in immediately. With mail enabled, use
+   the verification link in your inbox. Signing in requests a new link if needed.
+
+The wizard is available even when guest access is disabled. Once an owner
+exists, both the command and wizard close. Use account recovery if you
+lose access. Upgrading an existing installation preserves its owner.
 
 ## Joining and leaving
 
 **Sign in** opens an account dialog over the canvas. Personal closes signup.
-Team uses MAGENTA_REGISTRATION with the following options.
+Team uses the saved registration policy unless MAGENTA_REGISTRATION overrides it.
 
 | Value | Registration |
 | --- | --- |

@@ -1,7 +1,7 @@
 require "tmpdir"
 require "securerandom"
 
-def check_browser(suite, mode:)
+def check_browser(suite, mode:, local: true)
   Dir.chdir(File.expand_path("../..", __dir__))
   system("npm", "run", "build", exception: true)
   Dir.mktmpdir("magenta-#{suite}-") do |dir|
@@ -16,7 +16,7 @@ def check_browser(suite, mode:)
     options = block_given? ? yield : {}
     port = nil
     server = Puma::Server.new(lambda do |env|
-      env["magenta.local_port"] = port
+      env["magenta.local_port"] = port if local
       Rails.application.call(env)
     end)
     server.add_tcp_listener("127.0.0.1", 0)

@@ -49,3 +49,7 @@
 # Ignore Docker-related files
 /.dockerignore
 /Dockerfile*
+
+/backups/
+**/*.magenta-backup*
+/.backup.lock/

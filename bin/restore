@@ -1,0 +1,20 @@
+#!/bin/sh
+set -eu
+action=restore
+if [ "${1:-}" = --verify ]; then
+  action=verify
+  shift
+fi
+[ "$#" = 1 ] && [ -f "$1" ] || { echo "Usage: bin/restore [--verify] FILE.magenta-backup" >&2; exit 1; }
+exec 3<"$1"
+cd "$(dirname "$0")/.."
+if [ "$action" = restore ]; then
+  active=$(docker compose ps --services --status running web worker)
+  [ -z "$active" ] || { echo "Restore requires a stopped, empty installation" >&2; exit 1; }
+fi
+docker compose run --rm --no-deps -T web ruby script/installation_backup.rb "$action" <&3
+if [ "$action" = verify ]; then
+  echo "Backup signature and SQLite checks passed."
+else
+  echo "Restored. Review configuration and run docker compose up -d --wait."
+fi

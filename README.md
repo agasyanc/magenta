@@ -8,7 +8,7 @@ editor without an account and keep editable files on your own device.
 
 [Editor guide](docs/editor.md) · [Roadmap](ROADMAP.md) · [Architecture](docs/architecture.md) · [Document format](docs/document.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
 
-**0.1.0-alpha.1 preview** · [Release notes](CHANGELOG.md) · [Test results](docs/alpha-audit.md)
+**0.1.0-alpha.2 preview** · [Release notes](CHANGELOG.md) · [Upgrade and rollback](docs/alpha-2-upgrade.md)
 
 Keep a separate copy of important work. Before updating an existing
 installation, follow the [backup and upgrade steps](docs/editor.md#upgrading-an-existing-installation).
@@ -26,6 +26,17 @@ Try [two local users](docs/teams.md#test-with-two-users-locally) to draw togethe
 The editor and native file format are shared across modes. The plan is to
 keep local editing and self-hosting available under the [MIT license](LICENSE).
 
+## Install on a server
+
+From a fresh checkout with Docker Compose and OpenSSL, run `bin/install`.
+It builds the web and worker image, creates persistent storage and prints
+a private code for `/setup`. The server listens on 127.0.0.1:3000.
+See the [installation guide](docs/installation.md) for SSH access, HTTPS,
+mail, health checks and updates. Use `bin/backup` and `bin/restore` for
+[server backups and recovery](docs/backups.md). Keep the original Rails
+secret separately. Open [Administration](docs/administration.md) from the
+account menu to manage users, policies and online backups.
+
 ## Run locally
 
 From a checkout, install the runtime versions in [`.ruby-version`](.ruby-version)
@@ -41,6 +52,12 @@ in a browser with WebGL enabled. Use `bin/dev` for subsequent starts.
 This listener automatically opens the local owner's workspace for all
 clients on this machine. Only run it on a trusted device. Never proxy or
 forward its port. Use `bin/rails server` for the regular guest editor.
+
+For a fresh server without Docker, run `bin/rails db:prepare` and `bin/rails magenta:setup`
+in the server environment. Open `/setup` within 30 minutes to
+[create the first owner](docs/accounts.md#first-owner-on-a-server) and
+choose Personal or Team, registration and guest access.
+
 To turn an existing local owner into a Team account, open the avatar next
 to Animate and choose **Enable Team mode**. This changes the installation
 and ends automatic sign-in. Read the [account guide](docs/accounts.md)

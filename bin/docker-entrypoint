@@ -1,5 +1,11 @@
 #!/bin/bash -e
 
+# Refuse to migrate a partially restored database after an interrupted import.
+if compgen -G "/rails/storage/.restore-*" >/dev/null; then
+  echo "Interrupted restore. Retry on a fresh storage volume." >&2
+  exit 1
+fi
+
 # If running the rails server then create or migrate existing database
 if [ "${@: -2:1}" == "./bin/rails" ] && [ "${@: -1:1}" == "server" ]; then
   ./bin/rails db:prepare
