@@ -29,11 +29,14 @@ module WorkspaceBenchmark
       File.symlink(File.expand_path("node_modules"), File.join(dir, "node_modules"))
       system("npm", "run", "build", chdir: dir, out: $stderr, exception: true)
       database = stage == "current" ? "production.sqlite3" : "legacy.sqlite3"
-      settings = env.merge("RAILS_ENV" => "development", "MAGENTA_MODE" => "personal",
+      settings = {
+        **env, "RAILS_ENV" => "development", "MAGENTA_MODE" => "personal",
         "DATABASE_URL" => "sqlite3:#{File.realpath(dir)}/storage/#{database}", "BENCH_ROOT" => File.realpath(dir),
         "CHECK_STAGE" => stage, "CHECK_EXPORT" => File.join(root, "restored.magenta"),
-        "CHECK_PNG" => Digest::SHA256.hexdigest(StorageBenchmark.image))
-      system(settings, "ruby", File.expand_path("test/browser/portable.rb"), chdir: dir, out: $stderr, exception: true)
+        "CHECK_PNG" => Digest::SHA256.hexdigest(StorageBenchmark.image)
+      }
+      system(settings, RbConfig.ruby, File.expand_path("../test/browser/portable.rb", __dir__),
+        chdir: dir, out: $stderr, exception: true)
     end
   end
 
