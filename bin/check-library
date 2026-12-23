@@ -1,0 +1,4 @@
+#!/usr/bin/env ruby
+require_relative "../test/browser/server"
+
+check_browser("library", mode: "personal")

@@ -1,3 +1,4 @@
+import { faceName, variations, verticalOffset } from "./type_style"
 import { Color } from "@agasyanc/palka/color"
 import { registerFont } from "./outlines"
 import type { Canvas, CanvasKit, Paragraph, TypefaceFontProvider } from "canvaskit-wasm"
@@ -6,7 +7,7 @@ import { newId, type TextObject, type CharacterStyle } from "./document"
 
 export async function loadFonts(kit: CanvasKit, urls: string[]) {
   const fonts = kit.TypefaceFontProvider.Make()
-  const names = ["Inter", "InterBold", "NotoSerif", "NotoSerifBold"]
+  const names = ["Inter", "InterBold", "NotoSerif", "NotoSerifBold","InterVariable","InterItalicVariable","NotoSerifVariable","NotoSerifItalicVariable"]
   await Promise.all(urls.map(async (url, i) => {
     const response = await fetch(url)
     if (!response.ok) throw new Error("Cannot load " + names[i])
@@ -34,11 +35,13 @@ type Layout = { paragraph: Paragraph, width: number, height: number, key: string
 export function textLayout(kit: CanvasKit, fonts: TypefaceFontProvider) {
   const cache = new Map<string, Layout>()
   function paragraphLayout(t: TextObject) {
-    const key = JSON.stringify([t.color,t.family,t.bold,t.size,t.leading,t.tracking,t.align,t.column,t.text,t.runs])
+    const key = JSON.stringify([t.color,t.family,t.bold,t.size,t.leading,t.tracking,t.align,t.column,t.text,t.runs,t.weight,t.fontWidth,t.opticalSize,t.italic,t.kerning,t.ligatures])
     const old = cache.get(t.id)
     if (old?.key === key) return old
     function face(s: CharacterStyle) {
-      return new kit.TextStyle({ fontFamilies: [s.family + (s.bold ? "Bold" : "")], fontSize: s.size,
+      return new kit.TextStyle({ fontFamilies: [faceName(s)], fontSize: s.size,
+        fontFeatures: [{name:"kern",value:s.kerning===false ? 0 : 1},{name:"liga",value:s.ligatures===false ? 0 : 1}],
+        fontVariations: faceName(s).endsWith("Variable") ? Object.entries(variations(s)).map(([axis,value])=>({axis,value})) : [],
         color: s.color ? kit.Color(...new Color(s.color).toArray()) : kit.Color(42,38,51), heightMultiplier: s.leading / 100, halfLeading: true,
         letterSpacing: s.tracking / 100 * s.size })
     }
@@ -88,7 +91,7 @@ export function textLayout(kit: CanvasKit, fonts: TypefaceFontProvider) {
     const p = point.subtract(t.center).rotate(-t.rotation)
     const x = p.x - (t.shear ?? 0)*p.y
     return Math.min(t.text.length, paragraph.getGlyphPositionAtCoordinate(
-      (x/t.width+0.5)*width, ((t.flipY ? -p.y : p.y)/t.height+0.5)*height).pos)
+      (x/t.width+0.5)*width, ((t.flipY ? -p.y : p.y)/t.height+0.5)*height-verticalOffset(t,paragraph.getHeight())).pos)
   }
 
   function draw(ctx: Canvas, t: TextObject, zoom: number, input?: HTMLTextAreaElement) {
@@ -98,7 +101,7 @@ export function textLayout(kit: CanvasKit, fonts: TypefaceFontProvider) {
     ctx.rotate(t.rotation * 180/Math.PI,0,0)
     if (t.shear) ctx.concat([1,t.shear,0, 0,1,0, 0,0,1])
     ctx.scale(t.width/width, (t.flipY ? -1 : 1)*t.height/height)
-    ctx.translate(-width/2,-height/2)
+    ctx.translate(-width/2,-height/2+verticalOffset(t,paragraph.getHeight()))
     if (input) {
       const start = input.selectionStart, end = input.selectionEnd
       const paint = new kit.Paint()

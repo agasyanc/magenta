@@ -1,16 +1,19 @@
-import { Curve, EvaluationContext, Interpolator, PropertyAddress, Track } from "@agasyanc/palka/animation"
+import { easingCurve, motionHeading, spatialPosition, type MotionHandles } from "./motion"
+import { axes, axisValue, type Axis } from "./type_style"
+import { EvaluationContext, Interpolator, PropertyAddress, Track } from "@agasyanc/palka/animation"
 import { Property, ValueType } from "@agasyanc/palka/properties"
 import { Color } from "@agasyanc/palka/color"
 import { Point } from "@agasyanc/palka/geometry"
-import { appearance, decodeAppearance, encodeAppearance, ink, modes, readColor } from "./appearance"
-import type { MagentaDocument } from "./document"
+import { appearance, decodeAppearance, encodeAppearance, ink, layers, modes, readColor } from "./appearance"
+import { isTexture } from "./texture"
+import type { MagentaDocument, TextObject, VectorObject } from "./document"
 
 type Item = MagentaDocument["objects"][number]
 type Value = number | string | boolean
 type Easing = "linear" | "hold" | "ease" | "easeIn" | "easeOut" | "easeInOut" | [number,number,number,number]
-export type AnimationKey = { time:number, value:Value, easing?:Easing }
+export type AnimationKey = { time:number, value:Value, easing?:Easing, motion?:MotionHandles }
 export type AnimationTrack = { path:string[], keys:AnimationKey[] }
-export type Animated = { tracks?:AnimationTrack[] }
+export type Animated = { tracks?:AnimationTrack[], autoOrient?:boolean }
 
 const unit = (n:number) => Math.min(1,Math.max(0,n))
 const positive = (n:number) => Math.max(1e-6,n)
@@ -25,6 +28,9 @@ type Field = {
   type:ValueType<Value>, normalize:(value:Value)=>Value, write:(v:Value)=>void
 }
 
+export const initialPose = { x:0,y:0,pivotX:0,pivotY:0,rotation:0,scaleX:1,scaleY:1,shear:0,opacity:1,visible:true }
+export type Pose = typeof initialPose
+
 // Build bindings from the application's schema only. File paths are lookup keys,
 // never property accessors. All setters target a private frame, including paints.
 function bindings(source:Item, assets?:readonly string[], requested?:AnimationTrack[]) {
@@ -32,7 +38,7 @@ function bindings(source:Item, assets?:readonly string[], requested?:AnimationTr
   const nodes = requested && new Set(requested.filter(t=>t.path[0]==="node").map(t=>t.path[1]))
   const alphaOverrides:(()=>void)[] = []
   const fields = new Map<string,Field>()
-  const pose = { x:0,y:0,pivotX:0,pivotY:0,rotation:0,scaleX:1,scaleY:1,shear:0,opacity:1,visible:true }
+  const pose = { ...initialPose }
   function field(path:string[],value:Value,write:Field["write"],options?:readonly string[] | ((n:number)=>number) | "color") {
     const key = JSON.stringify(path)
     if (fields.has(key)) throw new Error("Duplicate animation target")
@@ -147,16 +153,41 @@ function bindings(source:Item, assets?:readonly string[], requested?:AnimationTr
   } else {
     point(["center"],item.center,p=>{item.center=p})
     const add = props(item,[])
-    add("width",positive); add("height",positive); add("rotation"); add("shear",undefined,0); add("flipY",undefined,false)
-    if (item.type==="frame") { add("color","color"); add("clip") }
+    if (item.type!=="text") { add("width",positive); add("height",positive) }
+    add("rotation"); add("shear",undefined,0); add("flipY",undefined,false)
+    if (item.type==="frame") {
+      add("color","color"); add("clip")
+      // The clock consumes this channel before drawing the children.
+      field(["timeRemap"],0,()=>{},natural)
+    }
     if (item.type==="image") add("assetId",assets)
     if (item.type==="text") {
-      add("align",["Left","Center","Right"]); add("column",positive); add("fixedHeight",positive)
+      add("align",["Left","Center","Right"])
+      add("vertical",["Top","Middle","Bottom"],"Top")
+      // Text dimensions constrain paragraph layout. Scale remains a transform.
+      field(["width"],item.width,v=>{item.column=Number(v)},positive)
+      field(["height"],item.height,v=>{item.fixedHeight=Number(v); item.column ??= item.width},positive)
+      add("column",positive); add("fixedHeight",positive)
+      let sizing:string|undefined
+      field(["sizing"],item.fixedHeight ? "fixed" : item.column ? "height" : "width",v=>{sizing=String(v)},["width","height","fixed"])
+      finish=()=>{
+        if (sizing==="width") item.column=undefined
+        else if (sizing) item.column ??= item.width
+        if (sizing==="fixed") item.fixedHeight ??= item.height
+        else if (sizing) item.fixedHeight=undefined
+      }
       if (!item.runs) add("text")
       item.runs = item.runs?.map(run=>({...run}))
       for (const style of item.runs ?? [item]) {
         const styleField = props(style,style===item ? [] : ["run",style.id!])
         styleField("family",["Inter","NotoSerif"]); styleField("bold"); styleField("color","color",ink)
+        styleField("italic",undefined,false)
+        styleField("kerning",undefined,true)
+        styleField("ligatures",undefined,true)
+        for (const axis of Object.keys(axes) as Axis[]) {
+          const {min,max} = axes[axis]
+          styleField(axis,n=>Math.max(min,Math.min(max,n)),axisValue(style,axis))
+        }
         styleField("size",positive); styleField("leading",positive); styleField("tracking")
       }
     }
@@ -164,15 +195,107 @@ function bindings(source:Item, assets?:readonly string[], requested?:AnimationTr
   return {fields,item,pose,finish:()=>{alphaOverrides.forEach(apply=>apply());finish()}}
 }
 
-export function animationProperties(item:Item,assets?:readonly string[]) {
-  return Array.from(bindings(item,assets).fields.values(),({path,value,choices,type})=>({path,value,choices,type:type.id}))
+// Paint topology is discrete. Individual properties keep their existing paths
+// and interpolate only where the corresponding layer or stop exists.
+export function readPaintKey(value:Value) {
+  if (typeof value !== "string") throw new Error("Invalid appearance key")
+  return decodeAppearance(JSON.parse(value))
 }
 
-function curve(easing?:Easing) {
-  if (easing===undefined || easing==="hold") return undefined
-  if (Array.isArray(easing) && easing.length===4 && easing.every(Number.isFinite)) return Curve.bezier(...easing)
-  if (typeof easing==="string" && ["linear","ease","easeIn","easeOut","easeInOut"].includes(easing)) return Curve[easing]
-  throw new Error("Invalid easing")
+function schema(item: Item, assets?: readonly string[], tracks = item.tracks, requested?: AnimationTrack[]) {
+  const {fields} = bindings(item,assets,requested)
+  const layout = tracks?.find(t=>t.path[0]==="appearance")
+  if (item.type !== "vector" || !layout) return fields
+  const path = ["appearance"]
+  fields.set(JSON.stringify(path), {path,value:JSON.stringify(encodeAppearance(appearance(item))),
+    type:ValueType.string as ValueType<Value>, normalize:v=>v,write:()=>{}})
+  for (const key of layout.keys) {
+    const stack = readPaintKey(key.value)
+    for (const layer of layers(stack)) {
+      if (assets && isTexture(layer.paint) && !assets.includes(layer.paint.asset)) throw new Error("Missing texture asset")
+    }
+    for (const [id,f] of paintFields({...item,appearance:stack},assets)) {
+      if (!fields.has(id)) fields.set(id,f)
+    }
+  }
+  return fields
+}
+
+function paintFields(item:VectorObject, assets?:readonly string[]) {
+  const {fields} = bindings(item,assets,[{path:["layer"],keys:[]}])
+  return [...fields].filter(([,f])=>f.path[0]==="layer")
+}
+
+export function paintChanges(before:VectorObject, after:VectorObject) {
+  const previous = new Map(paintFields(before))
+  const next = new Map(paintFields(after))
+  const order = (shape:VectorObject)=>appearance(shape).items.map(layer=>layer.id)
+  const changes: {path:string[],initial:Value,value:Value}[] = []
+  if (previous.size !== next.size || [...next.keys()].some(id=>!previous.has(id)) ||
+      JSON.stringify(order(before)) !== JSON.stringify(order(after))) {
+    changes.push({path:["appearance"],initial:JSON.stringify(encodeAppearance(appearance(before))),
+      value:JSON.stringify(encodeAppearance(appearance(after)))})
+  }
+  for (const [id,{path,value}] of next) {
+    const initial = previous.get(id)?.value
+    if (initial === undefined || initial === value) continue
+    if (path.at(-1)==="color") {
+      const a = readColor(String(initial)), b = readColor(String(value))
+      if (a.r===b.r && a.g===b.g && a.b===b.b) continue
+    }
+    changes.push({path,initial,value})
+  }
+  return changes
+}
+
+export function textChanges(before:TextObject,after:TextObject) {
+  const initial = bindings(before).fields
+  const changes:{path:string[],initial:Value,value:Value}[] = []
+  for (const [id,field] of bindings(after).fields) {
+    const {path,value} = field
+    const key = path[0]
+    const old = initial.get(id)?.value
+    if (old===undefined || old===value || ["center","column","fixedHeight"].includes(key)) continue
+    if (key==="width" && after.column===undefined || key==="height" && after.fixedHeight===undefined) continue
+    if (key==="sizing" && value!=="width" && before.fixedHeight===undefined &&
+        !before.tracks?.some(t=>t.path[0]==="sizing") &&
+        (before.width!==after.width || before.height!==after.height)) continue
+    if (path.at(-1)==="weight" && before.weight===undefined && after.weight===undefined && !before.runs) continue
+    if (path.at(-1)==="color") {
+      const a=readColor(String(old)), b=readColor(String(value))
+      if (a.r===b.r && a.g===b.g && a.b===b.b) continue
+    }
+    changes.push({path,initial:old,value})
+  }
+  return changes
+}
+
+function paintAt(source: Item, time: number) {
+  const layout = source.tracks?.find(t=>t.path[0]==="appearance")
+  if (!layout || source.type !== "vector") return source
+  const key = layout.keys.slice().reverse().find(k=>k.time<=time)
+  return key ? {...source,appearance:readPaintKey(key.value)} : source
+}
+
+export function animationProperties(item:Item,assets?:readonly string[]) {
+  return Array.from(schema(item,assets).values(),({path,value,choices,type})=>({path,value,choices,type:type.id}))
+}
+
+export function propertyAt(item: Item, path: string[], time: number) {
+  const id = JSON.stringify(path)
+  const record = item.tracks?.find(t => JSON.stringify(t.path) === id)
+  if (item.tracks && path[0]==="transform" && (path[1]==="x" || path[1]==="y")) {
+    const position = spatialPosition(item.tracks,time)
+    if (position) return position[path[1]]
+  }
+  const current = paintAt(item,time)
+  if (path[0] === "appearance" && current.type === "vector") return JSON.stringify(encodeAppearance(appearance(current)))
+  const field = bindings(current, undefined, record ? [record] : undefined).fields.get(id) ?? schema(item).get(id)
+  if (!field) throw new Error("Missing animation target")
+  if (!record) return field.value
+  const cached = compiled.get(record)
+  const track = cached?.address.owner === item.id ? cached : compile(item.id, field, record.keys)
+  return field.normalize(new EvaluationContext(time, [track]).read(track.address, field))
 }
 
 function compile(owner:string,field:Field,keys:AnimationKey[]) {
@@ -181,20 +304,30 @@ function compile(owner:string,field:Field,keys:AnimationKey[]) {
   if (!Array.isArray(keys) || !keys.length) throw new Error("Missing keyframes")
   return new Track(address,keys.map(({time,value,easing})=>{
     if (!Number.isFinite(time) || time<0 || field.normalize(value)!==value) throw new Error("Invalid animation key")
-    return {time,value,curve:curve(easing),interpolator:easing==="hold" ? Interpolator.step<Value>() : undefined}
+    return {time,value,curve:easingCurve(easing),interpolator:easing==="hold" ? Interpolator.step<Value>() : undefined}
   }))
 }
 
 export function validateTracks(item:Item,tracks:AnimationTrack[],assets:readonly string[]=[]) {
   if (!Array.isArray(tracks)) throw new Error("Invalid animation tracks")
-  const {fields} = bindings(item,assets)
+  const fields = schema(item,assets,tracks)
   return tracks.map(({path,keys})=>{
     const key = JSON.stringify(path)
     const field = fields.get(key)
     if (!field) throw new Error("Unknown or duplicate animation target")
     fields.delete(key)
     const track = compile(item.id,field,keys)
-    const sorted = keys.map(({time,value,easing})=>easing===undefined ? {time,value} : {time,value,easing}).sort((a,b)=>a.time-b.time)
+    const sorted = keys.map(({time,value,easing,motion})=>{
+      const key:AnimationKey = {time,value}
+      if (easing!==undefined) key.easing = easing
+      if (motion!==undefined) {
+        if (path[0]!=="transform" || path[1]!=="x" || !Array.isArray(motion) ||
+          motion.length!==4 || !motion.every(Number.isFinite)) throw new Error("Invalid motion handles")
+        key.motion = motion
+        Object.freeze(motion)
+      }
+      return key
+    }).sort((a,b)=>a.time-b.time)
     for (const key of sorted) {
       if (Array.isArray(key.easing)) Object.freeze(key.easing)
       Object.freeze(key)
@@ -209,7 +342,7 @@ export function validateTracks(item:Item,tracks:AnimationTrack[],assets:readonly
 
 export function pruneTracks(item:Item) {
   if (!item.tracks) return
-  const {fields} = bindings(item,undefined,item.tracks)
+  const fields = schema(item,undefined,item.tracks,item.tracks)
   item.tracks = item.tracks.filter(t=>fields.has(JSON.stringify(t.path)))
   if (!item.tracks.length) delete item.tracks
 }
@@ -217,9 +350,19 @@ export function pruneTracks(item:Item) {
 // Cache only validated immutable records. A duplicate has a different owner.
 const compiled = new WeakMap<AnimationTrack,Track<Field,Value>>()
 
+export function remapSampler(owner:string,record:AnimationTrack) {
+  const cached = compiled.get(record)
+  const track = cached?.address.owner===owner ? cached : compile(owner,{
+    path:["timeRemap"],value:0,type:ValueType.number as ValueType<Value>,
+    normalize:v=>v,write:()=>{}
+  },record.keys)
+  return (time:number)=>Number(track.sample(time))
+}
+
 export function sampleObject(source:Item,time:number) {
-  const {fields,item,pose,finish} = bindings(source,undefined,source.tracks ?? [])
-  const channels = (source.tracks ?? []).map(record=>{
+  const {fields,item,pose,finish} = bindings(paintAt(source,time),undefined,source.tracks ?? [])
+  const channels = (source.tracks ?? []).filter(record=>record.path[0]!=="appearance" && record.path[0]!=="timeRemap" &&
+    (record.path[0]!=="layer" || fields.has(JSON.stringify(record.path)))).map(record=>{
     const {path,keys} = record
     const field = fields.get(JSON.stringify(path))
     if (!field) throw new Error("Missing animation target")
@@ -229,6 +372,10 @@ export function sampleObject(source:Item,time:number) {
   })
   const frame = new EvaluationContext(time,channels.map(c=>c.track))
   for (const {field,track} of channels) field.write(field.normalize(frame.read(track.address,field)))
+  const position = source.tracks && spatialPosition(source.tracks,time)
+  if (position) { pose.x = position.x; pose.y = position.y }
+  const heading = source.autoOrient && source.tracks ? motionHeading(source.tracks,time) : 0
+  pose.rotation += heading
   finish()
-  return {item,pose}
+  return {item,pose,heading}
 }

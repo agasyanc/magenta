@@ -1,6 +1,7 @@
 import { TransformGizmo } from "@agasyanc/palka/gizmo"
 import { affine, handle, Handle } from "./knots"
-import { Line, Point, Rectangle, scaleFromDrag, SnapResolver } from "@agasyanc/palka/geometry"
+import { resizeScale, type ResizeSnap } from "./resize"
+import { Line, Point, Rectangle, SnapResolver } from "@agasyanc/palka/geometry"
 import { cubicPoint } from "@agasyanc/palka/bezier"
 import type { Anchor, Shape } from "./geometry"
 
@@ -17,18 +18,23 @@ export function bounds(points: Point[]) {
   return new Rectangle(x, y, r - x, b - y)
 }
 
-export function references(shapes: Shape[], exclude = new Set<Anchor>(), view?: Rectangle) {
+export function references<T extends Shape>(shapes: T[], exclude = new Set<Anchor>(), view?: Rectangle,
+  movement?:{project:(shape:T,p:Point)=>Point}) {
   const resolver = new SnapResolver()
-  function add(p: Point) {
+  function register(p: Point) {
     if (!view || view.contains(p)) resolver.addPoint(p)
   }
-  if (exclude.size > 1) {
+  if (!movement && exclude.size > 1) {
     const box = bounds([...exclude].map(n => n.p))
-    for (const point of [box.a, box.b, box.c, box.d, box.center]) add(point)
+    for (const point of [box.a, box.b, box.c, box.d, box.center]) register(point)
   }
   const handles = [...exclude].some(n => n instanceof Handle)
   for (const shape of shapes) {
-
+    const add = (point:Point)=>register(movement ? movement.project(shape,point) : point)
+    if (movement && shape.paths.length && !shape.paths.some(path=>path.nodes.some(n=>exclude.has(n)))) {
+      const nodes=shape.paths.flatMap(path=>path.nodes.map(n=>movement.project(shape,n.p)))
+      if (nodes.length) register(bounds(nodes).center)
+    }
     for (const path of shape.paths) {
       path.nodes.forEach((a, i, list) => {
         if (exclude.has(a)) {
@@ -71,7 +77,7 @@ export function frameHit(list: Anchor[], start: Point, zoom: number) {
 }
 
 export function frameDrag(list: Anchor[], start: Point, zoom: number, skew: boolean,
-  snap: (point: Point, delta: Point, keys: Modifiers, mirror: Point) => Point): Drag | undefined {
+  snap?: ResizeSnap): Drag | undefined {
   const grip = frameHit(list, start, zoom)
   if (!grip || grip.type === "body") return
   const box = frame(list, zoom).bounds
@@ -98,8 +104,7 @@ export function frameDrag(list: Anchor[], start: Point, zoom: number, skew: bool
       const sx = shear(delta.x, anchor.y - fixed.y), sy = shear(delta.y, anchor.x - fixed.x)
       vector = v => new Point(v.x + sx * v.y, v.y + sy * v.x)
     } else {
-      const scale = scaleFromDrag({ bounds: box, pivot, delta: snap(start, delta, keys, (keys.altKey ? box.center : fixed).multiply(2).subtract(start)),
-        centered: keys.altKey, uniform: keys.shiftKey, tolerance: 6 / zoom })
+      const scale = resizeScale(box,pivot,delta,keys,6/zoom,snap)
       origin = scale.origin
       vector = v => v.multiply(scale.factor)
     }

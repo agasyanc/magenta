@@ -1,0 +1,14 @@
+#!/usr/bin/env ruby
+require_relative "../test/browser/team"
+
+check_browser("access", mode: "team") do
+  options = studio_fixture
+  lab = Workspace.create!(name: "Lab", kind: "team")
+  lab.memberships.create!(user: User.find_by!(name: "Alex"), role: "owner")
+  lab.memberships.create!(user: User.find_by!(name: "Mira"), role: "viewer")
+  project = lab.projects.create!(name: "Internal", restricted: true)
+  content = ServerFile.first.content
+  lab.server_files.create!(name: "Private", project: project, content: content)
+  lab.server_files.create!(name: "Sample", content: content)
+  options
+end

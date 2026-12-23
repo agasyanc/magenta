@@ -1,0 +1,15 @@
+#!/usr/bin/env ruby
+require_relative "../config/environment"
+require "puma"
+
+# Only this listener can mark a request as local. Never trust a client header.
+port = Integer(ENV.fetch("PORT", "3000"))
+app = lambda do |env|
+  env["magenta.local_port"] = port
+  Rails.application.call(env)
+end
+server = Puma::Server.new(app)
+server.add_tcp_listener("127.0.0.1", port)
+%w[INT TERM].each { |signal| Signal.trap(signal) { server.stop } }
+puts "Magenta local profile · http://127.0.0.1:#{port}"
+server.run.join

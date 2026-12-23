@@ -1,0 +1,66 @@
+import { parseDocument, snapshotContent, type ImageAsset } from "../document"
+import { same, type Drawing } from "./merge"
+
+type Entry = {id:string}
+type Collection<T extends Entry> = {put?:T[],remove?:string[],order?:string[]}
+export type DrawingDelta = {
+  objects?:Collection<Entry>
+  assets?:Collection<ImageAsset>
+  timeline?:unknown
+}
+
+function diff<T extends Entry>(before:T[],after:T[]):Collection<T>|undefined {
+  if (before===after) return
+  const previous = new Map(before.map(item=>[item.id,item]))
+  const ids = new Set(after.map(item=>item.id))
+  const remove = before.filter(item=>!ids.has(item.id)).map(item=>item.id)
+  const put = after.filter(item=>!same(previous.get(item.id),item))
+  const natural = before.filter(item=>ids.has(item.id)).concat(put.filter(item=>!previous.has(item.id)))
+  const result:Collection<T> = {}
+  if (remove.length) result.remove=remove
+  if (put.length) result.put=put
+  if (natural.some((item,i)=>item.id!==after[i].id)) result.order=after.map(item=>item.id)
+  return Object.keys(result).length ? result : undefined
+}
+
+export function drawingDelta(base:Drawing,next:Drawing):DrawingDelta {
+  const before = JSON.parse(base.content), after = JSON.parse(next.content)
+  if (before.id!==after.id) throw new Error("Document changed")
+  const delta:DrawingDelta = {}
+  const objects = diff(before.objects,after.objects)
+  const assets = diff(base.assets,next.assets)
+  if (objects) delta.objects=objects
+  if (assets) delta.assets=assets
+  if (!same(before.timeline,after.timeline)) delta.timeline=after.timeline ?? null
+  return delta
+}
+
+function apply<T extends Entry>(items:T[],change?:Collection<T>) {
+  if (!change) return items
+  const index = new Map(items.map(item=>[item.id,item]))
+  for (const id of change.remove ?? []) if (!index.delete(id)) throw new Error("Missing item")
+  for (const item of change.put ?? []) index.set(item.id,item)
+  if (!change.order) return [...index.values()]
+  if (change.order.length!==index.size || new Set(change.order).size!==index.size) throw new Error("Invalid order")
+  return change.order.map(id=>{
+    const item = index.get(id)
+    if (!item) throw new Error("Missing item")
+    return item
+  })
+}
+
+// Keep existing image objects by reference so CanvasKit can reuse decoded
+// bitmaps. Only new payloads need base64 validation.
+export function applyDelta(base:Drawing,delta:DrawingDelta,name:string):Drawing {
+  const data = JSON.parse(base.content)
+  data.name=name
+  data.objects=apply(data.objects,delta.objects)
+  if (delta.timeline===null) delete data.timeline
+  else if (delta.timeline!==undefined) data.timeline=delta.timeline
+  const assets=apply(base.assets,delta.assets)
+  for (const asset of delta.assets?.put ?? []) {
+    if (typeof asset.data!=="string" || !/^[a-zA-Z0-9+/]+={0,2}$/.test(asset.data)) throw new Error("Invalid image")
+  }
+  const doc = parseDocument(JSON.stringify(data),assets)
+  return {content:snapshotContent(doc),assets}
+}

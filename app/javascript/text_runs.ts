@@ -1,11 +1,11 @@
 import { newId } from "./document"
 import type { TextObject, TextRun, CharacterStyle } from "./document"
 
-const fields = ["family","bold","size","leading","tracking","color"] as const
+const fields = ["family","bold","size","leading","tracking","color","weight","opticalSize","fontWidth","italic","kerning","ligatures"] as const
 
 export function baseStyle(t: CharacterStyle): CharacterStyle {
-  const { family, bold, size, leading, tracking } = t
-  return { family, bold, size, leading, tracking, color: t.color }
+  const { family, bold, size, leading, tracking, weight, opticalSize, fontWidth, italic, kerning, ligatures } = t
+  return { family, bold, size, leading, tracking, color: t.color, weight, opticalSize, fontWidth, italic, kerning, ligatures }
 }
 
 // Ends are exclusive UTF-16 offsets shared by textarea and CanvasKit.

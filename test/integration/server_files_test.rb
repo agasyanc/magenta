@@ -2,6 +2,7 @@ require "test_helper"
 
 class ServerFilesTest < ActionDispatch::IntegrationTest
   setup do
+    InstanceSetting.current.update!(guest_storage: true)
     @content = { format: "magenta", version: 12, name: "Test", id: "abc", objects: [], assets: [] }.to_json
     get root_path
   end
@@ -64,6 +65,45 @@ class ServerFilesTest < ActionDispatch::IntegrationTest
     other.assert_response :not_found
     other.patch path, params: { name: "New", content: @content, lock_version: 0 }, as: :json
     other.assert_response :not_found
+  end
+
+  test "queued creates and updates can be retried after a lost response" do
+    workspace = css_select("canvas").first["data-workspace"]
+    assert_match(/\A[a-f0-9]{64}\z/, workspace)
+    headers = { "Idempotency-Key" => "a" * 32, "X-Magenta-Workspace" => workspace }
+    payload = { name: "Test", content: @content }
+    assert_difference "ServerFile.count", 1 do
+      post server_files_path, params: payload, headers: headers, as: :json
+      assert_response :created
+      original = response.parsed_body
+      post server_files_path, params: payload, headers: headers, as: :json
+      assert_response :ok
+      assert_equal original, response.parsed_body
+    end
+    path = server_file_path(response.parsed_body["id"])
+    patch_headers = headers.merge("Idempotency-Key" => "b" * 32)
+    2.times do
+      patch path, params: payload.merge(name: "After", lock_version: 0), headers: patch_headers, as: :json
+      assert_response :ok
+      assert_equal 1, response.parsed_body["lock_version"]
+    end
+    patch path, params: payload.merge(lock_version: 0), headers: patch_headers, as: :json
+    assert_response :conflict
+    post server_files_path, params: payload, headers: headers, as: :json
+    assert_response :conflict
+    get path
+    assert_not response.parsed_body.key?("creation_token")
+  end
+
+  test "a pending upload cannot silently cross workspace boundaries" do
+    assert_no_difference "ServerFile.count" do
+      post server_files_path, params: { name: "Test", content: @content },
+        headers: { "X-Magenta-Workspace" => "wrong" }, as: :json
+      assert_response :forbidden
+      post server_files_path, params: { name: "Test", content: @content },
+        headers: { "Idempotency-Key" => "short" }, as: :json
+      assert_response :bad_request
+    end
   end
 
   test "rejects malformed or unsupported documents" do

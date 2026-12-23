@@ -1,5 +1,7 @@
+import { axes, type Axis } from "./type_style"
+import { readPlayback, readTimeline, type Timeline, type FramePlayback } from "./timing"
 import { orderFrames } from "./frames"
-import { validateTracks, type Animated } from "./animation"
+import { readPaintKey, validateTracks, type Animated } from "./animation"
 import { isTexture } from "./texture"
 import { Appearance } from "@agasyanc/palka/appearance"
 import { layers, decodeAppearance, encodeAppearance, readColor } from "./appearance"
@@ -12,15 +14,16 @@ export type ImageAsset = Readonly<{ id: string, data: string }>
 export type ImageObject = BlockGeometry & { type: "image", assetId: string }
 export type CharacterStyle = {
   color?: string
+  weight?: number, opticalSize?: number, fontWidth?: number, italic?: boolean, kerning?: boolean, ligatures?: boolean
   family: "Inter" | "NotoSerif", bold: boolean
   size: number, leading: number, tracking: number
 }
 export type TextRun = CharacterStyle & { id?: string, end: number }
 export type TextObject = BlockGeometry & CharacterStyle & {
   type: "text", text: string, runs?: TextRun[], align: "Left" | "Center" | "Right"
-  column?: number, fixedHeight?: number
+  column?: number, fixedHeight?: number, vertical?: "Top" | "Middle" | "Bottom"
 }
-export type FrameObject = BlockGeometry & { type:"frame", name:string, color:string, clip:boolean }
+export type FrameObject = BlockGeometry & { type:"frame", timeline?:Timeline, playback?:FramePlayback, remapMuted?:boolean, name:string, color:string, clip:boolean }
 export type Block = ImageObject | TextObject | FrameObject
 type BlockGeometry = Animated & {
   parentId?:string
@@ -28,6 +31,7 @@ type BlockGeometry = Animated & {
   center: Point, width: number, height: number, rotation: number, flipY?: boolean, shear?: number
 }
 export type MagentaDocument = {
+  timeline?: Timeline
   format: "magenta"
   version: 12
   id: string
@@ -79,7 +83,13 @@ function readStyle(style: CharacterStyle): CharacterStyle {
     check(typeof style.color === "string")
     readColor(style.color)
   }
-  return { family, bold, size, leading, tracking, color: style.color }
+  for (const key of Object.keys(axes) as Axis[]) {
+    const n = style[key]
+    check(n === undefined || Number.isFinite(n) && n >= axes[key].min && n <= axes[key].max)
+  }
+  for (const flag of [style.italic,style.kerning,style.ligatures]) check(flag === undefined || typeof flag === "boolean")
+  const {weight, opticalSize, fontWidth, italic, kerning, ligatures} = style
+  return { family, bold, size, leading, tracking, color: style.color, weight, opticalSize, fontWidth, italic, kerning, ligatures }
 }
 
 function point(p: Point) {
@@ -111,6 +121,9 @@ export function pruneImages(doc: MagentaDocument) {
   const used = new Set(doc.objects.flatMap(obj => obj.type === "image" ? [obj.assetId] :
     obj.type === "vector" ? textureAssets(obj.appearance) : []))
   for (const item of doc.objects) for (const track of item.tracks ?? []) {
+    if (track.path[0]==="appearance") {
+      for (const key of track.keys) for (const id of textureAssets(readPaintKey(key.value))) used.add(id)
+    }
     if (track.path.at(-1)==="asset" || track.path.at(-1)==="assetId") {
       for (const key of track.keys) used.add(String(key.value))
     }
@@ -150,6 +163,8 @@ export function parseDocument(text: string, shared?: ImageAsset[]): MagentaDocum
   const objects = doc.objects.map((obj):VectorObject|Block => {
     check(obj && typeof obj.id === "string" && obj.id && !ids.has(obj.id))
     ids.add(obj.id)
+    if ("remapMuted" in obj) check(obj.type==="frame" && typeof obj.remapMuted==="boolean")
+    if ("playback" in obj) check(obj.type==="frame" && obj.timeline!==undefined)
     if (obj.type === "image" || obj.type === "text" || obj.type==="frame") {
       check(obj.shear === undefined || Number.isFinite(obj.shear))
       check(obj.flipY === undefined || typeof obj.flipY === "boolean")
@@ -160,7 +175,10 @@ export function parseDocument(text: string, shared?: ImageAsset[]): MagentaDocum
       if (obj.type==="frame") {
         check(doc.version>=12 && typeof obj.name==="string" && obj.name.trim() && typeof obj.clip==="boolean" && typeof obj.color==="string")
         readColor(obj.color)
-        return {...geometry,type:"frame",name:obj.name,clip:obj.clip,color:obj.color}
+        return {...geometry,type:"frame",name:obj.name,clip:obj.clip,color:obj.color,
+          ...(obj.remapMuted ? {remapMuted:true} : {}),
+          ...(obj.timeline === undefined ? {} : {timeline:readTimeline(obj.timeline)}),
+          ...(obj.playback === undefined ? {} : {playback:readPlayback(obj.playback)})}
       }
       if (obj.type === "image") {
         check(resources.has(obj.assetId))
@@ -168,6 +186,7 @@ export function parseDocument(text: string, shared?: ImageAsset[]): MagentaDocum
       }
       check(doc.version >= 3 && typeof obj.text === "string")
       check(["Left","Center","Right"].includes(obj.align))
+      check(obj.vertical===undefined || ["Top","Middle","Bottom"].includes(obj.vertical))
       check(obj.column === undefined || Number.isFinite(obj.column) && obj.column > 0)
       check(obj.fixedHeight === undefined || (doc.version >= 5 && obj.column !== undefined &&
         Number.isFinite(obj.fixedHeight) && obj.fixedHeight > 0))
@@ -184,7 +203,7 @@ export function parseDocument(text: string, shared?: ImageAsset[]): MagentaDocum
         check(previous === obj.text.length && runs.length > 0)
       }
       return { ...geometry, type: obj.type, text: obj.text, ...readStyle(obj), runs,
-        align: obj.align, column: obj.column, fixedHeight: obj.fixedHeight }
+        align: obj.align, vertical:obj.vertical, column: obj.column, fixedHeight: obj.fixedHeight }
     }
     check(obj.type === "vector")
     check(Array.isArray(obj.paths) && obj.paths.length)
@@ -204,11 +223,17 @@ export function parseDocument(text: string, shared?: ImageAsset[]): MagentaDocum
       item.parentId=parent
     }
     identifyParts(item,true)
+    const orient = doc.objects[i].autoOrient
+    if (orient!==undefined) {
+      check(doc.version>=11 && typeof orient==="boolean")
+      item.autoOrient = orient
+    }
     const tracks = doc.objects[i].tracks
     if (tracks !== undefined) {
       check(doc.version >= 11)
       item.tracks = validateTracks(item,tracks,assetIds)
     }
   })
-  return { format: "magenta", version: 12, id: doc.id, name: doc.name, objects:orderFrames(objects), assets }
+  return { format: "magenta", version: 12, id: doc.id, name: doc.name,
+    ...(doc.timeline === undefined ? {} : { timeline: readTimeline(doc.timeline) }), objects:orderFrames(objects), assets }
 }

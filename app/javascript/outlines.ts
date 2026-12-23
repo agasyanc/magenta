@@ -1,3 +1,4 @@
+import { faceName, variations, verticalOffset } from "./type_style"
 import { Appearance, Fill } from "@agasyanc/palka/appearance"
 import { parse, type Font, type PathCommand } from "opentype.js"
 import type { Paragraph, TypefaceFontProvider } from "canvaskit-wasm"
@@ -41,6 +42,7 @@ function glyphPaths(commands: PathCommand[], project: (x: number,y: number) => P
       nodes.push({ p, left: second.subtract(p).multiply(factor) })
     }
   }
+  for (const path of paths) if (!path.closed) closeContour(path)
   inferSmooth(paths)
   return paths.filter(path => path.nodes.length > 1)
 }
@@ -55,11 +57,12 @@ export function outlineText(t: TextObject, layout: { paragraph: Paragraph, width
   const spans = runsOf(t).map(style => {
     bytes += encoder.encode(t.text.slice(start,style.end)).length
     start = style.end
-    return { end: bytes, color: style.color, name: style.family + (style.bold ? "Bold" : "") }
+    return { end: bytes, color: style.color, name: faceName(style), variation:variations(style) }
   })
   const sx = t.width / layout.width, sy = t.height / layout.height * (t.flipY ? -1 : 1)
+  const offset = verticalOffset(t,layout.paragraph.getHeight())
   function project(x: number, y: number) {
-    const dy = (y-layout.height/2)*sy
+    const dy = (y+offset-layout.height/2)*sy
     const dx = (x-layout.width/2)*sx + (t.shear ?? 0)*dy
     return t.center.add(new Point(dx,dy).rotate(t.rotation))
   }
@@ -73,7 +76,8 @@ export function outlineText(t: TextObject, layout: { paragraph: Paragraph, width
       const font = source.font ??= parse(source.bytes,{lowMemory:true})
       for (let i=0; i<run.glyphs.length; i++) {
         const glyph = font.glyphs.get(run.glyphs[i])
-        const path = glyph.getPath(run.positions[2*i],run.positions[2*i+1],run.size)
+        const options = {variation:span.variation}
+        const path = glyph.getPath(run.positions[2*i],run.positions[2*i+1],run.size,options as Parameters<typeof glyph.getPath>[3],font)
         const paths = glyphPaths(path.commands,project)
         const color = (spans.find(s => s.end > run.offsets[i]) ?? span).color
         const appearance = color ? new Appearance([new Fill({ id: "fill", paint: color })]) : undefined

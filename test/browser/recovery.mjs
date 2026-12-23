@@ -1,0 +1,259 @@
+import { after, before, test } from "node:test"
+import assert from "node:assert/strict"
+import { readFile } from "node:fs/promises"
+import { chromium } from "playwright-core"
+
+const url = "http://127.0.0.1:" + Number(process.env.CHECK_PORT)
+let browser
+before(async () => {
+  browser = await chromium.launch({channel:"chrome",args:["--enable-unsafe-swiftshader"]})
+})
+after(async () => browser?.close())
+
+async function profile(t) {
+  const context = await browser.newContext({viewport:{width:1200,height:800}})
+  context.setDefaultTimeout(18000)
+  const errors = []
+  context.on("weberror",e=>errors.push(e.error().message))
+  t.after(async () => {
+    await context.close()
+    assert.deepEqual(errors,[])
+  })
+  return context
+}
+
+async function open(context) {
+  const page = await context.newPage()
+  await page.goto(url)
+  await page.waitForSelector("#file-state.palka-button")
+  return page
+}
+
+async function crash(page) {
+  const session = await page.context().newCDPSession(page)
+  const crashed = page.waitForEvent("crash")
+  // The target disappears before the protocol command can return.
+  void session.send("Page.crash").catch(()=>{})
+  await crashed
+  await page.close()
+}
+
+const state = (page,text)=>page.locator("#file-state").filter({hasText:text}).waitFor()
+const queued = page=>page.locator("#sync-state").filter({hasText:"Offline · 1"}).waitFor()
+const synced = async page=>{
+  await state(page,"Server saved")
+  await page.locator("#sync-state").waitFor({state:"hidden"})
+}
+const save = page=>page.keyboard.press("Control+s")
+async function draw(page,x) {
+  await page.click('[data-tool="rectangle"]')
+  await page.mouse.move(x,220)
+  await page.mouse.down()
+  await page.mouse.move(x+90,320)
+  await page.mouse.up()
+  await state(page,"Draft saved")
+}
+
+async function menu(page,title) {
+  await page.click("#files")
+  await page.getByText(title,{exact:true}).click()
+}
+async function create(page,name) {
+  await menu(page,"Server files…")
+  await page.fill("#server-files form input",name)
+  await page.click("#server-files form button")
+}
+async function download(page,action) {
+  const event = page.waitForEvent("download")
+  await action()
+  return JSON.parse(await readFile(await (await event).path(),"utf8"))
+}
+async function files(context,name) {
+  const list=await (await context.request.get(url+"/server_files")).json()
+  return Promise.all(list.filter(f=>f.name===name).map(async f=>{
+    const saved=await (await context.request.get(url+"/server_files/"+f.id)).json()
+    return {...saved,objects:JSON.parse(saved.content).objects}
+  }))
+}
+
+test("a crashed tab recovers the last draft including text still being edited",async t=>{
+  const c=await profile(t)
+  const p=await open(c)
+  await draw(p,240)
+  const other=await open(c)
+  await other.click("#file-state")
+  await other.getByText("No other drafts in this browser.",{exact:true}).waitFor()
+  await other.close()
+  await p.bringToFront()
+  await p.click('[data-tool="text"]')
+  await p.mouse.click(550,250)
+  await p.keyboard.insertText("Привет из черновика")
+  await state(p,"Draft saved")
+  await crash(p)
+  const q=await open(c)
+  const dialog=q.locator("#recovery[open]")
+  const file=await download(q,()=>dialog.getByText("Download",{exact:true}).click())
+  assert.equal(file.objects.length,2)
+  assert.equal(file.objects[1].text,"Привет из черновика")
+  await dialog.getByText("Restore",{exact:true}).click()
+  await state(q,"Draft saved")
+  assert.deepEqual((await download(q,()=>save(q))).objects,file.objects)
+  await state(q,"Download started")
+  await q.reload()
+  await q.click("#file-state")
+  await q.getByText("No other drafts in this browser.",{exact:true}).waitFor()
+})
+
+test("offline saves coalesce and edits after Save survive a renderer crash separately",async t=>{
+  const c=await profile(t)
+  const p=await open(c)
+  await draw(p,240)
+  await c.setOffline(true)
+  await create(p,"Offline")
+  await queued(p)
+  await draw(p,400)
+  await save(p)
+  await state(p,"Saved locally")
+  await queued(p)
+  await c.setOffline(false)
+  await synced(p)
+  const [file]=await files(c,"Offline")
+  assert.equal(file.lock_version,0)
+  assert.equal(file.objects.length,2)
+  await c.setOffline(true)
+  await draw(p,550)
+  await save(p)
+  await queued(p)
+  await draw(p,710)
+  await crash(p)
+  await c.setOffline(false)
+  const q=await c.newPage()
+  const uploaded=q.waitForResponse(r=>r.request().method()==="PATCH")
+  await q.goto(url)
+  assert.equal((await uploaded).status(),200)
+  const [updated]=await files(c,"Offline")
+  assert.equal(updated.lock_version,1)
+  assert.equal(updated.objects.length,3)
+  await q.locator("#recovery[open]").getByText("Restore",{exact:true}).click()
+  await state(q,"Draft saved")
+  const local=await download(q,()=>save(q))
+  assert.equal(local.objects.length,4)
+  assert.equal((await files(c,"Offline"))[0].content,updated.content)
+})
+
+test("conflicting changes stay downloadable and Save as new keeps both versions",async t=>{
+  const c=await profile(t)
+  const p=await open(c)
+  await draw(p,240)
+  await create(p,"Conflict")
+  await synced(p)
+  const other=await open(await profile(t))
+  await menu(other,"Server files…")
+  await other.getByRole("button",{name:"Open Conflict"}).click()
+  await other.getByText("Opened from server · Conflict",{exact:true}).waitFor()
+  await c.setOffline(true)
+  await draw(p,400)
+  await save(p)
+  await queued(p)
+  await draw(other,700)
+  await save(other)
+  await synced(other)
+  const [remote]=await files(other.context(),"Conflict")
+  await c.setOffline(false)
+  await p.locator("#sync-state").filter({hasText:"Sync needs attention"}).click()
+  const queue=p.locator("#sync-queue[open]")
+  const local=await download(p,()=>queue.getByText("Download",{exact:true}).click())
+  assert.equal(local.objects.length,2)
+  assert.notDeepEqual(local.objects,remote.objects)
+  await queue.getByText("Save as new",{exact:true}).click()
+  await synced(p)
+  const both=await files(c,"Conflict")
+  assert.equal(both.length,2)
+  assert.equal(both.find(f=>f.id===remote.id).content,remote.content)
+  assert.deepEqual(both.find(f=>f.id!==remote.id).objects,local.objects)
+})
+
+test("lost creation response retries without duplicating a committed file",async t=>{
+  const c=await profile(t)
+  const p=await open(c)
+  await draw(p,240)
+  const tokens=[]
+  await p.route("**/server_files",async route=>{
+    if (route.request().method()!=="POST") return route.continue()
+    tokens.push(route.request().headers()["idempotency-key"])
+    if (tokens.length>1) return route.continue()
+    const response=await route.fetch()
+    assert.equal(response.status(),201)
+    await route.abort("connectionreset")
+  })
+  await create(p,"Lost response")
+  await synced(p)
+  assert.equal(tokens.length,2)
+  assert.ok(tokens[0])
+  assert.equal(tokens[0],tokens[1])
+  assert.equal((await files(c,"Lost response")).length,1)
+})
+
+test("blocked IndexedDB warns and leaves manual download available",async t=>{
+  const c=await profile(t)
+  await c.addInitScript(()=>Object.defineProperty(window,"indexedDB",{get(){throw new Error("Storage blocked")}}))
+  const p=await open(c)
+  await state(p,"Drafts unavailable")
+  await p.click('[data-tool="rectangle"]')
+  await p.mouse.move(350,220)
+  await p.mouse.down()
+  await p.mouse.move(430,300)
+  await p.mouse.up()
+  await state(p,"Draft failed")
+  const local=await download(p,()=>save(p))
+  assert.equal(local.objects.length,1)
+})
+
+test("restarting Chrome preserves a queued animation, embedded image and newer local draft",async t=>{
+  const launch=async()=>{
+    const c=await chromium.launchPersistentContext(process.env.CHECK_PROFILE,{
+      channel:"chrome",args:["--enable-unsafe-swiftshader"],viewport:{width:1200,height:800}
+    })
+    c.setDefaultTimeout(18000)
+    t.after(()=>c.close())
+    return c
+  }
+  const c=await launch()
+  const p=await open(c)
+  const chooser=p.waitForEvent("filechooser")
+  await menu(p,"Open local file…")
+  await (await chooser).setFiles("docs/timeline.magenta")
+  await p.getByText(/Opened locally/).waitFor()
+  const png=await readFile("public/icon.png","base64")
+  await p.locator("canvas").first().evaluate((canvas,data)=>{
+    const transfer=new DataTransfer()
+    const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0))
+    transfer.items.add(new File([bytes],"icon.png",{type:"image/png"}))
+    canvas.dispatchEvent(new DragEvent("drop",{dataTransfer:transfer,clientX:830,clientY:300}))
+  },png)
+  await state(p,"Draft saved")
+  const original=await download(p,()=>menu(p,"Download .magenta copy"))
+  assert.equal(original.assets[0].data,png)
+  assert.ok(original.objects.some(item=>item.tracks?.length))
+  await c.setOffline(true)
+  await create(p,"Restart")
+  await queued(p)
+  await draw(p,240)
+  await c.close()
+
+  const reopened=await launch()
+  const q=await open(reopened)
+  await q.locator("#recovery[open]").getByText("Restore",{exact:true}).click()
+  await state(q,"Draft saved")
+  await q.locator("#sync-state").waitFor({state:"hidden"})
+  const local=await download(q,()=>save(q))
+  const rows=await files(reopened,"Restart")
+  assert.equal(rows.length,1)
+  const remote=JSON.parse(rows[0].content)
+  assert.deepEqual(remote.objects,original.objects)
+  assert.deepEqual(remote.assets,original.assets)
+  assert.deepEqual(remote.timeline,original.timeline)
+  assert.deepEqual(local.assets,remote.assets)
+  assert.deepEqual(local.timeline,remote.timeline)
+  assert.equal(local.objects.length,remote.objects.length+1)
+})

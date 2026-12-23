@@ -6,14 +6,21 @@ Magenta is an open-source visual editor with an infinite canvas. Draw Bézier
 curves, set type, combine images and arrange work in nested frames. Open the
 editor without an account and keep editable files on your own device.
 
-[Editor guide](docs/editor.md) · [Roadmap](ROADMAP.md) · [Document format](docs/document.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
+[Editor guide](docs/editor.md) · [Roadmap](ROADMAP.md) · [Architecture](docs/architecture.md) · [Document format](docs/document.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
+
+**0.1.0-alpha.1 preview** · [Release notes](CHANGELOG.md) · [Test results](docs/alpha-audit.md)
+
+Keep a separate copy of important work. Before updating an existing
+installation, follow the [backup and upgrade steps](docs/editor.md#upgrading-an-existing-installation).
+
+Try [two local users](docs/teams.md#test-with-two-users-locally) to draw together with live cursors, selections and comments.
 
 ## Choose where your work lives
 
 | Mode | Availability | How it works |
 | --- | --- | --- |
 | Local files | Available | Open a file in the browser and download a portable `.magenta` copy. You decide when to send it to a server. |
-| Self-hosted | Early preview | Run your own instance and save files to its database. Use a private deployment while accounts and permissions are in development. |
+| Self-hosted | Early preview | Run your own instance and save files to its database. Manage [team workspaces](docs/teams.md), invitations and project or file access. |
 | Managed hosting | Planned | An optional paid service for people who want Magenta to handle hosting, updates and backups. |
 
 The editor and native file format are shared across modes. The plan is to
@@ -29,12 +36,22 @@ bin/setup
 ```
 
 This installs dependencies, builds the editor, prepares the database and starts
-the development server. Open [localhost:3000](http://localhost:3000) in a
-browser with WebGL enabled. Use `bin/dev` for subsequent starts.
+the local Personal server. Open [127.0.0.1:3000](http://127.0.0.1:3000)
+in a browser with WebGL enabled. Use `bin/dev` for subsequent starts.
+This listener automatically opens the local owner's workspace for all
+clients on this machine. Only run it on a trusted device. Never proxy or
+forward its port. Use `bin/rails server` for the regular guest editor.
+To turn an existing local owner into a Team account, open the avatar next
+to Animate and choose **Enable Team mode**. This changes the installation
+and ends automatic sign-in. Read the [account guide](docs/accounts.md)
+before inviting anyone.
 
-**Save before closing the tab.** Autosave and recovery are planned. Server
-files currently depend on an encrypted browser cookie. Clearing it can
-disconnect you from your files. Read [storage and access limits](docs/editor.md#documents)
+Magenta saves [recovery drafts](docs/editor.md#recovery-drafts) in this
+browser. [Offline server saves](docs/editor.md#offline-server-saves) retry
+when the editor reconnects. Keep a separate copy of important work.
+Before updating, follow the [upgrade and rollback guide](docs/editor.md#upgrading-an-existing-installation).
+The workspace migration is irreversible. Preserve both SQLite and the
+original Rails secret to keep access to guest documents. Read [storage and access limits](docs/editor.md#documents)
 before sharing an installation.
 
 ## Try the cover

@@ -1,9 +1,19 @@
-<canvas data-files="<%= server_files_path %>" data-fonts="<%= %w[Inter_400Regular Inter_700Bold NotoSerif_400Regular NotoSerif_700Bold].map { |name| asset_path("#{name}.ttf") }.join(" ") %>" tabindex="-1" data-wasm="<%= asset_path("canvaskit.wasm") %>?v=1" aria-label="Infinite canvas"></canvas>
+<canvas data-workspace="<%= @workspace&.sync_key %>" data-files="<%= @files_url %>" data-fonts="<%= %w[Inter_400Regular Inter_700Bold NotoSerif_400Regular NotoSerif_700Bold Inter-Variable Inter-Italic-Variable NotoSerif-Variable NotoSerif-Italic-Variable].map { |name| asset_path("#{name}.ttf") }.join(" ") %>" tabindex="-1" data-wasm="<%= asset_path("canvaskit.wasm") %>?v=1" aria-label="Infinite canvas"></canvas>
 <div id="frame-labels"></div>
 <aside id="frame-panel" hidden></aside>
 <header><button id="files">Magenta</button></header>
+<div class="save-state">
+  <% if request.path_parameters[:guest] %>
+    <a id="guest-home" href="/">Account</a>
+  <% else %>
+    <%= render "editor/account" %>
+  <% end %>
+  <button id="file-state" aria-live="polite">Local</button>
+  <button id="sync-state" aria-live="polite" hidden></button>
+</div>
 <template id="server-content">
-  <small>Access is tied to this browser’s cookie. Keep a local backup.</small>
+  <small data-owner><%= @account ? "Personal workspace" : "Access is tied to this browser’s cookie." %> Keep a local backup.</small>
+  <a href="<%= guest_path %>" target="_blank" rel="noopener" <%= "hidden" unless @legacy_guest %>>Open previous browser files and pending saves</a>
   <form>
     <input required maxlength="120" aria-label="File name" autocomplete="off">
     <button>Save new copy</button>
@@ -32,6 +42,9 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="<%= path %>"/></svg>
     </button>
   <% end %>
+  <button id="comments" title="Comments (M)" aria-label="Comments (M)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-9l-6 4v-4a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2ZM7 9h10M7 13h6"/></svg>
+  </button>
 </div>
 <output hidden aria-label="Brush diameter"></output>
 <textarea id="text-input" aria-label="Edit text" spellcheck="false" tabindex="-1"></textarea>
@@ -43,6 +56,7 @@
   </select>
   <div id="text-color"></div>
   <button data-bold aria-label="Bold" title="Bold" aria-pressed="false"><strong>B</strong></button>
+  <button data-italic aria-label="Italic" title="Italic"><em>I</em></button>
   <label title="Font size"><input placeholder="—" name="size" aria-label="Font size" type="text" inputmode="decimal" data-min="1" data-max="4096" data-step="1"></label>
   <label title="Line height (%)"><span>↕</span><input placeholder="—" name="leading" aria-label="Line height (%)" type="text" inputmode="decimal" data-min="50" data-max="500" data-step="5">%</label>
   <label title="Letter spacing (%)"><span>↔</span><input placeholder="—" name="tracking" aria-label="Letter spacing (%)" type="text" inputmode="decimal" data-min="-30" data-max="200" data-step="1">%</label>
@@ -51,6 +65,18 @@
     <option value="height">Auto height</option>
     <option value="fixed">Fixed size</option>
   </select>
+  <div class="text-dimensions">
+    <label title="Block width">W<input name="blockWidth" aria-label="Block width" inputmode="decimal" data-step="1"></label>
+    <label title="Block height">H<input name="blockHeight" aria-label="Block height" inputmode="decimal" data-step="1"></label>
+    <select name="vertical" aria-label="Vertical alignment">
+      <option>Top</option><option>Middle</option><option>Bottom</option>
+    </select>
+    <label title="Weight">wght<input name="weight" aria-label="Weight" inputmode="decimal" data-min="100" data-max="900" data-step="10"></label>
+    <label title="Optical size">opsz<input name="opticalSize" aria-label="Optical size" inputmode="decimal" data-min="14" data-max="32" data-step="1"></label>
+    <label title="Glyph width (%)">wdth<input name="fontWidth" aria-label="Glyph width" inputmode="decimal" data-min="62.5" data-max="100" data-step="1"></label>
+    <button data-feature="kerning" aria-label="Kerning" title="Kerning">AV</button>
+    <button data-feature="ligatures" aria-label="Standard ligatures" title="Standard ligatures">fi</button>
+  </div>
   <div class="alignment">
     <% %w[Left Center Right].each_with_index do |align, i| %>
       <button data-align="<%= align %>" title="Align <%= align.downcase %>" aria-label="Align <%= align.downcase %>" aria-pressed="false">
@@ -63,3 +89,73 @@
   <div><strong>Appearance</strong></div>
   <div data-layers></div>
 </aside>
+<button id="animate" aria-controls="timeline" aria-label="Animate">
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 2.5 14 8l-9 5.5Z" stroke-linejoin="round"/></svg>Animate
+</button>
+<section id="timeline" aria-label="Timeline" tabindex="-1" hidden>
+  <div class="tl-resize"></div>
+  <div class="tl-bar">
+    <select id="tl-scope" aria-label="Timeline scope" title="Edit the document or a frame’s contents"></select>
+    <button id="tl-local" title="Use independent duration, frame rate and loop for this frame’s contents" hidden>Independent</button>
+    <button id="tl-home" aria-label="Go to start" title="Go to start (Home)">|◀</button>
+    <button id="tl-prev" aria-label="Previous frame" title="Previous frame (←)">‹</button>
+    <button id="tl-play" aria-label="Play" title="Play or pause (Space)">▶</button>
+    <button id="tl-next" aria-label="Next frame" title="Next frame (→)">›</button>
+    <button id="tl-loop" aria-label="Loop" title="Loop">↻</button>
+    <time></time>
+    <label>Duration <input id="tl-duration" aria-label="Duration in seconds"> s</label>
+    <label><input id="tl-fps" aria-label="Frames per second"> fps</label>
+    <label class="tl-zoom">− <input id="tl-scale" type="range" aria-label="Timeline zoom"> +</label>
+    <button id="tl-close" aria-label="Close timeline" title="Close timeline (Esc)">×</button>
+  </div>
+  <div class="tl-edit">
+    <select id="tl-owner" aria-label="Animation object"></select>
+    <select id="tl-property" aria-label="Animation property"></select>
+    <div id="tl-value"></div>
+    <button id="tl-add" title="Add key at playhead (K)">◇ Add key</button>
+    <select id="tl-easing" aria-label="Outgoing easing"></select>
+    <button id="tl-curve" title="Edit interpolation curve">Curve</button>
+    <button id="tl-path" title="Edit the motion path on the canvas">Path</button>
+    <button id="tl-orient" title="Face the direction of motion. Rotation adds an angle offset.">Auto orient</button>
+    <button id="tl-delete" title="Delete selected keys" aria-label="Delete selected keys">Delete</button>
+  </div>
+  <div class="tl-playback" hidden>
+    <strong>Frame playback</strong>
+    <button id="tl-remap" title="Key local seconds on the parent timeline">Time Remap</button>
+    <label>Start <input id="tl-start" aria-label="Start in parent seconds"> s</label>
+    <label>Speed <input id="tl-speed" aria-label="Playback speed"> ×</label>
+    <button id="tl-reverse" title="Play frame contents backwards">Reverse</button>
+    <span></span>
+    <button id="tl-playback-reset" title="Reset start, speed and direction">Reset</button>
+  </div>
+  <div class="tl-workspace">
+    <div class="tl-scroll">
+      <div class="tl-sheet">
+        <div class="tl-ruler"><b>Document</b><div class="tl-ticks"></div></div>
+        <div class="tl-rows"></div>
+        <div class="tl-range"><i data-edge="start"></i><i data-edge="end"></i></div>
+        <div class="tl-head"></div>
+      </div>
+    </div>
+    <div class="tl-curve" hidden>
+      <header><strong>Interpolation</strong><span></span></header>
+      <small></small>
+      <div class="curve-body">
+        <svg aria-label="Time and progress" role="group">
+          <path class="grid"/>
+          <path class="guide"/>
+          <path class="line"/>
+          <path class="arms"/>
+          <circle class="progress" r="4"/>
+          <circle class="handle" r="6"/>
+          <circle class="handle" r="6"/>
+        </svg>
+        <div class="curve-values">
+          <% %w[X1 Y1 X2 Y2].each do |axis| %>
+            <label><%= axis %><input aria-label="<%= axis %>"></label>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

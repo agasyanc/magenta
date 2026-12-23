@@ -39,13 +39,13 @@ export function knots(path: Contour) {
   return result
 }
 export function shapeKnots(shape: Shape) { return shape.paths.flatMap(knots) }
-export function markerAt(items: Anchor[], p: Point, tolerance: number) {
+export function markerAt(items: Anchor[], p: Point, tolerance: number, project?: (p:Point)=>Point) {
   // Thin glyphs often have several anchors inside one hit area. Prefer
   // the closest point, with anchors and then paint order breaking ties.
   let best: Anchor | undefined
   let nearest = Infinity
   for (const n of items) {
-    const point = n.p
+    const point = project ? project(n.p) : n.p
     const dx = point.x - p.x, dy = point.y - p.y
     if (Math.max(Math.abs(dx),Math.abs(dy)) > tolerance) continue
     const distance = dx*dx + dy*dy

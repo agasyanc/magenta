@@ -1,2 +1,2 @@
-web: bin/rails server
+web: bin/local
 js: npm run build -- --watch=forever

@@ -1,0 +1,14 @@
+#!/usr/bin/env ruby
+require_relative "../test/browser/server"
+
+ENV.delete("SMTP_ADDRESS")
+ENV.delete("MAGENTA_PUBLIC_URL")
+approval = ARGV.include?("--approval")
+ENV["MAGENTA_REGISTRATION"] = approval ? "approval" : "invite"
+ENV["MAGENTA_GUEST_ACCESS"] = approval ? "false" : "true"
+ENV["MAGENTA_GUEST_STORAGE"] = "false"
+check_browser("accounts", mode: "team") do
+  password = SecureRandom.hex(16)
+  User.create!(name: "Owner", email: "owner@example.test", password: password, role: "owner")
+  { "CHECK_PASSWORD" => password }
+end

@@ -10,6 +10,51 @@ Rails.application.routes.draw do
   # get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
 
   # Defines the root path route ("/")
+  devise_for :users, skip: :all
   root "editor#show"
-  resources :server_files, only: %i[index show create update], defaults: { format: :json }
+  resource :account, only: :show, defaults: { format: :json } do
+    %i[register login logout recover reset codes claim enable_team verify send_verification admin_reset].each do |action|
+      post action
+    end
+    resources :teams, only: %i[index show create update destroy] do
+      post :accept, on: :collection
+      member do
+        post :invite
+        delete :revoke
+        patch :member_role
+        delete :remove_member
+        post :transfer
+        get :access
+        patch :permissions
+      end
+    end
+    get :pending
+    post :approve
+    resources :invitations, only: %i[index create destroy]
+  end
+  get "guest", to: "editor#show", defaults: { guest: true }
+  concern :documents do
+    resources :server_files, except: %i[new edit], defaults: { format: :json } do
+      collection do
+        get :library
+        delete :empty_trash
+        resources :projects, except: %i[new edit index show]
+      end
+      patch :organize, on: :member
+      get :preview, on: :member
+      resources :discussions, only: %i[index create update] do
+        post :reply, on: :member
+      end
+      resources :versions, controller: "server_file_versions", only: %i[index show update], id: /[0-9]+/ do
+        post :restore, on: :member
+      end
+    end
+  end
+  concerns :documents
+  scope "teams/:team_id", as: :team do
+    concerns :documents
+  end
+  scope :guest, as: :guest, defaults: { guest: true } do
+    concerns :documents
+  end
 end

@@ -1,0 +1,22 @@
+{
+  "format": "magenta", "version": 12, "id": "timeline-example", "name": "Motion study",
+  "timeline": { "duration": 5, "fps": 30, "loop": true },
+  "assets": [],
+  "objects": [{
+    "id": "square", "type": "frame", "name": "Square", "clip": true,
+    "center": { "x": -150, "y": -70 }, "width": 120, "height": 120,
+    "rotation": 0, "color": "#ed007c",
+    "tracks": [
+      { "path": ["transform", "x"], "keys": [
+        { "time": 0, "value": 0, "easing": "easeInOut" },
+        { "time": 2.5, "value": 300, "easing": "easeInOut" },
+        { "time": 5, "value": 0 }
+      ] },
+      { "path": ["transform", "rotation"], "keys": [
+        { "time": 0, "value": 0, "easing": "easeInOut" },
+        { "time": 2.5, "value": 3.141592653589793, "easing": "easeInOut" },
+        { "time": 5, "value": 6.283185307179586 }
+      ] }
+    ]
+  }]
+}

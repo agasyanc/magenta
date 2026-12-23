@@ -15,8 +15,18 @@ the world origin. The camera resets on reload.
 Open the Magenta menu in the top left. Cmd/Ctrl+O opens local files.
 Cmd/Ctrl+S downloads a .magenta copy by default. Local imports stay in the
 browser until you choose to save a server copy. Undo restores the previous
-document, selection and save destination. Save before closing the tab.
-There is no autosave yet.
+document, selection and save destination. A dot in the tab title marks
+unsaved changes. The status beside Animate distinguishes manual saves from
+browser drafts. Hover for the destination and last save or draft time.
+
+Undo and redo share a working history of up to 100 steps. Large drawings
+can shorten that history. The editor uses a soft budget of 64 MiB for
+serialized snapshots and embedded images, counting identical resources
+once. It keeps the nearest undo and redo steps even if they exceed the
+budget. Server version history is independent of this limit.
+
+For very dense paths, hold Space while dragging or use Hand (H) to hide
+point controls while navigating. Return to Move (V) to edit the points.
 
 - Native .magenta files retain editable objects, text styles and images.
 - SVG import reads path geometry, basic shapes and Magenta paint metadata.
@@ -29,12 +39,162 @@ There is no autosave yet.
   Download .magenta copy for a local backup. Server writes are limited to
   32 MiB per serialized document.
 
-The server workspace is identified by an encrypted browser cookie. There
-are no accounts or cross-device recovery. Clearing cookies or changing the
-server secret can remove access to stored files. Anyone who can reach the
-app can create a workspace. Before public deployment configure authentication,
-rate limits and storage quotas at the deployment boundary. Run
-`bin/rails db:prepare` when upgrading an existing installation.
+With `bin/dev`, the local Personal profile owns new server files. On a
+regular Rails server guests can edit and download locally. New guest server
+storage is disabled by default. Choose **Sign in** to access an [account](accounts.md).
+Use [instance settings](architecture.md#settings-and-setup) to configure access.
+
+### Upgrading an existing installation
+
+1. Finish pending saves, download important documents and stop the server
+   and workers before upgrading. Keep the old source revision available.
+2. Back up the SQLite database and the secret used to encrypt browser
+   cookies. For the default local setup, preserve `tmp/local_secret.txt`
+   outside the checkout in a private location. Keep any configured
+   `SECRET_KEY_BASE` or Rails credentials and their decryption key unchanged.
+   Keep the same browser profile, scheme, host and port.
+3. For a local checkout, update the source and run `bin/setup --skip-server`.
+   It installs dependencies, builds the editor and runs `bin/rails db:prepare`.
+   Leave the reset option off. Allow space for a snapshot of every stored
+   document and for SQLite to rebuild tables.
+4. Start `bin/dev`. In Personal mode, choose **Magenta → Server files →
+   Open previous browser files and pending saves**. Confirm that the guest
+   workspace opens and check a document before resuming edits. The first
+   history entry is the last saved revision from the previous installation.
+
+The workspace migration is irreversible. To roll back, stop the new processes,
+keep a separate copy of the upgraded database, and restore the old source,
+dependencies, database backup and matching secret together. Changes made
+after the backup are absent from the restored database. Local drafts remain
+in the browser. See the [first alpha audit](alpha-audit.md) for the tested path.
+
+### File manager
+
+Choose **Magenta → Server files**. For [team workspaces](teams.md), select
+the workspace beside your avatar first. All files starts with the most recently
+modified documents. Filter by name, sort alphabetically, or select a
+project, Favorites or Unfiled. Click a preview to open a document. The
+browser fetches visible documents on demand and builds small previews
+using the SVG exporter. A blank or unavailable preview does not prevent
+opening a file.
+
+- Press **+** beside Projects to create a project. With a project selected,
+  **Save new copy** puts the new document inside it. In All files, Favorites
+  and Unfiled, new copies have no project. Normal Save keeps the destination.
+- Use the star to toggle a favorite. Use **•••** on a card to move, rename
+  or trash the document. Renaming creates a revision. Moving and starring
+  keep the current revision unchanged.
+- Use **…** beside a project to rename or delete it. Deleting a project
+  leaves its documents in Unfiled. Documents in Trash stay there.
+- Trashing an open document leaves a local copy on the canvas. Restore
+  returns its history and favorite status to the original project when
+  available. Open the restored card to resume saving to that server file.
+- **Delete…** and **Empty trash…** permanently remove documents and versions
+  after confirmation. Empty trash includes files hidden by search. Refresh
+  the manager and review the list if another tab changes trash.
+
+Trash retention defaults to 30 days. Set `MAGENTA_TRASH_DAYS` to a positive
+integer to override the instance setting. The production scheduled worker
+checks hourly. Opening the file manager also clears expired documents in
+the current workspace, including on installations without a worker.
+Project management requires a connection. Local downloads, drafts and
+queued saves remain available offline.
+
+### Version history
+
+Open a server file online and choose **Magenta → Version history**. Select
+a revision to preview its SVG rendering, give it a name or download the
+original editable file. A blank name removes the label. Save and sync any
+pending changes before choosing **Restore → Confirm restore**. Restoration
+creates a new revision with the selected file name and contents. If another
+tab saved a newer revision, reopen the file first.
+
+Each changed server save stores a full snapshot in SQLite, including embedded
+images. History currently has no automatic cleanup. Monitor disk usage and
+back up the database separately. Existing files start with the revision
+available at upgrade. Local drafts and intermediate offline edits that
+were never sent to the server do not appear in history.
+
+### Offline server saves
+
+Keep the editor open while offline. For a server document, press Cmd/Ctrl+S.
+For a local document, use **Server files → Save new copy** to request an
+upload explicitly. Local Save still downloads a file. The editor never
+uploads local recovery drafts automatically.
+
+The sync badge shows how many saves are waiting in IndexedDB. Further
+saves of the same open document replace unsent work. After a lost response,
+Magenta retries the original request before applying a newer save. Edits
+made after the last Save stay in the local recovery draft.
+
+The queue runs on reconnect, on return to the tab and when Magenta next
+opens in the same browser workspace. Transient errors retry with increasing
+delays. A closed tab cannot send updates. Loading the editor from scratch
+still requires access to the server. Keep the workspace cookie and browser
+storage until sync finishes.
+
+Click the badge or open **Magenta → Server sync**. **Open copy** opens a
+separate local document. **Download** saves a portable copy. If another
+editor has changed the server version, automatic retries stop. Choose
+**Save as new** to keep both versions or download your work before choosing
+**Cancel sync** to drop the pending upload. Cancellation cannot recall a
+request already received by the server.
+
+### Recovery drafts
+
+The first edit starts an IndexedDB write immediately. Subsequent edits are
+batched for up to 400 ms. Drafts include embedded images, animation and text
+being typed. Each open file session has its own draft. Drafts stay in this
+browser profile on this origin. They do not update a server file.
+
+After an interruption, choose **Restore** to open a local copy, **Download**
+to keep a native file, or **Discard** and confirm to remove a draft. Closing
+the dialog keeps the drafts. Return through **Magenta → Recovery drafts**
+or click the status beside Animate. A recovered server document opens as a
+local copy to avoid overwriting newer work.
+
+A durable queued save replaces its matching draft in browser storage. Local
+Save marks the document clean when the browser starts a download. Check
+that it finished, since the browser cannot report a cancelled download to
+the editor. SVG exports and downloading a separate copy leave the save
+status unchanged.
+
+Changes still awaiting a write can be lost in a crash. If storage is full
+or blocked, save manually. Clearing site data, private browsing and browser
+storage eviction can remove drafts. Anyone using the same browser profile
+on this site may be able to open them.
+
+## Shared drawings
+
+[Team files](teams.md#live-editing) automatically share changes with other
+participants. Open the same document from the same workspace to draw together.
+Use Cmd/Ctrl+Z to undo your own action. A conflicting local copy can be
+downloaded or saved as a new document.
+
+## Comments
+
+Open a saved server file with your account or the local Personal profile.
+Press **M** or choose the speech bubble. Click the canvas to start a thread.
+When targets overlap, the list starts with the frontmost object and includes
+frames under the pointer. Choose **Canvas** for a fixed point. **Post comment**
+or Cmd/Ctrl+Enter sends the message. Escape closes the dialog or leaves
+comment mode. Hold Space and drag to pan.
+
+Select a numbered pin to read and reply. The list also centers the view
+on a discussion. **Resolve** hides a thread from the open list. Choose
+**Show resolved** and **Reopen** to continue it. Viewers can read discussions.
+Commenters and higher roles can participate and resolve or reopen them.
+
+Pins follow object transforms. If a target is missing, the pin falls back to
+the original canvas point. Save new objects before commenting so other
+participants can see them. Comments require a connection. The list and the
+open thread update when someone posts, replies, resolves or reopens a thread.
+A reply in progress stays in its field. When the live connection drops, the
+editor checks for changes every 15 seconds while visible.
+
+Discussions belong to the server file across version restores. Exports,
+downloads and new copies omit them. Moving a file to trash hides discussions
+until restoration. Permanent deletion removes them.
 
 ## Frames
 
@@ -166,6 +326,15 @@ the selection spans different styles. Line height and letter spacing use
 percentages of the font size. Numeric fields accept expressions such as
 `+=2` and `*2` across mixed values. Enter commits the edit and Escape cancels it.
 
+W and H set the block dimensions. Side grips reflow lines without changing
+the glyph size. Top, Middle and Bottom position the paragraph inside a fixed
+height. The variable axes are independent of the block dimensions.
+
+- Both families support weight (`wght`, 100–900) and italic faces.
+- Inter supports optical size (`opsz`, 14–32).
+- Noto Serif supports glyph width (`wdth`, 62.5–100).
+- AV toggles kerning and fi toggles standard ligatures.
+
 Cmd/Ctrl+Z undoes individual edits and formatting changes during typing.
 Once editing ends, the session is one document history step. Text
 participates in mixed selections, rotation,
@@ -221,12 +390,28 @@ stay in the document at full resolution, encoded as base64.
   select the contour. Double-click an anchor to toggle smoothing.
   Alt-click a straight edge to add controls. Drag a curve to adjust it.
   With multiple curves selected, Shift pulls along their respective normals.
+- When moving a selection, vector points, images, text and frames snap to
+  one another within six screen pixels. Blocks use their transformed corners,
+  edge midpoints and center. Mixed selections move as a unit. Frame contents
+  move with their parent and do not attract it to their previous locations.
+- Hold Alt (Option) and hover over another object to measure the gaps from
+  the selection. Diagonal gaps show both axes. Hover over the selection or
+  its frame background to see all four insets. Measurements follow the
+  current animation pose. Release Alt to hide them. Alt-drag still duplicates.
+- Move a whole selection between two neighboring objects to equalize the
+  gaps, or extend a row or column with the same spacing. Drag a bounding
+  edge to match a gap while resizing. Pink measurements show both distances
+  in document units until release. Spacing compares visible siblings in
+  the same frame and uses the outer bounds of a mixed selection.
 - Shift constrains movement to 45° steps. Mod disables snapping. Start a
   Mod-drag on part of an unstroked path to extrude it. Start with Alt to
   duplicate. Press Alt during a drag to detach handles.
 - Arrows move by 1, Shift+arrows by 10, Mod+Shift+arrows by 100.
-- Drag frame edges or corners to scale. Shift preserves proportions and
-  Alt scales from the center. Start with Mod to skew (Shift snaps to 5°).
+- Drag selection edges or corners to scale. The moving edge or corner snaps
+  to the same targets within six screen pixels, including during text box
+  resizing and Auto Key. Shift preserves proportions during scaling. Alt
+  keeps the center fixed and lets either side snap. Hold Mod after starting
+  the drag to disable snapping. Start with Mod to skew (Shift snaps to 5°).
   Drag outside a corner to rotate (Shift snaps to 45°).
 - At 100% zoom or higher, drag an inner circle to adjust corner radius.
   Shift rounds to tens. Alt adjusts tension. Mod limits each radius separately.
@@ -240,3 +425,189 @@ stay in the document at full resolution, encoded as base64.
 - Delete or Backspace removes selected points or the active shape.
   Deleting a control removes the handle pair on its segment.
   Mod+C, Mod+X and Mod+D work on selected contour sections.
+
+## Animation timeline
+
+Open [the example document](timeline.magenta) from the file menu and click
+**Animate**. Drag across the ruler to preview a frame. The diamonds mark key
+times for each animated object. The top edge resizes the panel. Use the slider
+or Ctrl/Cmd + wheel over the timeline to zoom in time.
+
+Space plays or pauses. Left and Right step one frame, or ten with Shift.
+Drag the two range handles or press I and O to set playback boundaries.
+Home and End jump to these boundaries. Escape cancels a drag, clears the key
+selection or returns to drawing when nothing is selected.
+
+Duration, frame rate and loop settings are saved with the document.
+The playhead, zoom and playback boundaries are temporary. Pan and zoom on the
+canvas while editing keys in the panel.
+
+### Nested frame timelines
+
+Open [the nested example](nested-timelines.magenta) and choose **Animate**.
+The document moves Stage over six seconds. Stage moves Card every three
+seconds. Inside Card, Tile spins once per second at 12 fps.
+
+- Choose **Document** or a frame in the menu beside the playback controls.
+  Each frame path opens its contents. Animate the frame itself in its parent.
+- Frames inherit timing until you enable **Independent** or change duration,
+  FPS or loop. Turn **Independent** off to inherit again. Keys keep their times.
+- When editing a frame, its surroundings pause. The ruler, keyframes, Auto Key
+  and playback use local seconds. A nested frame with independent timing has
+  its own list of tracks. The menu shows its duration alongside its name.
+- Switch back to **Document** to preview the whole scene. The editor remembers
+  each playhead, playback range and zoom during the session.
+
+### Frame playback in the parent timeline
+
+Select a frame with contents in its parent timeline. Drag the purple strip
+to shift its start. Drag the handle at the end of the first cycle to stretch
+or compress playback. Both gestures snap to parent frames. Escape cancels.
+
+**Start** accepts seconds, including negative values for a head start.
+**Speed** ranges from 0.01× to 100×. At 2×, three local seconds take 1.5
+parent seconds. **Reverse** starts at the last pose. Before the start the
+first playback pose stays visible. After a cycle, playback loops or holds
+the final pose according to the frame's loop setting.
+
+Retiming an inherited frame gives it independent timing. The frame's own
+transform still uses parent time. Opening the frame lets you edit its keys
+in local seconds. **Reset** restores normal playback without changing local
+timing or keys. Turning off **Independent** also clears parent playback settings.
+
+### Time Remap
+
+Select a frame on its parent timeline and click **Time Remap**. Two keys
+initially describe the visible part of one playback cycle. The graph's
+horizontal axis is parent time and its vertical axis is local time in seconds.
+Drag a diamond horizontally to retime it or vertically to select a local frame.
+The initial drag direction locks the axis. You can also type a local time.
+
+Press **K** to insert a key at the playhead. A rising line plays forward,
+a falling line rewinds and a flat line freezes the frame. Use **Hold** to
+jump between poses or **Curve** to shape the transition. For example, set
+local times 0, 2, 2 and 0 at parent seconds 0, 1, 2 and 3 to play two seconds
+in one, pause for a second and rewind.
+
+While enabled, the track replaces Start, Speed, Reverse and Loop in the
+parent. Before and after the keys the nearest keyed pose stays visible.
+Values are limited to the frame duration and sampled at its FPS. Open the
+frame to edit its original local timeline. Switching Time Remap off restores
+the clip settings and keeps the remap keys for reuse.
+
+### Interpolation curves
+
+Select a diamond or click between two keys on a property lane, then open
+**Curve** beside the easing menu. The highlighted interval starts at the
+selected key. Selecting the last key shows the preceding interval.
+
+Drag the handles or enter X1, Y1, X2 and Y2. X is normalized time from 0 to 1.
+Y is progress and can go below 0 or above 1 for overshoot. Scrub into the
+interval to preview edits on the canvas. The dot follows playback.
+Escape cancels a drag. A completed drag is one undo step.
+
+Choose **Linear** for constant speed or **Hold** to jump at the next key.
+Choose a continuous preset to resume editing handles. Discrete properties
+always step. Custom curves are edited one interval at a time.
+
+### Motion paths
+
+Open **Animate**, select an object and enable **Path**. If the object has no
+position keys yet, move the playhead forward and drag the object. Blue circles
+mark position keys in the parent frame. Small dots divide the active interval
+into equal time steps. The overlay hides during playback.
+
+- Click a waypoint to seek to its key. Drag it to change the position.
+- Click a segment to scrub to it. Drag the segment to bend it, or drag
+  either of the active interval's handles for finer control.
+- Shift constrains a waypoint or handle to 45° increments. Alt while dragging
+  a handle mirrors the adjacent handle. Alt-click a curved segment or handle
+  to straighten it. Escape cancels the gesture.
+- Use **Curve** to adjust speed along the path. Editing a spatial segment
+  pairs its X and Y keys and gives them a shared easing curve. Dragging
+  either key in time also moves its partner. Hold intervals have no handles.
+- To insert a waypoint, select Position X or Y, seek inside a curved segment
+  and press K. The editor splits the path and its timing when progress is
+  inside the segment.
+
+The path shows local translation in the parent's current coordinate system.
+Parent animation and changes to an object's geometry are separate channels.
+
+### Auto orientation
+
+Select an object in **Animate** and enable **Auto orient** next to **Path**.
+The object's positive X axis follows the direction of travel in its parent.
+The path overlay can stay hidden. The original artwork keeps its own angle.
+Use **Rotation** or drag the rotation grip to add an angle offset, for example
+90° for artwork that initially points up. Auto Key records only this offset.
+
+At a corner the object faces the outgoing segment. During a pause it keeps
+the last direction, or the first upcoming direction before motion starts.
+Reversing direction turns the object around. With no movement the angle is
+unchanged. Turning off **Auto orient** preserves manual rotation keys.
+
+### Auto Key on the canvas
+
+Open **Animate** and move the playhead to a later time. Canvas edits now
+record keys automatically. Click or drag inside a shape to select or move
+the whole object. Drag a side or corner of the selection to resize it or use
+the round handle above it to rotate. Shift constrains movement and rotation
+to 45° steps or keeps the aspect ratio. Alt scales from the center.
+
+The first change to a transform channel after time zero also records its
+original value at zero. Editing an existing key keeps its easing. Release to
+record all changed channels in one undo step, or press Escape to cancel.
+The base artwork stays unchanged. Drag empty canvas to pan. Recording pauses
+during playback and ends when the panel closes.
+
+### Animate a contour
+
+Drag an anchor, a Bézier handle or a segment directly on the canvas. A straight
+segment moves both endpoints. Pulling a curve edits its handles. When a selection
+grip covers a point, hold Shift to grab the point or click empty canvas to
+clear the transform box first. The timeline selects the edited channel.
+
+- Shift-click adds or removes points and handles within the current object.
+- Shift-drag constrains movement or the handle angle in 45° steps.
+- Alt-drag a handle to detach it from its partner. Alt-drag an anchor with
+  existing handles to move the anchor while keeping the handles in place.
+- Alt-drag a corner without handles to pull out a symmetric pair.
+
+Anchor coordinates and handle offsets have separate keys. Moving an anchor
+with its handles leaves their offsets unchanged. The shape can be animated
+inside a transformed frame. Adding or removing anchors still changes the base
+contour and is done outside Animate.
+
+### Record appearance and text
+
+While Animate is paused, select a vector and edit Appearance as usual.
+Use **Edit on canvas** to animate the gradient axis, radius and stop positions.
+Changing layer order, adding a stop or switching paint types records a discrete
+Appearance key. Colors, widths, stop offsets and effect parameters interpolate
+between keys. One drag creates one undo step.
+
+Select a text block to record typography, variable axes, sizing and alignment.
+Drag a side grip to animate line wrapping. A transform scale track stretches
+the rendered result separately. Formatting in Animate applies to the whole
+block and keeps existing run identities. Edit individual run tracks in the
+timeline. Numeric axes interpolate. Font family, italic, kerning, ligatures
+and alignment switch at keys.
+
+### Create and edit keys
+
+1. Select an object before opening Animate or choose one in the object list.
+2. Choose Position X. At zero, click **Add key** or press K.
+3. Move the playhead to another time, enter a new value and press Enter.
+   This creates a second key. Press Space to preview the motion.
+4. Click a diamond to edit its value or choose how it transitions to the next
+   key. Rotation uses degrees. Scale, opacity and alpha use percentages.
+
+K samples the current value between keys. Editing a value at an existing key
+updates that key. Discrete properties hold their value until the next key.
+
+Shift-click or drag a selection box across tracks to select multiple keys.
+Drag the selection to move it, or hold Alt when starting a drag to copy it.
+Mod+A selects all visible keys, Mod+D duplicates a selection and Delete removes
+it. Mod+C and Mod+V copy and paste keys within the current document on their
+original tracks, starting at the playhead. Conflicting edits are rejected.
+A single undo reverses the entire group edit.

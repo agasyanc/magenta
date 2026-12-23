@@ -1,5 +1,6 @@
 import { scaleText } from "./text_runs"
 import type { Canvas, CanvasKit, Image as SkImage, Paint } from "canvaskit-wasm"
+import type { ResizeSnap } from "./resize"
 import { Point } from "@agasyanc/palka/geometry"
 import { newId, type ImageAsset, type Block, type ImageObject } from "./document"
 import { frame, frameHit, frameDrag, type Drag } from "./selection"
@@ -26,20 +27,21 @@ export async function encodeImage(file: Blob) {
 }
 
 export function imageCache(kit: CanvasKit) {
-  const decoded = new Map<ImageAsset, SkImage>()
+  // Identical payloads may have different IDs across documents.
+  const decoded = new Map<string, SkImage>()
   function get(asset: ImageAsset) {
-    const cached = decoded.get(asset)
+    const cached = decoded.get(asset.data)
     if (cached) return cached
     const binary = atob(asset.data)
     const bytes = new Uint8Array(binary.length)
     for (let i = 0; i < bytes.length; i++) bytes[i] = binary.charCodeAt(i)
     const image = kit.MakeImageFromEncoded(bytes)
     if (!image) throw new Error("Cannot decode image")
-    decoded.set(asset, image)
+    decoded.set(asset.data, image)
     return image
   }
   function retain(assets: ImageAsset[]) {
-    const live = new Set(assets)
+    const live = new Set(assets.map(asset=>asset.data))
     for (const [asset, image] of decoded) if (!live.has(asset)) {
       image.delete()
       decoded.delete(asset)
@@ -120,11 +122,11 @@ export function blockHit(image: Block, p: Point, zoom: number, selected: boolean
   }
 }
 
-export function blockDrag(image: Block, start: Point, zoom: number): Drag {
+export function blockDrag(image: Block, start: Point, zoom: number, snap?: ResizeSnap): Drag {
   const { center, rotation, flipY } = image
   const points = corners(image)
   const local = (p: Point) => p.subtract(center).rotate(-rotation)
-  const transform = frameDrag(points, local(start), zoom, false, (_, delta) => delta)!
+  const transform = frameDrag(points, local(start), zoom, false, snap)!
   return (p, keys) => {
     transform(local(p), keys)
     const [a,b,c,d] = points.map(n => n.p)

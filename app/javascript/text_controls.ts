@@ -1,3 +1,4 @@
+import { axisValue, type Axis } from "./type_style"
 import { Color, applyColorChange, type ColorChange } from "@agasyanc/palka/color"
 import { ColorInput } from "@agasyanc/palka/ui"
 import { syncColors } from "./appearance_controls"
@@ -5,6 +6,7 @@ import { ink } from "./appearance"
 import { NumberInput, Select, Toggle, placePopover } from "@agasyanc/palka/ui"
 import { applyNumberChange } from "@agasyanc/palka/number"
 import type { StylePatch } from "./text_runs"
+import type { Matrix } from "@agasyanc/palka/geometry"
 import type { Camera } from "@agasyanc/palka/camera"
 import { runsOf, commonStyle, formatRange, replaceText, styleAt } from "./text_runs"
 import type { CharacterStyle, TextObject } from "./document"
@@ -22,20 +24,42 @@ export function textControls(camera: Camera, change: (t: TextObject, update: () 
     element: panel.querySelector("[name=sizing]")!, onChange: value => apply(t => setTextSizing(t, value))
   })
   const bold = new Toggle({ element: panel.querySelector("[data-bold]")!, controlled: true, onChange: toggleBold })
+  let animated = false
+  const italic = Array.from(panel.querySelectorAll<HTMLButtonElement>("[data-italic]"), element =>
+    new Toggle({element,controlled:true,onChange:italic=>format({italic})}))[0]
+  const features = Array.from(panel.querySelectorAll<HTMLButtonElement>("[data-feature]"),element=>{
+    const key = element.dataset.feature as "kerning" | "ligatures"
+    const toggle = new Toggle({element,controlled:true,onChange:enabled=>format({[key]:enabled})})
+    return {key,toggle}
+  })
+  const vertical = Array.from(panel.querySelectorAll<HTMLSelectElement>("[name=vertical]"), element =>
+    new Select<NonNullable<TextObject["vertical"]>>({element,onChange:vertical=>apply(t=>{ t.vertical=vertical })}))[0]
   const align = Array.from(panel.querySelectorAll<HTMLButtonElement>("[data-align]"), element =>
     new Toggle({ element, controlled: true, onChange: () => apply(t => {
       t.align = element.dataset.align as TextObject["align"]
     }) }))
   const numbers = Array.from(panel.querySelectorAll<HTMLInputElement>("input"), element => {
-    const key = element.name as "size" | "leading" | "tracking"
+    const key = element.name as "size" | "leading" | "tracking" | Axis | "blockWidth" | "blockHeight"
     const { min, max, step } = element.dataset
     element.onfocus = () => element.select()
     const field = new NumberInput({
       element, step: Number(step), mixedLabel: "—",
-      onCommit: change => format(style => {
-        const value = applyNumberChange(style[key], change) ?? style[key]
-        return { [key]: Math.min(Number(max), Math.max(Number(min), value)) }
-      })
+      onCommit: change => {
+        if (key==="blockWidth" || key==="blockHeight") {
+          apply(t=>{
+            const n = key==="blockWidth" ? t.width : t.height
+            const value = Math.max(1,applyNumberChange(n,change) ?? n)
+            t.column = key==="blockWidth" ? value : t.column ?? t.width
+            if (key==="blockHeight") t.fixedHeight=value
+          })
+          return
+        }
+        format(style => {
+          const before = key==="size" || key==="leading" || key==="tracking" ? style[key] : axisValue(style,key)
+          const value = applyNumberChange(before,change) ?? before
+          return { [key]: Math.min(Number(max), Math.max(Number(min), value)) }
+        })
+      }
     })
     return { key, field }
   })
@@ -175,13 +199,22 @@ export function textControls(camera: Camera, change: (t: TextObject, update: () 
       pending = { at: start, style: { ...style, ...(typeof patch === "function" ? patch(style) : patch) } }
       if (document.activeElement === family.element) input.focus({ preventScroll: true })
       refresh()
-    } else apply(item => formatRange(item,start,end,patch))
+    } else apply(item => {
+      if (animated && item.runs) {
+        item.runs=item.runs.map(run=>({...run,...(typeof patch==="function"?patch(run):patch)}))
+      } else formatRange(item,start,end,patch)
+    })
   }
   function toggleBold() {
     const t = editing ?? current
-    if (t) format({ bold: !formatting(t).bold })
+    if (t) {
+      const style = formatting(t)
+      const active = style.weight !== undefined ? style.weight>=600 : !!style.bold
+      format(s=>s.weight===undefined ? {bold:!active} : {bold:!active,weight:active?400:700})
+    }
   }
-  function show(t?: TextObject) {
+  function show(t?: TextObject, matrix?: Matrix, boundaryHeight?: number) {
+    animated = !!matrix
     if (t !== current) color?.cancel()
     current = t
     panel.hidden = !t
@@ -194,21 +227,33 @@ export function textControls(camera: Camera, change: (t: TextObject, update: () 
       syncColors(color,styles.map(s => new Color(s.color ?? ink)))
     }
     sizing.value = textSizing(t)
+    if (vertical) vertical.value = t.vertical ?? "Top"
+    if (italic) italic.pressed = !!style.italic
+    for (const {key,toggle} of features) toggle.pressed = style[key] !== false
     family.element.value = style.family ?? ""
-    bold.element.setAttribute("aria-pressed", style.bold === undefined ? "mixed" : String(style.bold))
+    bold.element.setAttribute("aria-pressed", style.weight!==undefined ? String(style.weight>=600) : style.bold === undefined ? "mixed" : String(style.bold))
     align.forEach(button => { button.pressed = button.element.dataset.align === t.align })
     numbers.forEach(({ key, field }) => {
-      const value = style[key]
+      if (key==="opticalSize" || key==="fontWidth") {
+        const label = field.element.closest("label")
+        if (label) label.hidden = style.family !== (key==="fontWidth" ? "NotoSerif" : "Inter")
+      }
+      const value = key==="blockWidth" ? t.width : key==="blockHeight" ? t.height :
+        key==="weight" || key==="opticalSize" || key==="fontWidth" ? axisValue(style as CharacterStyle,key) : style[key]
       field.sync(value === undefined ? "mixed" : Math.round(value * 100) / 100)
     })
-    const points = blockCorners(t).map(({p}) => camera.toScreen(p.x,p.y))
-    const center = camera.toScreen(t.center.x,t.center.y)
+    const points = blockCorners(t).map(({p}) => {
+      const q = matrix?.transformPoint(p) ?? p
+      return camera.toScreen(q.x,q.y)
+    })
+    const pivot = matrix?.transformPoint(t.center) ?? t.center
+    const center = camera.toScreen(pivot.x,pivot.y)
     const top = Math.min(...points.map(p => p.y)), bottom = Math.max(...points.map(p => p.y))
     const position = placePopover({
       anchor: { x: center.x, y: top, width: 0, height: bottom - top },
       size: { width: panel.offsetWidth, height: panel.offsetHeight },
-      boundary: { x: 0, y: 0, width: innerWidth, height: innerHeight },
-      placement: "top", offset: 14, padding: 8
+      boundary: { x: 0, y: 0, width: innerWidth, height: boundaryHeight ?? innerHeight },
+      placement: "top", offset: animated ? 34 : 14, padding: 8
     })
     panel.style.left = position.x + "px"
     panel.style.top = position.y + "px"

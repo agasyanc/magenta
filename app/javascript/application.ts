@@ -1,21 +1,25 @@
+import { bindPresence } from "./presence"
+import { bindComments } from "./comments"
 import { Button, Toolbar, Tooltip } from "@agasyanc/palka/ui"
 import { loadFonts } from "./text"
 import { editorFormats } from "./files/formats"
 import { LocalStorageAdapter, ServerStorageAdapter } from "./files/storage"
+import { bindAccount } from "./accounts"
 import { bindDocumentFiles } from "./files"
 import { createEditor } from "./editor"
+import { bindTimeline } from "./timeline"
 import CanvasKitInit, { type Surface } from "canvaskit-wasm"
 import { Camera, CameraControls } from "@agasyanc/palka/camera"
 import { Point, Rectangle } from "@agasyanc/palka/geometry"
 
 const canvas = document.querySelector("canvas")!
 const status = document.querySelector("p")!
-const reset = document.querySelector<HTMLButtonElement>("#reset")!
-const center = () => new Point(canvas.clientWidth / 2, canvas.clientHeight / 2)
-const camera = new Camera({ minZoom: 0.01, maxZoom: 64, pan: center() })
-const controls = new CameraControls(camera)
 
 async function start() {
+  const reset = document.querySelector<HTMLButtonElement>("#reset")!
+  const center = () => new Point(canvas.clientWidth / 2, canvas.clientHeight / 2)
+  const camera = new Camera({ minZoom: 0.01, maxZoom: 64, pan: center() })
+  const controls = new CameraControls(camera)
   const kit = await CanvasKitInit({ locateFile: () => canvas.dataset.wasm! })
   const paint = new kit.Paint()
   const background = kit.Color(248, 248, 250)
@@ -25,9 +29,13 @@ async function start() {
   let frame = 0
   const fonts = await loadFonts(kit, canvas.dataset.fonts!.split(" "))
   const editor = createEditor(kit, camera, canvas, refresh, fonts)
+  const timeline = bindTimeline(editor, refresh)
   const token = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? ""
-  bindDocumentFiles(editor,editorFormats(kit,fonts),new LocalStorageAdapter(),
-    new ServerStorageAdapter(canvas.dataset.files!,token))
+  const change = bindDocumentFiles(editor,editorFormats(kit,fonts),new LocalStorageAdapter(),
+    canvas.dataset.files ? new ServerStorageAdapter(canvas.dataset.files,token,canvas.dataset.workspace) : undefined)
+  const comments = bindComments(editor.comments,camera,change,refresh)
+  const presence = bindPresence(canvas,camera,editor,change,comments,refresh)
+  bindAccount((next,claimed)=>{change(next,claimed);comments.check();presence.check()})
 
   function draw() {
     frame = 0
@@ -67,7 +75,9 @@ async function start() {
       paint.setColor(origin)
       ctx.drawPoints(kit.PointMode.Lines, [x-r, y, x+r, y, x, y-r, x, y+r], paint)
     }
-    editor.draw(ctx, ratio)
+    editor.draw(ctx, ratio, timeline())
+    comments.draw()
+    presence.draw()
     const region = controls.zoomBox
     if (region) {
       const corner = camera.toScreen(region.x, region.y)
@@ -134,7 +144,7 @@ async function start() {
   const pointers = new Map<number, Point>()
   const position = (p: Point) => ({ screenX: p.x, screenY: p.y })
   canvas.onpointerdown = event => {
-    if (editor.down(event)) return
+    if (comments.down(event) || editor.down(event)) return
     if (event.button > 1 || pointers.size >= 2) return
     canvas.setPointerCapture(event.pointerId)
     const point = new Point(event.clientX, event.clientY)
@@ -178,7 +188,8 @@ async function start() {
   draw()
 }
 
-start().catch(error => {
+if (!canvas) bindAccount()
+else start().catch(error => {
   status.textContent = "Could not load CanvasKit. Reload to try again."
   console.error(error)
 })

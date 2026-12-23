@@ -41,6 +41,67 @@ npm test
 bin/rails test
 ```
 
+### Browser recovery and offline saves
+
+With Chrome installed locally and dependencies installed via `bin/setup`,
+run `bin/check-recovery`. This optional check builds the editor, starts a
+Personal server on a temporary loopback port and uses a disposable SQLite
+database and browser profiles. It deliberately crashes test tabs and
+simulates connection loss. The test only changes connectivity in its own
+browser contexts. A browser restart reuses the temporary profile to check
+persistence across launches. See the [scenarios](test/browser/recovery.mjs).
+
+### Live editing
+
+Run `bin/check-collaboration` with the same browser prerequisites. It creates
+an isolated Team server with two temporary accounts and opens a shared drawing
+in separate browser profiles. The [browser checks](test/browser/collaboration.mjs)
+hold competing writes at the network boundary to exercise stale revisions
+against Rails. Each comparison reads the saved file and downloads both
+canvases. Use [the manual demo](docs/teams.md#test-with-two-users-locally)
+to inspect the interactions yourself.
+
+### Team access
+
+Run `bin/check-access` with the same prerequisites. Two browser profiles
+exercise workspace switching, a restricted project, role changes and removal
+from an open drawing. The check compares a local download with the owner's
+server copy. Rails also checks workspace boundaries in
+[WorkspaceIsolationTest](test/integration/workspace_isolation_test.rb).
+
+### Accounts
+
+Run `bin/check-accounts` to check invitation links, registration, recovery
+codes and owner-assisted password resets in two Chrome profiles. Run
+`bin/check-accounts --approval` to check manual approval with guest editing
+disabled. Each run creates a temporary database and disables SMTP.
+The [Rails account tests](test/integration/accounts_test.rb) use the test
+mailbox for invitation, verification and reset links.
+
+### File manager
+
+Run `bin/check-library` with the same Chrome prerequisites. It uses a
+temporary Personal workspace, exercises projects, search, favorites, trash
+and history, then generates a large PNG and verifies the reopened document.
+The [size test](test/integration/file_size_test.rb) checks the exact server
+limit with a padded JSON document.
+
+### Editor performance
+
+Run `bin/check-performance` with Chrome and the browser prerequisites above.
+Keep the machine on a consistent power setting and avoid concurrent workloads.
+The check uses generated local files and a disposable Personal database.
+It writes measurements to `tmp/performance.json` and a separate CPU profile
+of panning over 1,000 objects to `tmp/performance-cpu.json`. On macOS it also
+samples resident memory of the test browser's renderer processes.
+
+Compare results on the same hardware, renderer, viewport and Chrome version.
+The check fails on missing redraws or playback errors. Timing values are
+observations without a fixed pass threshold. See the
+[alpha measurements](docs/alpha-audit.md#editor-performance) for context.
+
+### Editing checks
+
 For editing changes, try the interaction at different zoom levels and verify
 cancel, undo and redo. Use [Bloom](examples/bloom.magenta) as a starting
 document. For file changes, test older documents and check that saving and

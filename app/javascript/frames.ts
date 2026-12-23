@@ -1,7 +1,8 @@
+import { readPaintKey } from "./animation"
 import { isTexture } from "./texture"
 import { Point } from "@agasyanc/palka/geometry"
 import type { Canvas, CanvasKit, Paint } from "canvaskit-wasm"
-import { layers, readColor } from "./appearance"
+import { encodeAppearance, layers, readColor } from "./appearance"
 import { newDocument, parseDocument, pruneImages, newId, type Block, type FrameObject, type MagentaDocument } from "./document"
 import { blockCorners, groupBlocks } from "./images"
 import { affine, shapeKnots } from "./knots"
@@ -178,6 +179,13 @@ export function unpackFrames(content:string,doc:MagentaDocument,center:Point) {
     }
     if (item.tracks) item.tracks=item.tracks.map(track=>{
       const path=track.path, last=path.at(-1)
+      if (path[0]==="appearance") return {...track,keys:track.keys.map(key=>{
+        let stack = readPaintKey(key.value)
+        for (const layer of layers(stack)) {
+          if (isTexture(layer.paint)) stack=stack.update(layer.id,{paint:layer.paint.with({asset:resources.get(layer.paint.asset)!})})
+        }
+        return {...key,value:JSON.stringify(encodeAppearance(stack))}
+      })}
       if (last==="assetId" || last==="asset")
         return {...track,keys:track.keys.map(k=>({...k,value:resources.get(String(k.value))!}))}
       if ((path[0]==="center" || path[0]==="node" && path[2]==="p") && (last==="x" || last==="y"))

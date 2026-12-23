@@ -4,8 +4,18 @@ import { build } from "esbuild"
 
 const result = await build({
   stdin: { contents: `
+    export { pathCache, sceneIndex, around } from "./app/javascript/render_cache"
+    export { trimHistory, shareAssets } from "./app/javascript/history"
+    export { drawMarkers } from "./app/javascript/markers"
+    export { mergeDrawing, EditConflict } from "./app/javascript/files/merge"
+    export { drawingDelta, applyDelta } from "./app/javascript/files/delta"
+    export { commentScene } from "./app/javascript/comment_anchors"
+    export { distances } from "./app/javascript/distances"
     export { sharedLayers, decodeAppearance } from "./app/javascript/appearance"
+    export { recordChanges } from "./app/javascript/auto_key"
     export * from "./app/javascript/animation"
+    export * from "./app/javascript/timing"
+    export * from "./app/javascript/keyframes"
     export * from "./app/javascript/geometry"
     export * from "./app/javascript/document"
     export * from "./app/javascript/text"
@@ -14,6 +24,7 @@ const result = await build({
     export * from "./app/javascript/files"
     export * from "./app/javascript/files/formats"
     export * from "./app/javascript/files/storage"
+    export { DraftManager } from "./app/javascript/files/drafts"
     export * from "./app/javascript/knots"
     export * from "./app/javascript/contours"
     export * from "./app/javascript/curves"
@@ -26,7 +37,7 @@ const result = await build({
   `, resolveDir: process.cwd() },
   bundle: true, write: false, format: "esm", platform: "node"
 })
-const { sampleObject, animationProperties, validateTracks, pruneTracks, reverse, sharedLayers, decodeAppearance, editorFormats, ServerStorageAdapter, pathData, outlineText, registerFont, replaceText, commonStyle, formatRange, textLayout, textBlock, bindDocumentFiles, newDocument, vector, serializeDocument, parseDocument, removePoints, knots, handle, translation, curvePull, selectedParts, edgeKnots, breakEdge, connect, segmentAt, toggleSmooth, frameHit,
+const { pathCache, sceneIndex, around, trimHistory, shareAssets, drawMarkers, distances, drawingDelta, applyDelta, mergeDrawing, EditConflict, commentScene, DraftManager, recordChanges, paintChanges, textChanges, editTracks, offsetKeys, playbackTime, snapTime, frameTimes, timelineScopes, localTime, clipTime, defaultTimeline, sampleObject, animationProperties, validateTracks, pruneTracks, reverse, sharedLayers, decodeAppearance, editorFormats, ServerStorageAdapter, pathData, outlineText, registerFont, replaceText, commonStyle, formatRange, textLayout, textBlock, bindDocumentFiles, newDocument, vector, serializeDocument, parseDocument, removePoints, knots, handle, translation, curvePull, selectedParts, edgeKnots, breakEdge, connect, segmentAt, toggleSmooth, frameHit,
   createEditor, Camera, binding, Point, box, corners, roundDrag, frame, frameDrag, references, extrude, insertAt, transformNodes, brush } =
   await import("data:text/javascript;base64," + Buffer.from(result.outputFiles[0].contents).toString("base64"))
 
@@ -59,7 +70,7 @@ test("shift+alt shape uses a fixed center", () => {
 test("live scale modifiers recompute from the press, including handles", () => {
   const path = box(new Point(), new Point(100, 50), true, false, false)
   const start = frame(knots(path), 1).corners.find(h => h.axis === "se").position
-  const drag = frameDrag(knots(path), start, 1, false, (_, delta) => delta)
+  const drag = frameDrag(knots(path), start, 1, false)
   const p = start.add(new Point(50, 0))
   const length = path.nodes[0].right.length()
   drag(p, { ...shift, altKey: true })
@@ -2021,4 +2032,1394 @@ test("the editable Bloom example opens and exports the repository cover",async t
   assert.ok(objects.some(item=>item.type==="vector"))
   const svg = await editorFormats(skia,fonts).write(editor.exportFile(),"svg").blob.text()
   assert.equal(svg,readFileSync("docs/cover.svg","utf8").trim())
+})
+
+test("document playback uses frame steps and loops within the work range", () => {
+  assert.equal(snapTime(1.02,defaultTimeline),31/30)
+  assert.equal(snapTime(-1,defaultTimeline),0)
+  assert.deepEqual(playbackTime(3,1,3,defaultTimeline),{time:1,done:false})
+  assert.deepEqual(playbackTime(7.51,1,3,defaultTimeline),{time:1.5,done:false})
+  assert.deepEqual(playbackTime(3.1,1,3,{...defaultTimeline,loop:false}),{time:3,done:true})
+})
+
+test("timeline edits are undoable and never rescale keys", t => {
+  const {editor,read,key} = textScene(t)
+  const {animation} = editor
+  const id = read().objects[0].id
+  const tracks = [tween(["transform","x"],0,300)]
+  animation.replace(id,tracks)
+  assert.equal(animation.startPreview(),true)
+  const settings = {duration:2,fps:24,loop:false}
+  animation.setTiming(settings)
+  assert.deepEqual(parseDocument(editor.exportFile().content).timeline,settings)
+  assert.deepEqual(animation.tracks(id),tracks)
+  key("Delete")
+  assert.equal(read().objects[0].id,id)
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(animation.timing(), defaultTimeline)
+  key("KeyZ",{metaKey:true,shiftKey:true})
+  assert.deepEqual(animation.timing(),settings)
+  animation.endPreview()
+})
+
+test("frame timing survives a round trip independently of document settings", () => {
+  const doc = newDocument()
+  doc.timeline = defaultTimeline
+  const timing = {duration:3,fps:24,loop:false}
+  doc.objects.push({id:"frame",type:"frame",center:new Point(0,0),width:50,height:50,
+    rotation:0,name:"Scene",color:"#ffffff",clip:true,timeline:timing})
+  assert.deepEqual(parseDocument(serializeDocument(doc)).objects[0].timeline,timing)
+  for (const bad of [null,{...timing,fps:1.5},{...timing,duration:0},{...timing,loop:1}]) {
+    assert.throws(()=>parseDocument(serializeDocument({...doc,timeline:bad})),/timeline/)
+  }
+})
+
+test("key insertion samples the interpolated property and preserves base geometry",t=>{
+  const {editor,read} = textScene(t)
+  const {animation} = editor
+  const shape = read().objects[0]
+  const x = ["transform","x"]
+  assert.equal(animation.valueAt(shape.id,x,0),0)
+  animation.replace(shape.id,[tween(x,0,300)])
+  const value = animation.valueAt(shape.id,x,1)
+  assert.equal(value,150)
+  animation.setKey(shape.id,x,{time:1,value})
+  assert.equal(animation.valueAt(shape.id,x,.5),75)
+  assert.deepEqual(read().objects[0].paths,shape.paths)
+})
+
+test("moving keys across owners is atomic and undoable in one step",t=>{
+  const {editor,read,key,create} = textScene(t)
+  const {animation} = editor
+  const first = read().objects[0].id, second = create("Test").id
+  const path = ["transform","x"]
+  const group = [first,second].map(id=>({id,path,key:{time:1,value:20,easing:"easeOut"}}))
+  const batch = editTracks(animation.tracks,[],group)
+  animation.replaceMany(batch)
+  const moved = offsetKeys(group,2,5)
+  animation.replaceMany(editTracks(animation.tracks,group,moved))
+  for (const id of [first,second]) assert.equal(animation.tracks(id)[0].keys[0].time,3)
+  key("KeyZ",{metaKey:true})
+  for (const id of [first,second]) assert.deepEqual(animation.tracks(id)[0].keys,[group[0].key])
+  const invalid = editTracks(animation.tracks,group,moved)
+  invalid.get(second)[0].keys[0].value = "bad"
+  assert.throws(()=>animation.replaceMany(invalid))
+  assert.equal(animation.tracks(first)[0].keys[0].time,1)
+})
+
+test("a group keeps spacing at boundaries and cannot overwrite unrelated keys",()=>{
+  const path = ["transform","x"]
+  const track = tween(path,10,20)
+  const refs = track.keys.map(key=>({id:"object",path,key}))
+  const read = ()=>[track]
+  const moved = offsetKeys(refs,10,4)
+  assert.deepEqual(moved.map(k=>k.key.time),[2,4])
+  assert.deepEqual(editTracks(read,refs,moved).get("object")[0].keys,moved.map(k=>k.key))
+  assert.throws(()=>editTracks(read,[],moved),/already exists/)
+  assert.deepEqual(editTracks(read,refs,[]).get("object"),[])
+  assert.deepEqual(track.keys.map(k=>k.time),[0,2])
+})
+
+function autoScene(t, prepare) {
+  const scene = textScene(t)
+  const {editor,read} = scene
+  const doc = read()
+  const id = doc.objects[0].id
+  if (prepare) {
+    prepare(doc)
+    editor.openFile(JSON.stringify(doc))
+  }
+  const surface = skia.MakeSurface(800,600)
+  t.after(()=>surface.dispose())
+  const animation = editor.animation
+  animation.startPreview()
+  function show(time) {
+    animation.autoKey({id,time,select(){}})
+    animation.drawFrame(surface.getCanvas(),1,time)
+  }
+  const track = name=>animation.tracks(id).find(t=>t.path[1]===name)?.keys
+  return {...scene,animation,show,track}
+}
+
+test("Auto Key records a gesture once, leaves artwork unchanged and ignores late releases",t=>{
+  const {show,read,pointer,key,track} = autoScene(t)
+  show(2)
+  const original = read()
+  pointer("pointerdown",175,175,{isPrimary:true})
+  pointer("pointermove",185,195)
+  show(2)
+  assert.deepEqual(read(),original)
+  pointer("pointercancel",185,195)
+  pointer("pointerup",185,195)
+  assert.deepEqual(read(),original)
+  show(2)
+  pointer("pointerdown",175,175,{isPrimary:true})
+  pointer("pointermove",190,180)
+  pointer("pointerup",235,205,{},true)
+  assert.deepEqual(track("x"),[{time:0,value:0},{time:2,value:60}])
+  assert.deepEqual(track("y"),[{time:0,value:0},{time:2,value:30}])
+  assert.deepEqual(read().objects[0].paths,original.objects[0].paths)
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read(),original)
+})
+
+test("Auto Key starts from the sampled pose and preserves easing on replacement",t=>{
+  const {show,pointer,track} = autoScene(t,doc=>{
+    doc.objects[0].tracks=[tween(["transform","x"],0,200)]
+  })
+  show(1)
+  pointer("pointerdown",275,175,{isPrimary:true})
+  pointer("pointerup",325,175)
+  assert.deepEqual(track("x").map(k=>k.value),[0,150,200])
+  assert.equal(track("y"),undefined)
+  show(0)
+  pointer("pointerdown",175,175,{isPrimary:true})
+  pointer("pointerup",205,175)
+  assert.deepEqual(track("x")[0],{time:0,value:30,easing:"linear"})
+})
+
+test("Auto Key compensates for the opposite corner when resizing and snaps rotation",t=>{
+  const {show,pointer,track} = autoScene(t)
+  show(1)
+  pointer("pointerdown",175,175,{isPrimary:true})
+  pointer("pointerup",175,175)
+  pointer("pointerdown",250,250,{isPrimary:true})
+  pointer("pointerup",325,325)
+  assert.equal(track("scaleX")[1].value,1.5)
+  assert.equal(track("scaleY")[1].value,1.5)
+  assert.equal(track("x")[1].value,37.5)
+  assert.equal(track("y")[1].value,37.5)
+  show(1)
+  pointer("pointerdown",212.5,77,{isPrimary:true})
+  pointer("pointerup",350,217,{shiftKey:true})
+  assert.equal(track("rotation")[1].value,Math.PI/2)
+})
+
+test("Auto Key resolves child translation in an animated frame's coordinate system",t=>{
+  const {show,pointer,track,read} = autoScene(t,doc=>{
+    doc.objects[0].parentId="parent"
+    doc.objects.unshift({type:"frame",name:"Parent",id:"parent",center:{x:175,y:175},
+      width:200,height:200,rotation:0,color:"#ffffff",clip:true,
+      tracks:[tween(["transform","rotation"],0,Math.PI/2),tween(["transform","x"],0,180)]})
+  })
+  show(2)
+  pointer("pointerdown",355,175,{isPrimary:true})
+  pointer("pointerup",355,235)
+  assert.equal(track("x")[1].value,60)
+  assert.equal(track("y"),undefined)
+  assert.equal(read().objects[0].tracks.length,2)
+})
+
+test("point Auto Key edits a sampled anchor without touching base artwork or handle offsets",t=>{
+  const {read,show,pointer,key} = autoScene(t,doc=>{
+    const item = doc.objects[0]
+    const node = item.paths[0].nodes[0]
+    node.right = {x:30,y:0}
+    node.left = {x:-30,y:0}
+    item.tracks = [tween(["node",node.id,"p","x"],100,200)]
+  })
+  const before = read()
+  show(1)
+  pointer("pointerdown",150,100,{isPrimary:true})
+  pointer("pointermove",155,105)
+  show(1)
+  assert.deepEqual(read(),before)
+  pointer("pointerup",170,135,{},true)
+  const shape = read().objects[0]
+  assert.deepEqual(shape.paths,before.objects[0].paths)
+  assert.equal(shape.tracks.length,2)
+  assert.deepEqual(shape.tracks[0].keys.map(k=>k.value),[100,170,200])
+  assert.deepEqual(shape.tracks[1].keys,[{time:0,value:100},{time:1,value:135}])
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read(),before)
+})
+
+test("smooth handle Auto Key records the affected partner, Alt detaches and cancel discards",t=>{
+  const {read,show,pointer,key} = autoScene(t,doc=>{
+    const node = doc.objects[0].paths[0].nodes[0]
+    node.left = {x:-40,y:0}
+    node.right = {x:30,y:0}
+  })
+  const original = read()
+  function drag(altKey, cancel=false) {
+    show(2)
+    pointer("pointerdown",130,100,{isPrimary:true,altKey})
+    pointer("pointermove",130,130,{altKey})
+    show(2)
+    if (cancel) pointer("pointercancel",130,130)
+    pointer("pointerup",130,130,{altKey})
+  }
+  drag(false,true)
+  assert.deepEqual(read(),original)
+  drag(false)
+  const tracks = read().objects[0].tracks
+  assert.deepEqual(tracks.map(k=>k.path.slice(2)),[["left","x"],["left","y"],["right","y"]])
+  assert.ok(Math.abs(tracks[1].keys[1].value+40/Math.sqrt(2)) < 1e-8)
+  key("KeyZ",{metaKey:true})
+  drag(true)
+  const detached = read().objects[0].tracks
+  assert.deepEqual(detached.map(k=>k.path.slice(2)),[["right","y"],["free"]])
+  assert.deepEqual(detached[1].keys,[{time:0,value:false},{time:2,value:true}])
+})
+
+test("point Auto Key supports multi-selection and creating handles on a corner",t=>{
+  const {read,show,pointer,key,animation} = autoScene(t)
+  show(1)
+  pointer("pointerdown",100,100,{isPrimary:true})
+  pointer("pointerup",100,100)
+  pointer("pointerdown",250,100,{isPrimary:true,shiftKey:true})
+  pointer("pointerup",250,100,{shiftKey:true})
+  pointer("pointerdown",100,100,{isPrimary:true})
+  pointer("pointerup",120,102,{shiftKey:true})
+  const group = read().objects[0].tracks
+  assert.deepEqual(group.map(t=>t.path.slice(2)),[["p","x"],["p","x"]])
+  assert.deepEqual(group.map(t=>t.keys[1].value),[100+Math.hypot(20,2),250+Math.hypot(20,2)])
+  key("KeyZ",{ctrlKey:true})
+  animation.autoKey()
+  show(1)
+  pointer("pointerdown",100,100,{isPrimary:true,altKey:true})
+  pointer("pointerup",140,100,{altKey:true})
+  const handles = read().objects[0].tracks
+  assert.deepEqual(handles.map(t=>t.path.slice(2)),[["left","x"],["right","x"]])
+  assert.deepEqual(handles.map(t=>t.keys.map(k=>k.value)),[[0,-40],[0,40]])
+})
+
+test("point edits invert the sampled object scale and parent rotation",t=>{
+  const {show,pointer,read} = autoScene(t,doc=>{
+    doc.objects[0].parentId="parent"
+    doc.objects[0].tracks=[tween(["transform","scaleX"],1,.5),tween(["transform","scaleY"],1,.5)]
+    doc.objects.unshift({type:"frame",name:"Parent",id:"parent",center:{x:175,y:175},
+      width:200,height:200,rotation:0,color:"#ffffff",clip:true,
+      tracks:[tween(["transform","rotation"],0,Math.PI/2),tween(["transform","x"],0,180)]})
+  })
+  show(2)
+  pointer("pointerdown",392.5,137.5,{isPrimary:true})
+  pointer("pointerup",392.5,147.5)
+  const tracks = read().objects[1].tracks
+  assert.equal(tracks.length,3)
+  assert.deepEqual(tracks[2].path.slice(2),["p","x"])
+  assert.equal(tracks[2].keys[1].value,120)
+})
+
+test("Animate switches between body, overlapping point and segment without mode changes",t=>{
+  const {show,pointer,read,track} = autoScene(t)
+  show(2)
+  pointer("pointerdown",175,175,{isPrimary:true})
+  pointer("pointerup",205,175)
+  assert.equal(track("x")[1].value,30)
+  show(2)
+  pointer("pointerdown",130,100,{isPrimary:true,shiftKey:true})
+  pointer("pointerup",130,120,{shiftKey:true})
+  assert.equal(track("scaleY"),undefined)
+  const shape = read().objects[0]
+  assert.deepEqual(shape.tracks[1].path,["node",shape.paths[0].nodes[0].id,"p","y"])
+  assert.equal(shape.tracks[1].keys[1].value,120)
+  show(2)
+  pointer("pointerdown",205,250,{isPrimary:true})
+  pointer("pointerup",205,265)
+  const after = read().objects[0]
+  assert.deepEqual(after.tracks.slice(2).map(t=>t.keys[1].value),[265,265])
+  assert.deepEqual(after.paths,shape.paths)
+})
+
+test("Animate pulls a curved segment with the same handle constraints as Move",t=>{
+  const {show,pointer,read,key} = autoScene(t,doc=>{
+    const nodes = doc.objects[0].paths[0].nodes
+    nodes[3].right = {x:0,y:-60}
+    nodes[0].left = {x:0,y:-60}
+  })
+  const before = read()
+  show(1)
+  pointer("pointerdown",175,55,{isPrimary:true})
+  pointer("pointerup",175,35)
+  const tracks = read().objects[0].tracks
+  assert.deepEqual(tracks.map(t=>t.path.slice(2)),[["left","y"],["right","y"]])
+  assert.deepEqual(tracks.map(t=>t.keys[1].value),[-80,-80])
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read(),before)
+})
+
+test("appearance recording separates structural changes from continuous properties and reopens",()=>{
+  const doc = newDocument()
+  const shape = vector({paths:[rectangle()],fill:true})
+  const base = {id:"f",kind:"fill",visible:true,blendMode:"normal",color:"#222222"}
+  const gradient = {id:"f",kind:"fill",visible:true,blendMode:"normal",gradient:{
+    kind:"linear",start:{x:0,y:0},end:{x:1,y:0},stops:[{id:"a",offset:0,color:"#000000"},{id:"b",offset:1,color:"#ffffff"}]}}
+  const line = {id:"s",kind:"stroke",visible:true,color:"#ff0000",width:2,blendMode:"normal"}
+  shape.appearance=decodeAppearance([base])
+  doc.objects.push(shape)
+  const edit = (time,stack)=>{
+    const before = sampleObject(shape,time).item
+    const changes = paintChanges(before,{...before,appearance:decodeAppearance(stack)})
+    shape.tracks=validateTracks(shape,recordChanges(shape.tracks ?? [],time,changes))
+  }
+  edit(0,[gradient,line,shadow])
+  const next=structuredClone(gradient)
+  next.gradient.stops[0].color="#ffffff"
+  next.gradient.stops[0].offset=.5
+  next.gradient.end.x=3
+  edit(2,[next,{...line,width:10},{...shadow,blur:20}])
+  edit(3,[base])
+  const saved = parseDocument(serializeDocument(doc)).objects[0]
+  assert.equal(saved.appearance.items.length,1)
+  const sample = sampleObject(saved,1).item.appearance
+  assert.equal(sample.get("fx").blur,10)
+  assert.equal(sample.get("s").width,6)
+  assert.equal(sample.get("f").paint.stops[0].color.r,128)
+  assert.equal(sample.get("f").paint.stops[0].offset,.25)
+  assert.equal(sample.get("f").paint.end.x,2)
+  assert.equal(sampleObject(saved,3).item.appearance.items.length,1)
+  assert.throws(()=>validateTracks(saved,[tween(["appearance"],"invalid","[]")]))
+})
+
+test("Auto Key side drag wraps a paragraph without scaling and undo restores the base",t=>{
+  const {create,editor,read,pointer,key} = textScene(t)
+  const block = create("Текст с переносом на новую строку",240)
+  const original = read()
+  const surface=skia.MakeSurface(800,600)
+  t.after(()=>surface.dispose())
+  const a=editor.animation
+  a.startPreview()
+  function draw() {
+    a.autoKey({id:block.id,time:2,select(){}})
+    a.drawFrame(surface.getCanvas(),1,2)
+  }
+  draw()
+  pointer("pointerdown",590,block.center.y,{isPrimary:true})
+  pointer("pointermove",500,block.center.y)
+  draw()
+  pointer("pointerup",470,block.center.y)
+  const tracks=a.tracks(block.id)
+  assert.deepEqual(tracks.map(t=>t.path),[["width"]])
+  assert.deepEqual(tracks[0].keys,[{time:0,value:240},{time:2,value:120}])
+  const item=sampleObject(parseDocument(editor.exportFile().content).objects[1],1).item
+  assert.equal(item.column,180)
+  assert.equal(item.size,block.size)
+  assert.equal(read().objects[1].column,240)
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read(),original)
+})
+
+test("variable axes change actual glyph metrics and persist on animated text and runs",t=>{
+  const {fonts}=textScene(t)
+  for(const family of ["Inter","NotoSerif"]) for(const italic of [false,true]) {
+    const bytes=readFileSync("app/assets/fonts/"+family+(italic?"-Italic":"")+"-Variable.ttf")
+    registerFont(fonts,Uint8Array.from(bytes).buffer,family+(italic?"Italic":"")+"Variable")
+  }
+  const engine=textLayout(skia,fonts)
+  const block=textBlock(new Point())
+  block.text="Текст Variable"
+  function width(style) {
+    Object.assign(block,style)
+    engine.reflow(block)
+    return block.width
+  }
+  assert.notEqual(width({weight:100}),width({weight:900}))
+  assert.notEqual(width({opticalSize:14}),width({opticalSize:32}))
+  assert.ok(width({family:"NotoSerif",fontWidth:65})<width({fontWidth:100}))
+  const next={...block,weight:400,fontWidth:70,italic:true,vertical:"Bottom"}
+  block.tracks=recordChanges([],2,textChanges(block,next))
+  const doc=newDocument()
+  doc.objects.push(block)
+  const saved=parseDocument(serializeDocument(doc)).objects[0]
+  const middle=sampleObject(saved,1).item
+  assert.equal(middle.weight,650)
+  assert.equal(middle.fontWidth,85)
+  assert.equal(middle.italic,false)
+  const final=sampleObject(saved,2).item
+  assert.equal(final.vertical,"Bottom")
+  assert.equal(final.italic,true)
+  engine.reflow(final)
+  assert.ok(outlineText(final,engine.layout(final),fonts).length>5)
+  delete block.tracks
+  formatRange(block,0,5,{weight:225,italic:true})
+  assert.equal(parseDocument(serializeDocument(doc)).objects[0].runs[0].weight,225)
+  block.weight=901
+  assert.throws(()=>parseDocument(serializeDocument(doc)))
+})
+
+test("editing an outgoing curve preserves adjacent keys and undo restores linear timing",t=>{
+  const {editor,read,key} = textScene(t)
+  const {animation} = editor
+  const id = read().objects[0].id
+  const path = ["transform","x"]
+  animation.replace(id,[{path,keys:[{time:0,value:0},{time:2,value:100,easing:"hold"},{time:4,value:150}]}])
+  const easing = [.25,1.5,.75,1.5]
+  animation.setKey(id,path,{time:0,value:0,easing})
+  assert.ok(Math.abs(animation.valueAt(id,path,1)-125)<1e-5)
+  assert.equal(animation.valueAt(id,path,3),100)
+  assert.deepEqual(animation.tracks(id)[0].keys[0].easing,easing)
+  key("KeyZ",{metaKey:true})
+  assert.equal(animation.valueAt(id,path,1),50)
+  key("KeyZ",{metaKey:true,shiftKey:true})
+  assert.deepEqual(animation.tracks(id)[0].keys[0].easing,easing)
+})
+
+test("motion paths use distance along a cubic, share easing and round-trip in native files",t=>{
+  const {editor,read} = textScene(t)
+  const {animation} = editor
+  const id = read().objects[0].id
+  const x = ["transform","x"], y = ["transform","y"]
+  const horizontal = tween(x,0,120)
+  horizontal.keys[0].motion = [0,-100,0,-100]
+  animation.replace(id,[horizontal,tween(y,0,0)])
+  assert.ok(Math.abs(animation.valueAt(id,x,1)-60)<.01)
+  assert.ok(Math.abs(animation.valueAt(id,y,1)+75)<.01)
+  const saved = parseDocument(JSON.stringify(read())).objects[0]
+  assert.deepEqual(saved.tracks[0].keys[0].motion,[0,-100,0,-100])
+  assert.equal(sampleObject(saved,1).pose.y,animation.valueAt(id,y,1))
+  animation.setKey(id,y,{time:0,value:0,easing:"easeIn"})
+  assert.equal(animation.tracks(id)[0].keys[0].easing,"easeIn")
+  assert.ok(animation.valueAt(id,x,1)<60)
+  animation.setKey(id,x,{time:0,value:0,easing:"hold"})
+  assert.equal(animation.valueAt(id,x,1),0)
+  assert.equal(animation.valueAt(id,y,1),0)
+  assert.equal(animation.valueAt(id,x,2),120)
+})
+
+test("inserting a position key splits the path and timing in one undo step",t=>{
+  const {editor,read,key} = textScene(t)
+  const {animation} = editor
+  const id = read().objects[0].id
+  const x = ["transform","x"], y = ["transform","y"]
+  const horizontal = tween(x,0,300,"easeInOut")
+  horizontal.keys[0].motion = [100,-125,-100,0]
+  animation.replace(id,[horizontal,tween(y,0,0,"easeInOut")])
+  const sample = ()=>[.2,.7,1,1.5,1.9].flatMap(time=>[x,y].map(axis=>animation.valueAt(id,axis,time)))
+  const before = sample()
+  animation.setKey(id,x,{time:.7,value:animation.valueAt(id,x,.7)})
+  const tracks = animation.tracks(id)
+  assert.deepEqual(tracks.map(track=>track.keys.map(k=>k.time)),[[0,.7,2],[0,.7,2]])
+  assert.ok(tracks[0].keys[1].motion)
+  sample().forEach((value,i)=>assert.ok(Math.abs(value-before[i])<.05))
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(sample(),before)
+})
+
+test("motion handles reject invalid values and non-position tracks",()=>{
+  const shape = vector({paths:[rectangle()],fill:true})
+  for (const [axis,motion] of [["y",[1,2,3,4]],["rotation",[1,2,3,4]],["x",[1,2,3]],["x",[0,0,NaN,0]]]) {
+    const track = tween(["transform",axis],0,1)
+    track.keys[0].motion = motion
+    assert.throws(()=>validateTracks(shape,[track]),/Invalid motion handles/)
+  }
+})
+
+test("auto orientation follows a cubic tangent even at eased stops and adds rotation only once",()=>{
+  const shape = vector({paths:[rectangle()],fill:true,autoOrient:true})
+  const horizontal = tween(["transform","x"],0,120,"easeInOut")
+  horizontal.keys[0].motion = [0,-100,0,-100]
+  shape.tracks = validateTracks(shape,[horizontal,tween(["transform","y"],0,0,"easeInOut"),
+    tween(["transform","rotation"],.1,.3)])
+  for (const [time,angle] of [[0,-Math.PI/2+.1],[1,.2],[2,Math.PI/2+.3],[3,Math.PI/2+.3]])
+    assert.ok(Math.abs(sampleObject(shape,time).pose.rotation-angle)<1e-5)
+  assert.equal(sampleObject({...shape,autoOrient:false},1).pose.rotation,.2)
+})
+
+test("orientation resolves an outgoing corner, a pause and a reversal independently of seek order",()=>{
+  const shape = vector({paths:[rectangle()],fill:true,autoOrient:true})
+  const track = (axis,values)=>({path:["transform",axis],keys:values.map((value,time)=>({time,value,easing:"easeInOut"}))})
+  shape.tracks = validateTracks(shape,[track("x",[0,0,0,-40,-40]),track("y",[0,100,100,100,0])])
+  for (const [time,angle] of [[4,-Math.PI/2],[1.5,Math.PI/2],[0,Math.PI/2],[2,Math.PI],[3,-Math.PI/2],[1,Math.PI/2]])
+    assert.ok(Math.abs(sampleObject(shape,time).pose.rotation-angle)<1e-5)
+  shape.tracks = validateTracks(shape,[tween(["transform","x"],0,100,"hold")])
+  assert.equal(sampleObject(shape,1).pose.rotation,0)
+})
+
+test("auto orientation belongs to the object, survives file loading and undo, and creates no rotation keys",t=>{
+  const {editor,read,key} = textScene(t)
+  const {animation} = editor
+  const id = read().objects[0].id
+  animation.replace(id,[tween(["transform","y"],0,-120)])
+  animation.setAutoOrient(id,true)
+  const doc = read()
+  const item = parseDocument(JSON.stringify(doc)).objects[0]
+  assert.equal(item.autoOrient,true)
+  assert.equal(item.tracks.length,1)
+  assert.equal(sampleObject(item,1).pose.rotation,-Math.PI/2)
+  assert.equal(animation.valueAt(id,["transform","rotation"],1),0)
+  key("KeyZ",{metaKey:true})
+  assert.equal(animation.owners()[0].autoOrient,false)
+  key("KeyZ",{metaKey:true,shiftKey:true})
+  assert.equal(animation.owners()[0].autoOrient,true)
+  doc.objects[0].autoOrient="true"
+  assert.throws(()=>parseDocument(JSON.stringify(doc)))
+})
+
+test("orientation follows reversed progress after overshoot and independently eased axes",()=>{
+  const shape = vector({paths:[rectangle()],fill:true,autoOrient:true})
+  const horizontal = tween(["transform","x"],0,120,[.25,1.5,.75,1.5])
+  horizontal.keys[0].motion = [40,0,-40,0]
+  shape.tracks = validateTracks(shape,[horizontal,tween(["transform","y"],0,0)])
+  assert.equal(sampleObject(shape,.5).pose.rotation,0)
+  assert.equal(Math.abs(sampleObject(shape,1.9).pose.rotation),Math.PI)
+  shape.tracks = validateTracks(shape,[tween(["transform","x"],0,120,"easeIn"),
+    tween(["transform","y"],0,120,"easeOut")])
+  assert.ok(sampleObject(shape,.5).pose.rotation>Math.PI/4)
+  assert.ok(sampleObject(shape,1.5).pose.rotation<Math.PI/4)
+})
+
+test("nested clocks sample each parent frame, inherit through containers, loop and hold",()=>{
+  const outer = {id:"outer",type:"frame",name:"Scene",timeline:{duration:3,fps:4,loop:true}}
+  const group = {id:"group",type:"frame",name:"Group",parentId:"outer"}
+  const inner = {id:"inner",type:"frame",name:"Card",parentId:"group",timeline:{duration:1,fps:10,loop:true}}
+  const peer = {id:"peer",type:"frame",name:"Still",timeline:{duration:1.15,fps:10,loop:false}}
+  const items = [outer,group,inner,{id:"art",type:"vector",parentId:"inner"},peer]
+  const times = frameTimes(items,4.49)
+  assert.deepEqual([...times.values()],[4.49,1.25,1.25,.2,1.15])
+  assert.equal(localTime(.3,{duration:.1,fps:30,loop:true}),0)
+  assert.deepEqual([...timelineScopes(items,defaultTimeline).members],["outer","peer"])
+  const local = timelineScopes(items,defaultTimeline,"outer")
+  assert.deepEqual([...local.members],["group","inner"])
+  assert.equal(local.scopes.get("group").timing,outer.timeline)
+  assert.equal(local.scopes.get("inner").label,"Scene / Group / Card")
+  const isolated = frameTimes(items,1,{id:"inner",frozen:times})
+  assert.deepEqual([...isolated.values()],[4.49,1.25,1.25,1,1.15])
+  const inside = frameTimes(items,2.5,{id:"outer",frozen:times})
+  assert.deepEqual([...inside.values()],[4.49,2.5,2.5,.5,1.15])
+})
+
+test("frame timing edits and inheritance have their own undo and preserve child keys",t=>{
+  const {editor,key,read} = textScene(t)
+  const {animation} = editor
+  const scene = read(), child = scene.objects[0]
+  child.parentId = "container"
+  child.tracks = [tween(["transform","x"],0,300)]
+  scene.objects.unshift({id:"container",type:"frame",name:"Scene",width:500,height:400,
+    center:{x:250,y:200},rotation:0,clip:true,color:"#ffffff"})
+  editor.openFile(JSON.stringify(scene))
+  const timing = {duration:1,fps:12,loop:false}
+  animation.setTiming(timing,"container")
+  assert.deepEqual(animation.timing(),defaultTimeline)
+  assert.deepEqual(animation.timelines().scopes.get("container").timing,timing)
+  assert.deepEqual(animation.tracks(child.id),child.tracks)
+  assert.throws(()=>animation.setTiming(timing,child.id))
+  animation.setTiming(undefined,"container")
+  assert.equal(read().objects[0].timeline,undefined)
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read().objects[0].timeline,timing)
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(animation.timelines().scopes.get("container").timing,defaultTimeline)
+})
+
+test("rendering keeps the frame on the parent clock and samples content at the local playhead",t=>{
+  const {editor} = textScene(t)
+  const doc = newDocument()
+  const block = {type:"frame",name:"Box",width:500,height:300,center:new Point(260,175),
+    rotation:0,clip:true,color:"#ffffff"}
+  doc.objects.push({...block,id:"parent",timeline:{duration:1,fps:4,loop:true},
+    tracks:[tween(["transform","x"],0,80)]},
+    {...block,id:"child",parentId:"parent",center:new Point(100,175),width:20,height:20,color:"#000000",
+      tracks:[tween(["transform","x"],0,400)]})
+  editor.openFile(serializeDocument(doc))
+  const surface=skia.MakeSurface(800,600)
+  t.after(()=>surface.dispose())
+  const canvas=surface.getCanvas()
+  const red=x=>canvas.readPixels(x,175,{width:1,height:1,colorType:skia.ColorType.RGBA_8888,
+    alphaType:skia.AlphaType.Unpremul,colorSpace:skia.ColorSpace.SRGB})[0]
+  const a=editor.animation
+  a.drawFrame(canvas,1,1.4)
+  assert.deepEqual([red(206),red(236),red(436)],[0,255,255])
+  a.startPreview()
+  assert.equal(a.previewTimeline("parent",1.4),.25)
+  a.drawFrame(canvas,1,1)
+  assert.deepEqual([red(206),red(356)],[255,0])
+  a.previewTimeline("",1)
+  a.drawFrame(canvas,1,1.4)
+  assert.equal(red(206),0)
+})
+
+test("the nested timeline example runs three independent cycles",()=>{
+  const doc = parseDocument(readFileSync("docs/nested-timelines.magenta","utf8"))
+  const poses = time=>{
+    const clocks = frameTimes(doc.objects,time)
+    return doc.objects.map(item=>sampleObject(item,clocks.get(item.parentId ?? "")).pose)
+  }
+  const [stage,card,tile] = poses(1.5)
+  assert.ok(stage.x>0 && stage.x<120)
+  assert.equal(card.x,180)
+  assert.ok(Math.abs(tile.rotation-Math.PI)<1e-6)
+  assert.deepEqual(poses(3).map(p=>p.x),[120,0,0])
+  assert.equal(poses(3)[2].rotation,0)
+})
+
+test("parent clip offset, speed and reverse use local frames and hold at both boundaries",()=>{
+  const timing = {duration:3,fps:10,loop:false}
+  const playback = {start:1,speed:2,reverse:false}
+  const samples = p=>[0,1,1.14,2,2.5,4].map(t=>clipTime(t,timing,p))
+  assert.deepEqual(samples(playback),[0,0,.2,2,3,3])
+  assert.deepEqual(samples({...playback,reverse:true}),[3,3,2.8,1,0,0])
+  assert.equal(clipTime(0,timing,{start:-.5,speed:.5,reverse:false}),.2)
+  assert.equal(clipTime(2.5,{...timing,loop:true},playback),0)
+  assert.equal(clipTime(2.5,{...timing,loop:true},{...playback,reverse:true}),3)
+})
+
+test("retiming composes down the tree while local editing bypasses only the active clip",()=>{
+  const items = [
+    {id:"outer",type:"frame",timeline:defaultTimeline,playback:{start:1,speed:2,reverse:true}},
+    {id:"inner",type:"frame",parentId:"outer",timeline:defaultTimeline,playback:{start:1,speed:.5,reverse:false}},
+    {id:"peer",type:"frame",timeline:defaultTimeline}
+  ]
+  const frozen = frameTimes(items,2)
+  assert.deepEqual([...frozen.values()],[2,3,1,2])
+  assert.deepEqual([...frameTimes(items,4,{id:"outer",frozen}).values()],[2,4,1.5,2])
+  assert.deepEqual([...frameTimes(items,5,{id:"inner",frozen}).values()],[2,3,5,2])
+  const draft={id:"outer",timing:defaultTimeline,playback:{start:1,speed:1,reverse:false}}
+  assert.deepEqual([...frameTimes(items,2,undefined,draft).values()],[2,1,0,2])
+  assert.deepEqual([...frameTimes(items,2).values()],[2,3,1,2])
+})
+
+test("retiming an inherited frame is undoable, survives save, and never rewrites local keys",t=>{
+  const {editor,read,key} = textScene(t)
+  const {animation} = editor
+  const scene = parseDocument(readFileSync("docs/nested-timelines.magenta","utf8"))
+  delete scene.objects[1].timeline
+  editor.openFile(serializeDocument(scene))
+  const before = read()
+  const playback = {start:-.75,speed:1.5,reverse:true}
+  animation.setPlayback("card",playback)
+  const saved = parseDocument(editor.exportFile().content)
+  assert.deepEqual(saved.objects[1].timeline,scene.objects[0].timeline)
+  assert.deepEqual(saved.objects[1].playback,playback)
+  assert.deepEqual(saved.objects.map(o=>o.tracks),scene.objects.map(o=>o.tracks))
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read(),before)
+  key("KeyZ",{metaKey:true,shiftKey:true})
+  assert.deepEqual(read().objects[1].playback,playback)
+  animation.setTiming(undefined,"card")
+  assert.equal(read().objects[1].playback,undefined)
+  for (const bad of [{speed:0},{speed:-1},{start:"2"},{reverse:1}]) {
+    const invalid = {...playback,...bad}
+    assert.throws(()=>animation.setPlayback("card",invalid),/playback/)
+    saved.objects[1].playback=invalid
+    assert.throws(()=>parseDocument(serializeDocument(saved)),/playback/)
+  }
+})
+
+test("time remapping samples Palka easing in parent seconds, including holds, rewinds and endpoints",()=>{
+  const doc = parseDocument(readFileSync("docs/nested-timelines.magenta","utf8"))
+  const stage = doc.objects[0]
+  stage.playback = {start:4,speed:2,reverse:true}
+  const keys = [
+    {time:0,value:0,easing:[.42,0,1,1]},
+    {time:2,value:3,easing:"hold"},
+    {time:3,value:3},{time:4,value:1},{time:5,value:1}
+  ]
+  stage.tracks = validateTracks(stage,[...stage.tracks,{path:["timeRemap"],keys}])
+  const at=t=>frameTimes(doc.objects,t).get("stage")
+  assert.equal(at(0),0)
+  assert.ok(at(1)>0 && at(1)<1.5)
+  assert.deepEqual([2,2.5,3,3.5,4,5,6].map(at),[3,3,3,2,1,1,1])
+  assert.equal(frameTimes(doc.objects,3.75).get("card"),.5)
+  const frozen=frameTimes(doc.objects,2)
+  assert.equal(frameTimes(doc.objects,.25,{id:"stage",frozen}).get("stage"),.25)
+  const draft={...stage,tracks:[tween(["timeRemap"],1,2)]}
+  assert.equal(frameTimes(doc.objects,1,undefined,undefined,draft).get("stage"),1.5)
+  assert.equal(at(2),3)
+  assert.equal(sampleObject(stage,3).pose.x,120)
+})
+
+test("Time Remap restores clip settings when muted and retains custom keys across saves and undo",t=>{
+  const {editor,key,read} = textScene(t)
+  const a=editor.animation
+  editor.openFile(readFileSync("docs/nested-timelines.magenta","utf8"))
+  a.setPlayback("stage",{start:1,speed:2,reverse:true})
+  const path=["timeRemap"]
+  a.setTimeRemap("stage",true)
+  assert.deepEqual(a.tracks("stage").at(-1),{path,keys:[{time:1,value:3},{time:2.5,value:0}]})
+  a.setKey("stage",path,{time:2,value:2.5,easing:"easeOut"})
+  a.setTimeRemap("stage",false)
+  const muted = parseDocument(editor.exportFile().content)
+  assert.equal(frameTimes(muted.objects,2).get("stage"),1)
+  key("KeyZ",{metaKey:true})
+  assert.equal(frameTimes(read().objects,2).get("stage"),2.5)
+  editor.openFile(serializeDocument(muted))
+  a.setTimeRemap("stage",true)
+  assert.equal(a.valueAt("stage",path,2),2.5)
+  assert.equal(a.tracks("stage").at(-1).keys[1].easing,"easeOut")
+  assert.deepEqual(read().objects[0].playback,muted.objects[0].playback)
+})
+
+test("remap is frame-only and clamps overshoot to the local duration without wrapping",t=>{
+  const {editor,read} = textScene(t)
+  const id = read().objects[0].id
+  assert.throws(()=>editor.animation.setTimeRemap(id,true))
+  assert.throws(()=>editor.animation.setKey(id,["timeRemap"],{time:0,value:0}))
+  const doc = parseDocument(readFileSync("docs/nested-timelines.magenta","utf8"))
+  const frame = doc.objects[0]
+  frame.tracks = validateTracks(frame,[tween(["timeRemap"],0,3,[.25,1.5,.75,1.5])])
+  assert.equal(frameTimes(doc.objects,1).get(frame.id),3)
+  assert.throws(()=>validateTracks(frame,[tween(["timeRemap"],-1,2)]))
+})
+
+function recoveryScene(t,overrides={}) {
+  const scene = textScene(t)
+  const records = new Map()
+  const store = {
+    tab:"test",
+    async put(draft,{content,assets}) { records.set(draft.id,{draft,content,assets}) },
+    async remove(id) { records.delete(id) },
+    ...overrides
+  }
+  const manager = new DraftManager(store,()=>{})
+  scene.editor.watchDocument(state=>manager.change(state))
+  return {...scene,manager,records}
+}
+
+test("dirty tracking follows edits and history without saving selection or cancelled gestures",async t=>{
+  const {manager,records,pointer,key} = recoveryScene(t)
+  assert.equal(manager.dirty(),false)
+  pointer("pointerdown",175,175)
+  pointer("pointermove",180,181)
+  pointer("pointercancel",180,181)
+  assert.equal(records.size,0)
+  key("ArrowDown")
+  assert.equal(manager.dirty(),true)
+  await Promise.resolve()
+  assert.equal(manager.atRisk(),false)
+  assert.equal(records.size,1)
+  key("KeyZ",{metaKey:true})
+  assert.equal(manager.dirty(),false)
+  assert.equal(records.size,0)
+  key("KeyZ",{metaKey:true,shiftKey:true})
+  manager.flush()
+  assert.equal(manager.dirty(),true)
+  const state=manager.checkpoint()
+  manager.saved(state,"Untitled",false)
+  assert.equal(manager.dirty(),false)
+  assert.equal(records.size,0)
+})
+
+test("opening a file flushes the old draft, including unfinished text, and undo keeps sessions separate",t=>{
+  const {manager,records,editor,key,pointer,input} = recoveryScene(t)
+  key("KeyT")
+  pointer("pointerdown",350,300)
+  pointer("pointerup",350,300)
+  input.value="Текст"
+  input.oninput()
+  manager.flush()
+  const id=manager.currentId()
+  assert.equal(JSON.parse(records.get(id).content).objects.at(-1).text,"Текст")
+  input.value="Текст до смены файла"
+  input.oninput()
+  editor.openFile(serializeDocument(newDocument()))
+  assert.notEqual(manager.currentId(),id)
+  assert.equal(manager.dirty(),false)
+  assert.equal(JSON.parse(records.get(id).content).objects.at(-1).text,"Текст до смены файла")
+  key("KeyZ",{metaKey:true})
+  assert.equal(manager.currentId(),id)
+  assert.equal(manager.dirty(),true)
+  manager.flush()
+})
+
+test("an older server save only clears the exact checkpoint it wrote",t=>{
+  const {manager,editor,records,read} = recoveryScene(t)
+  const id=read().objects[0].id
+  const path=["transform","rotation"]
+  editor.animation.setKey(id,path,{time:1,value:1})
+  const request = manager.checkpoint()
+  editor.animation.setKey(id,path,{time:1,value:2})
+  manager.saved(request,"Server copy",true)
+  manager.flush()
+  assert.equal(manager.dirty(),true)
+  const {draft,content}=records.get(manager.currentId())
+  assert.equal(draft.server,true)
+  assert.equal(draft.name,"Server copy")
+  assert.equal(JSON.parse(content).objects[0].tracks[0].keys[0].value,2)
+  manager.saved(manager.checkpoint(),"Server copy",true)
+  assert.equal(records.size,0)
+})
+
+test("a failed IndexedDB write leaves unsaved work at risk and can be retried",async t=>{
+  let blocked=true
+  const {manager,key} = recoveryScene(t,{async put(){ if (blocked) throw new Error("Quota exceeded") }})
+  key("ArrowDown")
+  await Promise.resolve()
+  assert.equal(manager.atRisk(),true)
+  blocked=false
+  manager.flush()
+  await Promise.resolve()
+  assert.equal(manager.atRisk(),false)
+  assert.equal(manager.dirty(),true)
+})
+
+test("comment pins follow nested transforms, clipping, frame resize and the original canvas fallback", () => {
+  const camera = new Camera({zoom:1,pan:new Point(0,0)})
+  const scene = commentScene({},camera)
+  scene.enabled = true
+  const ctx = {getTotalMatrix:()=>[2,0,0,0,2,0,0,0,1]}
+  const frame = {type:"frame",name:"Frame",id:"a",center:new Point(50,50),width:100,height:100,rotation:0,clip:true}
+  const image = {...frame,type:"image",parentId:"a",id:"b",width:200}
+  scene.collect(frame,ctx,2)
+  scene.collect(image,ctx,2)
+  assert.deepEqual(scene.choices(new Point(120,50)).map(o=>o.pin.kind),["canvas"])
+  const options = scene.choices(new Point(75,50))
+  assert.deepEqual(options.map(o=>o.pin.kind),["object","frame","canvas"])
+  frame.width = 200
+  frame.rotation = Math.PI/2
+  assert.ok(scene.position(options[1].pin).distance(new Point(50,100))<1e-6)
+  scene.collect(image,{getTotalMatrix:()=>[0,-2,200,2,0,20,0,0,1]},2)
+  assert.deepEqual(scene.position(options[0].pin),new Point(50,85))
+  scene.begin()
+  assert.deepEqual(scene.position(options[0].pin),new Point(75,50))
+})
+
+test("vector comments keep their node basis when reversing and moving a path",()=>{
+  const scene = commentScene({Path:{MakeFromSVGString:()=>({contains:()=>true,delete(){}})}},new Camera({pan:new Point(0,0)}))
+  scene.enabled = true
+  const item = vector({paths:[rectangle()]})
+  scene.collect(item,{getTotalMatrix:()=>[1,0,0,0,1,0,0,0,1]},1)
+  const pin = scene.choices(new Point(30,20))[0].pin
+  assert.equal(pin.kind,"object")
+  for (const n of item.paths[0].nodes.reverse()) n.p = new Point(90-n.p.y,20+n.p.x)
+  assert.ok(scene.position(pin).distance(new Point(70,50))<1e-6)
+})
+
+const drawing = doc=>({content:JSON.stringify(doc),assets:doc.assets})
+test("concurrent changes to points and insertions follow IDs and preserve both authors",()=>{
+  const base = newDocument()
+  base.objects.push(vector({paths:[rectangle()]}))
+  const a=structuredClone(base), b=structuredClone(base)
+  const left=a.objects[0].paths[0].nodes, right=b.objects[0].paths[0].nodes
+  left[1].p.x = 127
+  right[2].p.y = 63
+  right.unshift({id:"insert",p:{x:1,y:2}})
+  a.objects.push(vector({paths:[rectangle()]}))
+  b.objects.push(vector({paths:[rectangle()]}))
+  const merged=JSON.parse(mergeDrawing(drawing(base),drawing(a),drawing(b)).content)
+  assert.deepEqual(merged.objects.map(o=>o.id),[base.objects[0].id,b.objects[1].id,a.objects[1].id])
+  const points=merged.objects[0].paths[0].nodes
+  assert.equal(points[0].id,"insert")
+  assert.equal(points[2].p.x,127)
+  assert.equal(points[3].p.y,63)
+  const undone=JSON.parse(mergeDrawing(drawing(a),drawing(merged),drawing(base),true).content)
+  assert.deepEqual(undone,JSON.parse(drawing(b).content))
+})
+
+test("conflicting changes and concurrent delete versus edit preserve the local copy",()=>{
+  const base=newDocument()
+  base.objects.push(vector({paths:[rectangle()]}))
+  const local=structuredClone(base), remote=structuredClone(base)
+  local.objects[0].width=3
+  remote.objects[0].width=7
+  assert.throws(()=>mergeDrawing(drawing(base),drawing(local),drawing(remote)),EditConflict)
+  const undone=mergeDrawing(drawing(local),drawing(remote),drawing(base),true)
+  assert.equal(JSON.parse(undone.content).objects[0].width,7)
+  remote.objects=[]
+  assert.throws(()=>mergeDrawing(drawing(base),drawing(local),drawing(remote)),EditConflict)
+  assert.equal(local.objects[0].width,3)
+})
+
+test("applying teammate edits retains the session, point selection and local undo and redo",t=>{
+  const {editor,key,pointer}=scene(t)
+  const session=editor.fileSession()
+  pointer("pointerdown",100,100)
+  assert.equal(editor.sharedReady(),false)
+  pointer("pointerup",130,140)
+  const state=()=>JSON.parse(editor.exportFile().content)
+  const incoming=state()
+  const original=editor.sharedSelection()
+  incoming.objects.unshift(vector({paths:[rectangle()]}))
+  editor.applyShared(drawing(incoming))
+  assert.equal(editor.fileSession(),session)
+  assert.deepEqual(editor.sharedSelection(),original)
+  key("KeyZ",{metaKey:true})
+  assert.equal(state().objects.length,2)
+  assert.deepEqual(state().objects[1].paths[0].nodes[0].p,{x:100,y:100})
+  key("KeyZ",{metaKey:true,shiftKey:true})
+  assert.deepEqual(state(),JSON.parse(drawing(incoming).content))
+})
+
+test("live drawing deltas reuse bitmaps and omit unchanged objects and ordering",()=>{
+  const base=newDocument()
+  const image={type:"image",id:"photo",assetId:"asset",center:{x:1,y:2},width:40,height:30,rotation:0}
+  base.objects.push(image,vector({paths:[rectangle()]}))
+  const original=drawing(base)
+  original.assets=[{id:"asset",data:"AAAA".repeat(50000)}]
+  const next=structuredClone(original)
+  const moved={...image,center:{x:12,y:14}}
+  next.content=JSON.stringify({...base,objects:[moved,base.objects[1]]})
+  const delta=drawingDelta(original,next)
+  assert.deepEqual(delta,{objects:{put:[moved]}})
+  assert.ok(JSON.stringify(delta).length<250)
+  const result=applyDelta(original,delta,"Review")
+  assert.equal(result.assets,original.assets)
+  assert.equal(JSON.parse(result.content).name,"Review")
+  assert.deepEqual(drawingDelta(result,next),{})
+})
+
+test("reorder, insertion, deletion and timeline changes round trip as separate fields",()=>{
+  const base=newDocument()
+  const a=vector({paths:[rectangle()]}), b=vector({paths:[rectangle()]}), c=vector({paths:[rectangle()]})
+  base.objects=[a,b]
+  const first=drawing(base)
+  const reordered=drawing({...base,objects:[b,a]})
+  assert.deepEqual(drawingDelta(first,reordered),{objects:{order:[b.id,a.id]}})
+  const second=drawing({...base,objects:[c,b],timeline:defaultTimeline})
+  const delta=drawingDelta(first,second)
+  assert.deepEqual(delta.objects.remove,[a.id])
+  assert.deepEqual(delta.objects.put.map(o=>o.id),[c.id])
+  assert.deepEqual(delta.objects.order,[c.id,b.id])
+  const result=applyDelta(first,delta,base.name)
+  assert.deepEqual(JSON.parse(result.content),JSON.parse(second.content))
+  const back=drawingDelta(result,first)
+  assert.equal(back.timeline,null)
+  assert.deepEqual(JSON.parse(applyDelta(result,back,base.name).content),JSON.parse(first.content))
+  assert.throws(()=>applyDelta(first,{objects:{order:[a.id,a.id]}},base.name))
+})
+
+test("replacing or removing an asset only transfers the affected resource",()=>{
+  const base=drawing(newDocument())
+  base.assets=[{id:"a",data:"AAAA"},{id:"b",data:"BBBB"}]
+  const next={...base,assets:[{id:"b",data:"CCCC"}]}
+  const delta=drawingDelta(base,next)
+  assert.deepEqual(delta,{assets:{remove:["a"],put:next.assets}})
+  assert.deepEqual(applyDelta(base,delta,"New").assets,next.assets)
+})
+
+test("images snap to vector edges and Ctrl or Cmd bypasses both axes",async t=>{
+  const {insert,read,drag,key}=rasterScene(t)
+  await insert()
+  drag(400,300,304,230)
+  assert.deepEqual(read().objects[1].center,{x:300,y:225})
+  for (const modifier of [{ctrlKey:true},{metaKey:true}]) {
+    key("KeyZ",{metaKey:true})
+    drag(400,300,304,230,modifier)
+    assert.deepEqual(read().objects[1].center,{x:304,y:230})
+  }
+})
+
+test("a vector point snaps to an image and a rotated image snaps by its transformed edges",async t=>{
+  const {insert,read,drag,key,editor}=rasterScene(t)
+  await insert()
+  key("Escape")
+  drag(250,250,347,272)
+  assert.ok(read().objects[0].paths[0].nodes.some(n=>n.p.x===350 && n.p.y===275))
+  key("KeyZ",{metaKey:true})
+  const doc=read()
+  doc.objects[1].rotation=Math.PI/2
+  editor.openFile(JSON.stringify(doc))
+  drag(400,300,279,304)
+  assert.deepEqual(read().objects[1].center,{x:275,y:300})
+})
+
+test("text and frames align to each other's centers and Shift keeps movement horizontal",t=>{
+  const {editor,pointer,read,key}=textScene(t)
+  const frame={id:"page",type:"frame",center:{x:200,y:200},rotation:0,width:220,height:180,color:"#ffffff",clip:true,name:"Frame"}
+  const text={...textBlock(new Point(500,302)),text:"Hello",width:100,height:32}
+  editor.openFile(JSON.stringify({...newDocument(),objects:[frame,text]}))
+  pointer("pointerdown",500,302)
+  pointer("pointerup",204,302,shift)
+  assert.deepEqual(read().objects[1].center,{x:200,y:302})
+  key("KeyZ",{metaKey:true})
+  pointer("pointerdown",110,100)
+  pointer("pointerup",406,198)
+  assert.deepEqual(read().objects[0].center,{x:500,y:302})
+})
+
+test("mixed selection snaps by a single offset without moving the target",async t=>{
+  const {insert,read,drag,editor}=rasterScene(t)
+  await insert()
+  const doc=read()
+  doc.objects.push({...doc.objects[1],id:"target",center:{x:650,y:500}})
+  editor.openFile(JSON.stringify(doc))
+  drag(70,70,480,350)
+  drag(400,300,546,447)
+  const [shape,image,target]=read().objects
+  assert.deepEqual(image.center,{x:550,y:450})
+  assert.deepEqual(shape.paths[0].nodes[0].p,{x:250,y:250})
+  assert.deepEqual(target.center,{x:650,y:500})
+})
+
+test("a moving frame cannot snap to the previous position of its own children",t=>{
+  const {key,drag,read}=rasterScene(t)
+  key("KeyF")
+  drag(60,60,300,300)
+  drag(79,48,116,85)
+  const [frame,child]=read().objects
+  assert.deepEqual(frame.center,{x:217,y:217})
+  assert.deepEqual(child.paths[0].nodes[0].p,{x:137,y:137})
+})
+
+test("Auto Key aligns to the sampled position of a neighboring frame",t=>{
+  const {show,pointer,track}=autoScene(t,doc=>{
+    doc.objects.push({id:"page",type:"frame",center:{x:450,y:200},rotation:0,width:100,height:80,
+      color:"#ffffff",clip:true,name:"Page",tracks:[tween(["transform","x"],0,22)]})
+  })
+  show(1)
+  pointer("pointerdown",175,175,{isPrimary:true})
+  pointer("pointerup",333,196)
+  assert.equal(track("x").at(-1).value,161)
+  assert.equal(track("y").at(-1).value,25)
+})
+
+test("resize snaps the actual edge and Mod bypasses it",async t=>{
+  const {insert,drag,key,read}=rasterScene(t)
+  await insert()
+  drag(349,300,253,320)
+  const image=read().objects[1]
+  assert.equal(image.width,200)
+  assert.equal(image.center.x,350)
+  assert.equal(image.height,50)
+  key("KeyZ",{metaKey:true})
+  drag(350,300,254,300,{metaKey:true})
+  assert.equal(read().objects[1].width,196)
+})
+
+test("Shift scales proportionally and Alt can align the opposite side",async t=>{
+  const {insert,drag,key,read}=rasterScene(t)
+  await insert()
+  drag(350,275,254,227,shift)
+  const image=read().objects[1]
+  assert.equal(image.width,200)
+  assert.equal(image.height,100)
+  assert.deepEqual(image.center,{x:350,y:275})
+  key("KeyZ",{metaKey:true})
+  drag(450,300,546,300,{altKey:true})
+  assert.equal(read().objects[1].width,300)
+  assert.deepEqual(read().objects[1].center,{x:400,y:300})
+})
+
+test("rotated side snaps along its local axis",async t=>{
+  const {insert,drag,read,editor}=rasterScene(t)
+  await insert()
+  const doc=read()
+  doc.objects[1].rotation=Math.PI/2
+  editor.openFile(JSON.stringify(doc))
+  drag(400,300,400,300)
+  drag(375,300,254,313)
+  const image=read().objects[1]
+  assert.ok(Math.abs(image.height-175)<1e-8)
+  assert.equal(image.width,100)
+  assert.equal(image.center.x,337.5)
+})
+
+test("mixed selection scales to an image edge from one fixed corner",async t=>{
+  const {insert,read,drag,editor}=rasterScene(t)
+  await insert()
+  const doc=read()
+  doc.objects.push({...doc.objects[1],id:"target",center:{x:650,y:500}})
+  editor.openFile(JSON.stringify(doc))
+  drag(70,70,480,350)
+  drag(450,325,596,479)
+  const [shape,image,target]=read().objects
+  assert.deepEqual(shape.paths[0].nodes[0].p,{x:100,y:100})
+  assert.equal(image.center.x+image.width/2,600)
+  assert.equal(image.center.y+image.height/2,475)
+  assert.deepEqual(target.center,{x:650,y:500})
+})
+
+test("text reflows at the snapped edge without scaling glyphs",t=>{
+  const {create,pointer,read}=textScene(t)
+  const item=create("Hello world",120)
+  pointer("pointerdown",350,item.center.y)
+  pointer("pointerup",254,item.center.y)
+  const text=read().objects.at(-1)
+  assert.equal(text.column,220)
+  assert.equal(text.size,item.size)
+  assert.equal(text.center.x,360)
+})
+
+test("Auto Key scales to the sampled edge of a moving frame",t=>{
+  const {show,pointer,track}=autoScene(t,doc=>{
+    doc.objects.push({id:"page",type:"frame",center:{x:450,y:200},rotation:0,width:100,height:80,
+      color:"#ffffff",clip:true,name:"Page",tracks:[tween(["transform","x"],0,22)]})
+  })
+  show(1)
+  pointer("pointerdown",175,175,{isPrimary:true})
+  pointer("pointerup",175,175)
+  pointer("pointerdown",250,250,{isPrimary:true})
+  pointer("pointerup",407,325)
+  assert.equal(track("scaleX").at(-1).value,311/150)
+  assert.equal(track("scaleY").at(-1).value,1.5)
+})
+
+test("frame resize ignores children and aligns to an external block",async t=>{
+  const {key,drag,insert,read}=rasterScene(t)
+  await insert()
+  key("KeyF")
+  drag(60,60,300,300)
+  drag(300,180,254,180)
+  const frame=()=>read().objects.find(item=>item.type==="frame")
+  assert.equal(frame().width,194)
+  drag(254,180,347,180)
+  assert.equal(frame().width,290)
+  assert.deepEqual(read().objects.find(item=>item.type==="vector").paths[0].nodes[0].p,{x:100,y:100})
+})
+
+test("equal horizontal gaps use facing edges and draw both labels only during the gesture",t=>{
+  const {editor,pointer,read}=textScene(t)
+  const objects=[[100,80],[500,120],[650,100]].map(([x,width])=>vector({
+    paths:[box(new Point(x-width/2,275),new Point(x+width/2,325),false,false,false)],fill:true
+  }))
+  editor.openFile(JSON.stringify({...newDocument(),objects}))
+  const surface=skia.MakeSurface(800,600)
+  t.after(()=>surface.dispose())
+  const ctx=surface.getCanvas()
+  const labels=[]
+  const draw=ctx.drawParagraph.bind(ctx)
+  ctx.drawParagraph=(paragraph,x,y)=>{
+    labels.push([x,y])
+    draw(paragraph,x,y)
+  }
+  pointer("pointerdown",580,260)
+  pointer("pointerup",730,360)
+  pointer("pointerdown",650,300)
+  pointer("pointermove",294,300)
+  editor.draw(ctx,1)
+  pointer("pointerup",294,300)
+  assert.equal(read().objects[2].paths[0].nodes[0].p.x,240)
+  assert.equal(labels.length,2)
+  assert.equal(labels[1][0]-labels[0][0],200)
+  labels.length=0
+  editor.draw(ctx,1)
+  assert.equal(labels.length,0)
+})
+
+test("vertical distribution continues a column, respects Shift and allows Mod bypass",async t=>{
+  const {insert,read,drag,editor}=rasterScene(t)
+  await insert()
+  const doc=read()
+  doc.objects=[100,190,430].map((y,i)=>({...doc.objects[1],id:"image"+i,center:{x:400,y}}))
+  const original=JSON.stringify(doc)
+  editor.openFile(original)
+  drag(400,430,402,284,shift)
+  assert.deepEqual(read().objects[2].center,{x:400,y:280})
+  editor.openFile(original)
+  drag(400,430,400,284,{ctrlKey:true})
+  assert.equal(read().objects[2].center.y,284)
+})
+
+test("resize matches the distance on the fixed side and ignores unrelated rows",async t=>{
+  const {insert,read,drag,editor}=rasterScene(t)
+  await insert()
+  const doc=read()
+  doc.objects=[[100,300],[550,300],[250,300],[430,100]].map(([x,y],i)=>({
+    ...doc.objects[1],id:"image"+i,center:{x,y}
+  }))
+  editor.openFile(JSON.stringify(doc))
+  drag(250,300,250,300)
+  drag(300,300,446,300)
+  const image=read().objects[2]
+  assert.equal(image.width,250)
+  assert.equal(image.center.x,325)
+})
+
+test("Auto Key repeats the gap between two frames when moving a vector",t=>{
+  const {show,pointer,track}=autoScene(t,doc=>{
+    for (const x of [400,550]) doc.objects.push({id:"frame"+x,type:"frame",center:{x,y:175},
+      rotation:0,width:100,height:100,color:"#ffffff",clip:true,name:"Frame"})
+  })
+  show(1)
+  pointer("pointerdown",175,175,{isPrimary:true})
+  pointer("pointerup",221,175)
+  assert.equal(track("x").at(-1).value,50)
+})
+
+test("inspection reports diagonal gaps and perpendicular margins inside rotated frames",()=>{
+  const rect=(x,y,w,h)=>box(new Point(x,y),new Point(x+w,y+h),false,false,false).nodes.map(n=>n.p)
+  const points=rect(30,40,70,50)
+  const values=measures=>measures.map(({gaps:[[a,b]]})=>Math.round(b-a))
+  assert.deepEqual(values(distances(points,rect(120,130,80,40),false)),[20,40])
+  const rotate=p=>p.rotate(Math.PI/5).add(new Point(230,110))
+  assert.deepEqual(values(distances(points.map(rotate),rect(0,0,200,150).map(rotate),true)),[40,100,60,30])
+})
+
+function measureDraw(t,render) {
+  const surface=skia.MakeSurface(800,600)
+  t.after(()=>surface.dispose())
+  const ctx=surface.getCanvas()
+  const labels=[]
+  const draw=ctx.drawParagraph.bind(ctx)
+  ctx.drawParagraph=(paragraph,x,y)=>{
+    labels.push([x,y])
+    draw(paragraph,x,y)
+  }
+  return ()=>{
+    labels.length=0
+    render(ctx)
+    return labels.length
+  }
+}
+
+test("Alt toggles inspection at rest, follows filled paths, and disappears during duplication",t=>{
+  const {pointer,host,editor,key,read}=textScene(t)
+  const objects=[100,400].map(x=>vector({paths:[box(new Point(x,100),new Point(x+100,200),false,false,false)],fill:true}))
+  editor.openFile(JSON.stringify({...newDocument(),objects}))
+  pointer("pointerdown",70,70)
+  pointer("pointerup",220,230)
+  const before=read()
+  const count=measureDraw(t,ctx=>editor.draw(ctx,1))
+  pointer("pointermove",450,150)
+  assert.equal(count(),0)
+  key("AltLeft",{key:"Alt",altKey:true})
+  assert.equal(count(),1)
+  host.dispatchEvent(Object.assign(new Event("keyup"),{key:"Alt",altKey:false}))
+  assert.equal(count(),0)
+  pointer("pointermove",450,150,{altKey:true})
+  assert.equal(count(),1)
+  pointer("pointerleave",450,150)
+  assert.equal(count(),0)
+  pointer("pointermove",450,150,{altKey:true})
+  host.dispatchEvent(new Event("blur"))
+  assert.equal(count(),0)
+  assert.deepEqual(read(),before)
+  pointer("pointerdown",150,150,{altKey:true})
+  pointer("pointermove",450,150,{altKey:true})
+  assert.equal(count(),0)
+  pointer("pointerup",450,150,{altKey:true})
+  assert.equal(read().objects.length,3)
+})
+
+test("Alt over a child or the background measures all four parent frame insets",t=>{
+  const {pointer,editor,read}=textScene(t)
+  const frame={id:"page",type:"frame",center:{x:300,y:250},width:500,height:400,rotation:0,clip:true,color:"#ffffff",name:"Page"}
+  editor.openFile(JSON.stringify({...newDocument(),objects:[frame,{...read().objects[0],parentId:frame.id}]}))
+  pointer("pointerdown",175,175)
+  pointer("pointerup",175,175)
+  const count=measureDraw(t,ctx=>editor.draw(ctx,1))
+  pointer("pointermove",175,175,{altKey:true})
+  assert.equal(count(),4)
+  pointer("pointermove",400,300,{altKey:true})
+  assert.equal(count(),4)
+  pointer("pointermove",700,300,{altKey:true})
+  assert.equal(count(),0)
+})
+
+test("Alt measures the sampled position of animated objects",t=>{
+  const {pointer,animation,show}=autoScene(t,doc=>{
+    doc.objects.push({id:"page",type:"frame",center:{x:450,y:200},rotation:0,width:100,height:80,
+      color:"#ffffff",clip:true,name:"Page",tracks:[tween(["transform","x"],0,200)]})
+  })
+  show(1)
+  const count=measureDraw(t,ctx=>animation.drawFrame(ctx,1,1))
+  pointer("pointermove",550,200,{altKey:true})
+  assert.equal(count(),1)
+  pointer("pointermove",450,200,{altKey:true})
+  assert.equal(count(),0)
+})
+
+test("cached paths follow live geometry, winding and document replacement",()=>{
+  let built=0,deleted=0
+  const paths=pathCache({FillType:{EvenOdd:1},Path:{MakeFromSVGString(d){
+    built++
+    return {d,delete(){deleted++},setFillType(t){this.type=t}}
+  }}})
+  const shape=vector({paths:[rectangle()]})
+  const version={}
+  const first=paths.get(shape,version)
+  assert.equal(paths.get(shape,version),first)
+  assert.equal(paths.get(shape,{}),first)
+  shape.paths[0].nodes[0].p.x+=4
+  const next=paths.get(shape)
+  assert.notEqual(next.d,first.d)
+  shape.evenOdd=true
+  assert.equal(paths.get(shape,{}).type,1)
+  assert.equal(built,3)
+  assert.equal(deleted,2)
+  paths.retain([])
+  assert.equal(deleted,3)
+})
+
+test("spatial candidates include handles and keep stack order, paint bounds include strokes",()=>{
+  const front=vector({paths:[rectangle()]})
+  front.paths[0].nodes[0].left=new Point(-160,0)
+  const back=vector({paths:[rectangle()],width:40})
+  const away=vector({paths:[rectangle()]})
+  for (const n of away.paths[0].nodes) n.p.x+=1000
+  const index=sceneIndex([back,away,front])
+  assert.deepEqual(index.query(around(new Point(-160,0),1)),[front])
+  assert.deepEqual(index.query(around(new Point(100,50),0)),[back,front])
+  const visible=index.visible(around(new Point(-15,10),1))
+  assert.ok(visible.has(back))
+  assert.ok(!visible.has(away))
+})
+
+test("marker batches clip distant points and keep lines crossing the viewport",()=>{
+  const batches=[]
+  const paint={setColor(){},setStyle(){},setStrokeWidth(){},setStrokeCap(){}}
+  const ctx={
+    drawPoints(mode,points){batches.push(["lines",points.length])},
+    drawAtlas(image,sprites,transforms){batches.push(["markers",sprites.length,transforms.length])}
+  }
+  const anchors=Array.from({length:1000},(_,i)=>({p:new Point(i,0)}))
+  anchors.push({p:new Point(-2000,0),right:new Point(4000,0)})
+  drawMarkers(skia,ctx,paint,anchors,new Set(),undefined,around(new Point(),99),1,skia.RED,skia.BLACK)
+  assert.deepEqual(batches,[["lines",4],["markers",400,400]])
+})
+
+test("history budgets distinct snapshots and shares payloads without changing asset IDs",()=>{
+  const original=[{id:"A",data:"abcdef"}]
+  const assets=[{id:"B",data:"abcdef"}]
+  shareAssets(assets,[original])
+  assert.equal(assets[0].id,"B")
+  const step=content=>({content,assets})
+  const undo=[step("a"),step("b"),step("c")]
+  const redo=[{content:"d",assets:original}]
+  undo[2].expected=redo[0]
+  trimHistory(undo,redo,12)
+  assert.deepEqual(undo.map(s=>s.content),["b","c"])
+  assert.equal(redo.length,1)
+  trimHistory(undo,redo,1)
+  assert.deepEqual(undo.map(s=>s.content),["c"])
+  assert.equal(redo.length,1)
+  const long=Array.from({length:105},(_,i)=>step(String(i)))
+  trimHistory(long,[])
+  assert.equal(long.length,100)
+  assert.equal(long[0].content,"5")
+})
+
+test("atlas preserves the selected point, white center and constant size under zoom",t=>{
+  const surface=skia.MakeSurface(100,100)
+  const paint=new skia.Paint()
+  t.after(()=>{paint.delete();surface.dispose()})
+  const ctx=surface.getCanvas()
+  const pixel=(x,y)=>Array.from(ctx.readPixels(x,y,{width:1,height:1,colorType:skia.ColorType.RGBA_8888,
+    alphaType:skia.AlphaType.Unpremul,colorSpace:skia.ColorSpace.SRGB}))
+  const pink=skia.Color(228,0,115)
+  for (const z of [.5,1,4]) {
+    const a={p:new Point(20/z,20/z)},b={p:new Point(50/z,50/z),right:new Point(20/z,0)}
+    ctx.clear(skia.TRANSPARENT)
+    ctx.save()
+    ctx.scale(z,z)
+    drawMarkers(skia,ctx,paint,[a,b],new Set([a]),undefined,around(new Point(),200),z,pink,skia.BLACK)
+    ctx.restore()
+    assert.deepEqual(pixel(20,20),[228,0,115,255])
+    assert.deepEqual(pixel(50,50),[255,255,255,255])
+    assert.deepEqual(pixel(70,50),[255,255,255,255])
+    assert.equal(pixel(26,20)[3],0)
+  }
+})
+
+test("visible geometry and atlas markers follow a move, undo and viewport resizing",t=>{
+  const {editor,key,pointer,canvas}=scene(t,skia)
+  const surface=skia.MakeSurface(800,600)
+  t.after(()=>surface.dispose())
+  const ctx=surface.getCanvas()
+  const pixel=(x,y)=>Array.from(ctx.readPixels(x,y,{width:1,height:1,colorType:skia.ColorType.RGBA_8888,
+    alphaType:skia.AlphaType.Unpremul,colorSpace:skia.ColorSpace.SRGB}))
+  function draw(){
+    ctx.clear(skia.TRANSPARENT)
+    editor.draw(ctx,1)
+  }
+  editor.openFile(editor.exportFile().content)
+  draw()
+  assert.deepEqual(pixel(100,100),[255,255,255,255])
+  assert.deepEqual(pixel(150,150),[42,38,51,255])
+  pointer("pointerdown",100,100)
+  pointer("pointermove",150,150)
+  draw()
+  assert.equal(pixel(100,100)[3],0)
+  pointer("pointerup",150,150)
+  draw()
+  assert.deepEqual(pixel(150,150),[228,0,115,255])
+  key("KeyZ",{metaKey:true})
+  draw()
+  assert.deepEqual(pixel(100,100),[255,255,255,255])
+  canvas.clientWidth=50
+  draw()
+  assert.equal(pixel(150,150)[3],0)
+  canvas.clientWidth=800
+  draw()
+  assert.deepEqual(pixel(150,150),[42,38,51,255])
 })
