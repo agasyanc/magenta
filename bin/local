@@ -12,4 +12,13 @@ server = Puma::Server.new(app)
 server.add_tcp_listener("127.0.0.1", port)
 %w[INT TERM].each { |signal| Signal.trap(signal) { server.stop } }
 puts "Magenta local profile · http://127.0.0.1:#{port}"
-server.run.join
+# Local Personal has no Solid Queue scheduler. Use the same due-time guard.
+maintenance = Concurrent::TimerTask.new(execution_interval: 3600, run_now: true) do
+  Rails.application.executor.wrap { PruneVersionsJob.perform_later }
+end
+maintenance.execute
+begin
+  server.run.join
+ensure
+  maintenance.shutdown
+end

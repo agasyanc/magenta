@@ -4,7 +4,8 @@ require "fileutils"
 require "open3"
 require "tmpdir"
 
-tag = "v0.1.0-alpha.1"
+legacy = ARGV.include?("--alpha1")
+tag = legacy ? "v0.1.0-alpha.1" : "v0.1.0-alpha.2"
 Dir.mktmpdir("magenta-personal-") do |dir|
   old, current, rollback = %w[original candidate rollback].map { |name| File.join(dir, name) }
   archive = File.join(dir, "source.tar")
@@ -39,14 +40,19 @@ Dir.mktmpdir("magenta-personal-") do |dir|
     workspace = owner.personal_workspace
     file = workspace.server_files.sole
     raise unless file.versions.count == 2 && file.versions.first.label == "Initial"
-    rows = [owner.id, owner.name, workspace.sync_key, file.attributes, file.versions.order(:number).map(&:attributes)]
+    reader = file.snapshots if file.respond_to?(:snapshots)
+    content = reader ? reader.read : file.content
+    versions = file.versions.order(:number).map do |v|
+      v.attributes.except("portable_digest").merge("content" => reader ? reader.read_version(v) : v.content)
+    end
+    rows = [owner.id, owner.name, workspace.sync_key, file.attributes.except("portable_digest").merge("content" => content), versions]
     session = ActionDispatch::Integration::Session.new(Rails.application)
     session.host! "127.0.0.1:3187"
     local = { "magenta.local_port" => 3187, "REMOTE_ADDR" => "127.0.0.1" }
     session.get "/account", env: local
     raise unless session.response.status == 200 && session.response.parsed_body.dig("user", "local_profile")
     session.get "/server_files/#{file.id}", env: local
-    raise unless session.response.status == 200 && session.response.parsed_body["content"] == file.content
+    raise unless session.response.status == 200 && session.response.parsed_body["content"] == content
     session.get "/server_files/#{file.id}"
     raise unless session.response.status == 403
     puts Digest::SHA256.hexdigest(rows.to_json)
@@ -55,27 +61,52 @@ Dir.mktmpdir("magenta-personal-") do |dir|
   rails(old, "db:prepare")
   rails(old, "runner", <<~'CODE')
     workspace = User.local_owner.personal_workspace
-    file = workspace.server_files.create!(name: "Bloom", content: File.read("examples/bloom.magenta"))
+    document = JSON.parse(File.read("examples/bloom.magenta"))
+    document["assets"] << { id: "original", data: "AQID" }
+    file = workspace.server_files.create!(name: "Bloom", content: document.to_json)
     file.versions.first.update!(label: "Initial")
     file.update!(name: "Updated Bloom")
   CODE
   baseline = rails(old, "runner", "--skip-executor", probe)
   abort "No baseline" unless baseline&.match?(/\A[0-9a-f]{64}\z/)
-  puts "Personal alpha.1 · local owner and two revisions"
+  puts "Personal #{tag} · local owner and two revisions"
   [ current, rollback ].each do |target|
     FileUtils.cp_r("#{old}/storage/.", "#{target}/storage")
     FileUtils.cp("#{old}/tmp/local_secret.txt", "#{target}/tmp/local_secret.txt")
     rails(target, "db:prepare")
     abort "Personal data changed" unless rails(target, "runner", "--skip-executor", probe) == baseline
     if target == current
+      rails(target, "magenta:resources:migrate")
+      abort "Portable history changed" unless rails(target, "runner", "--skip-executor", probe) == baseline
       rails(target, "runner", <<~'CODE')
+        raise unless WorkspaceResource.sole.revision_assets.count == 2
         raise unless User.sole.session_version.zero? && AdminEvent.count.zero?
-        ServerFile.sole.update!(name: "Only in alpha.2")
+        ServerFile.sole.update!(name: "Only in alpha.3")
         raise unless ServerFile.sole.versions.count == 3
       CODE
-      puts "Personal alpha.2 · identity, files, history and local-only access preserved, new write succeeded"
+      backup = rails(target, "runner", <<~'CODE')
+        ActiveJob::Base.queue_adapter = :inline
+        ServerBackup.with_ready_file(ServerBackup.enqueue) { |path| puts path }
+      CODE
+      File.rename("#{target}/storage", "#{target}/upgraded")
+      Dir.mkdir("#{target}/storage")
+      FileUtils.cp(backup, "#{target}/storage/development.sqlite3")
+      rails(target, "runner", <<~'CODE')
+        file = ServerFile.sole
+        raise unless file.name == "Only in alpha.3" && file.versions.count == 3 && WorkspaceResource.count.zero?
+        file.versions.each do |revision|
+          raise unless JSON.parse(file.snapshots.read_version(revision)).dig("assets", 0, "data") == "AQID"
+        end
+        file.snapshots.restore!(file.versions.first)
+        raise unless file.reload.versions.count == 4 && WorkspaceResource.count == 1
+      CODE
+      puts "Personal alpha.3 · upgraded, restored standalone backup and saved an older version"
     else
-      rails(target, "runner", 'raise if User.column_names.include?("session_version")')
+      rails(target, "runner", <<~'CODE')
+        raise if ServerFile.column_names.include?("portable_digest")
+        ServerFile.sole.update!(name: "After rollback")
+        raise unless ServerFile.sole.versions.count == 3
+      CODE
       puts "Personal rollback · original code and snapshot restored without later changes"
     end
   end

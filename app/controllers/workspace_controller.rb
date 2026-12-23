@@ -2,6 +2,11 @@ class WorkspaceController < ApplicationController
   class Forbidden < StandardError; end
 
   before_action :require_workspace
+  rescue_from DocumentSnapshots::TooLarge, with: -> { head 413 }
+  rescue_from SnapshotAssets::Corrupt, ActiveStorage::FileNotFoundError, with: ->(error) {
+    Rails.error.report(error, handled: true)
+    head :service_unavailable
+  }
   rescue_from Forbidden, with: -> { head :forbidden }
   rescue_from ActiveRecord::StaleObjectError, with: -> { head :conflict }
   rescue_from ActiveRecord::RecordInvalid, with: -> { head :unprocessable_content }

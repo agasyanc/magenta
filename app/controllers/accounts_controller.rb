@@ -108,6 +108,7 @@ class AccountsController < ApplicationController
       end
 
       # Transfer ownership without incrementing optimistic locks or creating revisions.
+      WorkspaceResource.transfer_all!(guest, @workspace)
       files.update_all([ "workspace_id = ?", @workspace.id ])
     end
     respond(moved: count)

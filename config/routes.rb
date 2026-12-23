@@ -15,6 +15,12 @@ Rails.application.routes.draw do
   get "admin", to: "admin#show"
   scope "admin", controller: :admin, defaults: { format: :json } do
     get "state", action: :state
+    get "storage", action: :storage
+    post "storage/retention/preview", action: :retention_preview
+    post "storage/retention", action: :retention
+    get "storage/migration", action: :migration_status
+    post "storage/migration", action: :migration
+    get "storage/:id/:section", action: :storage_details
     post "users", action: :create_user
     patch "users/:id", action: :update_user
     patch "settings", action: :settings

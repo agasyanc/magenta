@@ -13,6 +13,7 @@ def check_browser(suite, mode:, local: true)
     abort "Unexpected database" unless ActiveRecord::Base.connection_db_config.database == database
     ActiveRecord::Migration.suppress_messages { load Rails.root.join("db/schema.rb") }
 
+    ActiveStorage::Blob.service.root = File.join(dir, "originals")
     options = block_given? ? yield : {}
     port = nil
     server = Puma::Server.new(lambda do |env|

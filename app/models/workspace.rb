@@ -3,6 +3,7 @@ class Workspace < ApplicationRecord
   has_many :users, through: :memberships
   has_many :invitations
   has_many :projects, dependent: :restrict_with_exception
+  has_many :workspace_resources, dependent: :destroy
   has_many :server_files, foreign_key: :workspace_id, dependent: :restrict_with_exception
   attribute :sync_key, :string, default: -> { SecureRandom.hex(32) }
 

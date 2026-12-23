@@ -84,6 +84,7 @@ docker compose ps
 
 ## Rollback and interruptions
 
+For a rollback to alpha.2, use the [pre-upgrade archive](alpha-3-upgrade.md#rollback).
 For a rollback to alpha.1, use the [release-specific steps](alpha-2-upgrade.md).
 The first release does not include the restore command.
 

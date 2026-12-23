@@ -252,7 +252,7 @@ class TeamsTest < ActionDispatch::IntegrationTest
     assert_equal [ asset.stringify_keys ], JSON.parse(response.parsed_body["content"])["assets"]
     @file.versions.where(number: 1).delete_all
     get url, params: { since: 1, delta: 1 }, headers: headers
-    assert_equal @file.reload.content, response.parsed_body["content"]
+    assert_equal @file.reload.snapshots.read, response.parsed_body["content"]
   end
 
   test "invalid or unauthorized deltas cannot alter file history" do

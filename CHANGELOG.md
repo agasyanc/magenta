@@ -1,5 +1,33 @@
 # Release notes
 
+## 0.1.0-alpha.3 · Storage and version history
+
+This preview reduces storage use for image-heavy documents and gives
+installation owners control over version history.
+
+- Reuse originals across documents and revisions within each workspace.
+  Portable `.magenta` files still include their images.
+- Inspect storage by workspace, document, history, trash and original
+  in **Administration → Storage**. Check, pause and resume conversion of
+  existing files and their history.
+- Preview cleanup before removing versions. Automatic retention is off
+  by default. Current and named revisions and all history in trash are
+  protected. Unused originals get a 24-hour grace period.
+- Restore installation archives with original files and verify their
+  contents. Local Personal SQLite downloads embed originals.
+
+**Upgrading from alpha.2** — Stop writes, save the original secret and
+verify a full backup before upgrading. Keep the whole storage volume,
+including `storage/originals/`. Schema upgrades run on startup in Compose.
+Start conversion of existing documents separately in Storage. To roll
+back, restore the pre-upgrade backup with alpha.2 on an empty volume.
+Keep the upgraded volume for later edits.
+
+[Upgrade and rollback](docs/alpha-3-upgrade.md) · [Storage migration](docs/storage.md) · [Administration](docs/administration.md) · [Backups](docs/backups.md)
+
+This is an alpha release. Keep independent copies of important work.
+Production proxy collaboration and email delivery still need end-to-end testing.
+
 ## 0.1.0-alpha.2 · Self-hosting and recovery
 
 This preview adds tools for running Magenta on a single server.

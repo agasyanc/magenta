@@ -93,6 +93,18 @@ and history, then generates a large PNG and verifies the reopened document.
 The [size test](test/integration/file_size_test.rb) checks the exact server
 limit with a padded JSON document.
 
+### Storage benchmark
+
+Run `ruby script/storage_benchmark.rb v0.1.0-alpha.2` from the repository
+root with the release tag, Ruby dependencies, SQLite CLI and tar available.
+Use a trusted local commit. The benchmark boots its production code from
+a temporary Git archive. Keep at least 6 GiB free for the database, archive,
+restore and scratch files. It prints one JSON record per scenario. Use `ruby script/storage_benchmark.rb --working-tree` to overlay local application and schema edits on HEAD.
+On macOS with Homebrew SQLite, use
+`PATH="$(brew --prefix sqlite)/bin:$PATH" ruby script/storage_benchmark.rb v0.1.0-alpha.2`
+if the system CLI cannot open the WAL database read-only. See the
+[measurement method and baseline](docs/storage.md#alpha2-baseline).
+
 ### Editor performance
 
 Run `bin/check-performance` with Chrome and the browser prerequisites above.
@@ -138,11 +150,20 @@ then deletes its own containers, image and volume.
 
 ## Release upgrade checks
 
-From the repository root with the `v0.1.0-alpha.1` tag available, run
+Run `ruby test/upgrade_resources.rb` with the alpha.2 tag available to
+exercise production schema migration, interrupted conversion, compaction
+and restore of 100 image-heavy revisions. Use the same SQLite CLI and free
+space as the [storage benchmark](#storage-benchmark). The script uses a
+temporary checkout. Save timings and original sizes describe alpha.2.
+Backup, upload and restore measurements describe the migrated installation.
+
+
+From the repository root with the `v0.1.0-alpha.2` tag available, run
 `ruby test/upgrade_personal.rb` with the project gems installed and
 `node test/upgrade.mjs` with the Docker prerequisites above. The first
 check uses isolated local Rails checkouts. The second builds the tagged
 source and current checkout with the same Dockerfile, then tests HTTP
-access, database migration and recovery across two temporary Compose
+access, database migration and recovery across three temporary Compose
 projects. Both scripts remove their own test data on exit. See the
-[upgrade guide](docs/alpha-2-upgrade.md) for the manual procedure.
+[upgrade guide](docs/alpha-3-upgrade.md) for the manual procedure.
+Pass `--alpha1` to either script to exercise the previous baseline.

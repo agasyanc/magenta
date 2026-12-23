@@ -48,6 +48,7 @@ class ServerBackup
             archive(temp)
           else
             database_snapshot(ActiveRecord::Base.connection_db_config.database, temp.path)
+            PortableDatabaseBackup.embed!(temp.path)
           end
           temp.flush
           temp.fsync

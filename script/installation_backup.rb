@@ -1,4 +1,5 @@
 # Standalone maintenance process. Never boot Rails or run migrations against a restore target.
+require "digest"
 require "find"
 require "open3"
 require "openssl"
@@ -75,7 +76,28 @@ class InstallationBackup
       raise "Unknown database schema" unless status.success? && version.to_i.positive?
       raise "Database requires a newer Magenta release" if version.to_i > latest
 
+      check_originals(root, db) if version.to_i >= 20261223000011
       warn "Magenta database schema #{version.strip}"
+    end
+
+    # DiskService shards its random keys into two two-character folders.
+    def check_originals(root, db)
+      sql = <<~SQL
+        SELECT b.key, r.digest FROM workspace_resources r JOIN active_storage_blobs b ON r.blob_id = b.id;
+        SELECT 'invalid', '' FROM revision_assets a JOIN workspace_resources r ON a.workspace_resource_id = r.id
+        JOIN server_file_versions v ON a.server_file_version_id = v.id JOIN server_files f ON v.server_file_id = f.id
+        WHERE f.workspace_id != r.workspace_id LIMIT 1;
+      SQL
+      rows, status = Open3.capture2("sqlite3", "-readonly", db, sql)
+      raise "Cannot read resource inventory" unless status.success?
+
+      rows.each_line do |row|
+        key, digest = row.chomp.split("|", 2)
+        raise "Invalid resource binding" unless /\A[a-z0-9]{28}\z/.match?(key)
+
+        path = File.join(root, "originals", key[0, 2], key[2, 2], key)
+        raise "Missing or damaged original" unless File.file?(path) && Digest::SHA256.file(path).hexdigest == digest
+      end
     end
 
     # Include any uncheckpointed WAL along with its database. SQLite rebuilds shared memory.

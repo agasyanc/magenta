@@ -57,7 +57,7 @@ try {
   assert.equal(owner.codes.length,5)
   const editor = await (await request("/")).text()
   csrf = editor.match(/name="csrf-token" content="([^"]+)"/)?.[1]
-  const content = JSON.stringify({format:"magenta", version:12, id:"example", name:"Example", objects:[], assets:[]})
+  const content = JSON.stringify({format:"magenta", version:12, id:"example", name:"Example", objects:[], assets:[{id:"original",data:"AQID"}]})
   const file = await (await request("/server_files", {name:"Example",content},201)).json()
   console.log("Created owner and document")
   exec("bin/rails", "runner", `
@@ -67,11 +67,12 @@ try {
     grant = team.memberships.create!(user: member, role: "viewer")
     project = team.projects.create!(name: "Private", restricted: true)
     grant.access_rules.create!(project: project, role: "editor")
-    copy = ServerFile.sole.content
+    copy = ServerFile.sole.snapshots.read
     drawing = team.server_files.create!(project: project, name: "Study", content: copy)
     drawing.versions.sole.update!(label: "First draft")
     drawing.update!(content: JSON.parse(copy).merge("name" => "Revision").to_json)
     denied = team.server_files.create!(project: project, name: "Hidden", content: copy)
+    raise unless WorkspaceResource.count == 2 && team.workspace_resources.sole.revision_assets.count == 3
     grant.access_rules.create!(server_file: denied, role: "none")
     drawing.discussions.create!(anchor: {kind: "canvas", x: 1, y: 2}).comments.create!(user: member, body: "Review")
     File.binwrite("storage/upload-test", "example")

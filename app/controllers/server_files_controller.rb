@@ -18,7 +18,8 @@ class ServerFilesController < WorkspaceController
   end
 
   def preview
-    render json: all_files.select(:id, :content, :lock_version).find(params[:id])
+    file = all_files.find(params[:id])
+    render json: { id: file.id, lock_version: file.lock_version, content: file.snapshots.read }
   end
 
   def organize
@@ -54,11 +55,7 @@ class ServerFilesController < WorkspaceController
       when "rename"
         return head :bad_request unless params[:name].is_a?(String)
 
-        name = params[:name].strip
-        content = JSON.parse(file.content).merge("name" => name).to_json
-        return head 413 if content.bytesize > ServerFile::MAX_BYTES
-
-        file.update!(name: name, content: content)
+        file.snapshots.rename!(params[:name].strip)
       else
         return head :bad_request
       end
@@ -96,17 +93,18 @@ class ServerFilesController < WorkspaceController
 
   def show
     since = params[:since]
-    file = files.select(:id, :project_id, :restricted, :name, :lock_version, :created_at, :updated_at)
-      .find_by(id: params[:id], lock_version: since) if since.is_a?(String) && since.match?(/\A[0-9]{1,18}\z/)
-    file ||= files.find(params[:id])
+    number = since.to_i if since.is_a?(String) && since.match?(/\A[0-9]{1,18}\z/)
+    unchanged = files.select(:id, :project_id, :restricted, :name, :lock_version, :created_at, :updated_at)
+      .find_by(id: params[:id], lock_version: number) if number
+    file = unchanged || files.find(params[:id])
     data = file.as_json(only: %i[id name lock_version created_at updated_at])
     data["role"] = @access.file(file) if @access
-    if file.has_attribute?(:content)
-      delta = changes_since(file, since) if @access && params[:delta] == "1"
+    unless unchanged
+      delta = file.snapshots.changes_since(number) if number && @access && params[:delta] == "1"
       if delta
-        data.merge!(delta: delta, from_version: since.to_i)
+        data.merge!(delta: delta, from_version: number)
       else
-        data["content"] = file.content
+        data["content"] = file.snapshots.read
       end
     end
     render json: data
@@ -140,23 +138,13 @@ class ServerFilesController < WorkspaceController
   end
 
   private
-    def changes_since(file, since)
-      return unless since.is_a?(String) && since.match?(/\A[0-9]{1,18}\z/) && since.to_i < file.lock_version
-
-      previous = file.versions.where(number: since.to_i).pick(:content)
-      DocumentDelta.between(previous, file.content) if previous
-    end
-
     def apply_delta(file)
       return head :bad_request unless @access && request.media_type == "application/json" && !params.key?(:content)
       return head 413 if request.raw_post.bytesize > ServerFile::MAX_BYTES * 2
 
       # Preserve nulls in nested array values when parsing serialized artwork.
       delta = JSON.parse(request.raw_post)["delta"]
-      content = DocumentDelta.new(file.content).apply(delta)
-      return head 413 if content.bytesize > ServerFile::MAX_BYTES
-
-      file.update!(content: content)
+      file.snapshots.apply_delta!(delta)
       render json: file, only: %i[id name lock_version updated_at]
     rescue DocumentDelta::Unsupported
       head :unsupported_media_type
@@ -192,7 +180,7 @@ class ServerFilesController < WorkspaceController
     def replay(file)
       require_editor!(file)
       return head :conflict if file.trashed_at
-      return head :conflict unless file.name == params[:name] && file.content == params[:content]
+      return head :conflict unless file.snapshots.matches?(name: params[:name], content: params[:content])
 
       render json: file, only: [ :id, :name, :lock_version, :updated_at ]
     end
@@ -200,9 +188,8 @@ class ServerFilesController < WorkspaceController
     def write(file, status)
       content = params[:content]
       return head :bad_request unless content.is_a?(String) && params[:name].is_a?(String)
-      return head 413 if content.bytesize > ServerFile::MAX_BYTES
 
-      file.update!(name: params[:name].strip, content: content)
+      file.snapshots.write!(name: params[:name].strip, content: content)
       render json: file, only: [ :id, :name, :lock_version, :updated_at ], status: status
     end
 end

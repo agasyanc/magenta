@@ -9,7 +9,55 @@ The same editable document should travel between all three.
 This is a working list. The order reflects current priorities. Dates, pricing
 and plan limits are open questions.
 
-## Milestone · 0.1.0-alpha.2
+## Released · 0.1.0-alpha.3 · Storage and version history
+
+**Goal** — Editing a curve in an image-heavy file should add a revision
+without storing another copy of every original. Keep local files self-contained
+and let users see what occupies space before they decide what to remove.
+
+### Implementation order
+
+1. **[Measure the baseline](docs/storage.md#alpha2-baseline).** Save 100 revisions of one drawing with a 10 MiB
+   image on alpha.2, changing only a point. Record database and upload bytes,
+   backup size, save time and restore time. Repeat on the same machine after
+   migration. Separate image storage from the cost of the scene JSON.
+2. **[Separate originals from revisions](docs/storage.md#storage-schema).** Use Active Storage on local disk.
+   Deduplicate identical bytes within each workspace. Keep document asset IDs
+   stable and resolve references through authorized files and revisions. Cover
+   image fills, patterns and assets referenced only by animation keys. Start
+   with the existing save API and portable export format.
+3. **[Upgrade existing installations](docs/storage.md#migrate-the-full-history).** Read both representations before
+   enabling an interruptible, resumable migration of current files and history.
+   Verify reconstructed documents before retiring embedded copies. Preserve
+   revision numbers, labels, timestamps, permissions and offline save behavior.
+4. **[Show usage in Palka](docs/administration.md#storage).** Give owners a storage breakdown for live files,
+   history, trash and shared originals. Count each original once. Start with
+   advisory limits and show how much a proposed cleanup would actually free.
+5. **[Make retention optional](docs/administration.md#version-retention).** Keep all revisions by default. Offer a preview
+   of hourly, daily and weekly retention. Always protect current and named
+   versions. Recheck references before collecting unused originals, including
+   references from trash and concurrent saves. Document how pruning affects
+   recovery and backup size.
+
+**Optional after storage passes** — Add per-user recent documents across
+devices. Filter by current access and hide trashed files. Keep hard quotas,
+external object storage, paid plans and a new portable file format for later.
+
+### Release checks and follow-up
+
+- [x] Record the [alpha.2 storage baseline](docs/storage.md#alpha2-baseline) and verify both restored histories.
+- [x] Route full documents, previews, history, retries and team deltas through [one snapshot service](docs/storage.md#implemented-snapshot-boundary).
+- [x] [Measure one original across 100 revisions](docs/storage.md#alpha3-working-tree) and verify both restored histories.
+- [ ] Repeat the full benchmark in another workspace and test access revocation.
+- [ ] Open a pre-upgrade file, restore an old revision as a new one and export
+      a portable copy. Reopen it offline in alpha.2 with original images intact.
+- [x] [Interrupt and resume conversion](docs/storage.md#upgrade-rehearsal), preserve in-flight saves and verify all restored versions and originals on empty storage.
+- [x] Restore from trash, preview cleanup and verify protected revisions remain readable.
+- [x] [Rehearse rollback](docs/alpha-3-upgrade.md#rehearsal-results) using a pre-upgrade alpha.2 snapshot.
+- [ ] Finish the open alpha.2 installation, proxy and mail checks below.
+      Run CI, browser regressions and the large-scene benchmark.
+
+## Released · 0.1.0-alpha.2
 
 **Goal** — A designer or small team can install Magenta on one server,
 create the first owner, invite a collaborator and recover the installation
@@ -69,7 +117,7 @@ billing and desktop packaging outside this release.
 - [x] Share repeated image payloads and budget local undo memory.
 - [x] Add a [repeatable editor benchmark](CONTRIBUTING.md#editor-performance).
 - [ ] Reduce the cost of dense, overlapping curve controls at low zoom.
-- [ ] Share embedded resources across stored server revisions.
+- [x] Share embedded resources across stored server revisions.
 
 ## Available · Protect work in progress
 
@@ -113,9 +161,10 @@ again and recover the last draft without overwriting a newer server copy.
 
 ## Phase 4 · Storage and lifecycle
 
-- [ ] Extract resources into Active Storage with workspace-local deduplication and portable export.
+- [x] Extract resources into Active Storage with workspace-local deduplication and portable export.
+- [x] Show workspace, document, revision, trash and resource usage and control migration in [Storage](docs/administration.md#storage).
 - [ ] Meter documents, retained versions, trash and unique resources against quotas.
-- [ ] Add configurable hourly, daily and weekly pruning with named revision protection.
+- [x] Add configurable hourly, daily and weekly pruning with named revision protection.
 - [x] Restore trashed documents and purge after 30 days by default.
 
 ## Deployment and service

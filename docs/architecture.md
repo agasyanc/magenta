@@ -128,12 +128,12 @@ can restrict anonymous editing. Give guests temporary names, colors and IDs.
 
 ## Storage and lifecycle
 
-Today SQLite stores complete native snapshots. The target keeps metadata
-and document structure in SQLite and stores images, custom fonts, previews,
-audio and video through Active Storage on local disk or compatible object
-storage. Deduplicate by SHA-256 inside each workspace. Reassemble portable
-.magenta files with all originals. Purge blobs in background only after
-the last document and revision reference disappears.
+See the [alpha.2 storage measurements and alpha.3 resource design](storage.md).
+
+New revisions store scene data in SQLite and share private Active Storage
+originals by SHA-256 within a workspace. Earlier inline revisions remain
+readable. Exports include all originals. See the [storage schema](storage.md#storage-schema)
+for the current disk layout and recovery rules.
 
 Count current documents, retained versions and unique resources toward
 workspace quotas, including trash. Count the current revision once. Start
@@ -142,7 +142,7 @@ when enabled and 100 MB per resource. These are planned limits. The current
 serialized file limit is 32 MiB. Warn at 80%. At capacity block growth,
 preserve edits, local drafts, downloads, deletion and manual version cleanup.
 
-Run configurable Solid Queue retention jobs. Keep current and named versions
+[Version retention](administration.md#version-retention) is opt-in. Keep current and named versions
 indefinitely. Keep all revisions for 24 hours, then the last per hour through
 day seven, the last per day through day 30 and the last per week thereafter.
 Allow disabling pruning. Trash keeps all revisions and pauses pruning for
@@ -175,7 +175,7 @@ For incremental reads the server compares the requested historical version
 with the current snapshot. This covers missed updates in one response.
 Opening a file, missing history, replacing a document or upgrading a legacy
 drawing can require a full snapshot. Explicit offline queue entries remain
-self-contained. The server still stores complete versions in SQLite.
+self-contained. The server shares identical originals across revisions.
 
 On stale writes the client merges the acknowledged base, local checkpoint
 and latest server document. Object, contour and node lists use stable IDs.

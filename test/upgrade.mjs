@@ -1,20 +1,24 @@
-// Run from the checkout root with a local Docker Engine and the alpha.1 tag.
+// Run from the checkout root with a local Docker Engine and the alpha.2 tag. Pass --alpha1 for the older baseline.
 import assert from "node:assert/strict"
 import {execFileSync} from "node:child_process"
 import {randomBytes} from "node:crypto"
-import {copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from "node:fs"
+import {copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync} from "node:fs"
 import {tmpdir} from "node:os"
 import {join} from "node:path"
 import {setTimeout as sleep} from "node:timers/promises"
 
-const tag = "v0.1.0-alpha.1"
+const legacy = process.argv.includes("--alpha1")
+const source = legacy ? "alpha.1" : "alpha.2"
+const tag = "v0.1.0-"+source
+const schema = legacy ? "20261223000007" : "20261223000009"
 const root = process.cwd()
 const project = "magenta-upgrade-"+randomBytes(6).toString("hex")
 const rollback = project+"-rollback"
+const recovery = project+"-recovery"
 const cwd = mkdtempSync(join(tmpdir(),project))
-const old = join(cwd,"alpha1")
-const previous = project+"-app:alpha1"
-const candidate = project+"-app:alpha2"
+const old = join(cwd,source)
+const previous = project+"-app:"+source
+const candidate = project+"-app:alpha3"
 const env = {...process.env}
 for (const key of Object.keys(env)) if (/^(MAGENTA_|SMTP_|COMPOSE_|SECRET_KEY_BASE)/.test(key)) delete env[key]
 Object.assign(env,{COMPOSE_PROJECT_NAME:project,MAGENTA_PORT:"0"})
@@ -70,7 +74,13 @@ const seed = `
   grant = team.memberships.create!(user: member, role: "viewer")
   project = team.projects.create!(name: "Private", restricted: true)
   grant.access_rules.create!(project: project, role: "editor")
+  AdminEvent.create!(actor: owner, operation: "Initial setup") if defined?(AdminEvent)
   bloom = File.read("examples/bloom.magenta")
+  image = JSON.parse(bloom)
+  image.fetch("assets") << { id: "original", data: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=" }
+  image.fetch("objects") << { type: "image", assetId: "original", id: "photo",
+    center: { x: 0, y: 0 }, width: 100, height: 100, rotation: 0 }
+  bloom = image.to_json
   personal = owner.personal_workspace
   personal.server_files.create!(name: "Personal", content: bloom, favorite: true)
   personal.server_files.create!(name: "Trash", content: bloom, trashed_at: Time.current)
@@ -82,7 +92,7 @@ const seed = `
   hidden = team.server_files.create!(name: "Hidden", project: project, content: bloom)
   grant.access_rules.create!(server_file: hidden, role: "none")
   File.binwrite("storage/upload-test", "example")
-  puts [team.id, drawing.id, hidden.id].to_json
+  puts [team.id, drawing.id, hidden.id, bloom].to_json
 `
 
 // Compare the values of every pre-existing column, including IDs, salts and timestamps.
@@ -91,13 +101,25 @@ function snapshot() {
   return JSON.parse(runner(`
     db = ActiveRecord::Base.connection
     raise unless File.binread("storage/upload-test") == "example"
-    result = %w[users instance_settings invitations workspaces memberships access_rules
-      projects server_files server_file_versions recovery_codes discussions comments team_favorites].to_h do |table|
+    tables = %w[users instance_settings invitations workspaces memberships access_rules
+      projects server_files server_file_versions recovery_codes discussions comments team_favorites]
+    tables << "admin_events" unless ${legacy}
+    result = tables.to_h do |table|
       rows = db.select_all("SELECT * FROM #{table} ORDER BY id").to_a
       raise "Empty #{table}" if rows.empty?
       ignored = {"users" => %w[session_version suspended_at activation_pending],
         "instance_settings" => %w[setup_digest setup_expires_at]}.fetch(table, [])
-      [table, [rows.size, Digest::SHA256.hexdigest(rows.map { |row| row.except(*ignored).sort }.to_json)]]
+      ignored = [] unless ${legacy}
+      rows.each do |row|
+        next unless row["portable_digest"]
+        if table == "server_files"
+          row["content"] = ServerFile.find(row.fetch("id")).snapshots.read
+        elsif table == "server_file_versions"
+          revision = ServerFileVersion.find(row.fetch("id"))
+          row["content"] = revision.server_file.snapshots.read_version(revision)
+        end
+      end
+      [table, [rows.size, Digest::SHA256.hexdigest(rows.map { |row| row.except(*ignored, "portable_digest").sort }.to_json)]]
     end
     puts result.to_json
   `))
@@ -110,7 +132,6 @@ try {
   writeFileSync(join(cwd,".env"),"SECRET_KEY_BASE="+randomBytes(64).toString("hex")+"\n",{mode:0o600})
   run("git","-C",root,"archive","-o",join(cwd,"release.tar"),tag)
   run("tar","-xf","release.tar","-C",old)
-  const bloom=readFileSync(join(old,"examples/bloom.magenta"),"utf8")
   selectImage(previous)
   // Use one toolchain for both revisions. Only application code and its dependencies vary.
   docker("build","-f",join(root,"Dockerfile"),"-t",previous,old)
@@ -118,7 +139,7 @@ try {
   const address=compose("port","web","3000")
   env.MAGENTA_PORT=address.split(":").at(-1)
   base="http://"+address
-  const [team,file,hidden]=JSON.parse(runner(seed))
+  const [team,file,hidden,bloom]=JSON.parse(runner(seed))
   const files="/teams/"+team+"/server_files/"
   for (const who of ["owner","user","guest"]) {
     await request(who,"/")
@@ -126,10 +147,10 @@ try {
   }
   const guest=await request("guest","/server_files","POST",{name:"Guest",content:bloom},201)
   const key=(await request("user","/account")).teams[0].key
-  async function check(alpha2) {
+  async function check(upgraded) {
     assert.equal(compose("port","web","3000"),address)
-    assert.equal(sql("SELECT max(version) FROM schema_migrations"),alpha2?"20261223000009":"20261223000007")
-    assert.equal(sql("SELECT count(*) FROM sqlite_master WHERE name='admin_events'"),alpha2?"1":"0")
+    assert.equal(sql("SELECT max(version) FROM schema_migrations"),upgraded?"20261223000013":schema)
+    assert.equal(sql("SELECT count(*) FROM sqlite_master WHERE name='admin_events'"),upgraded || !legacy?"1":"0")
     assert.equal(sql("PRAGMA integrity_check; PRAGMA foreign_key_check"),"ok")
     await request("owner","/")
     assert.equal((await request("owner","/account")).user.role,"owner")
@@ -145,7 +166,7 @@ try {
     assert.equal((await get(file+"/versions/0")).label,"First draft")
     assert.equal((await get(file+"/discussions")).threads[0].comments[0].body,"Review")
     await request("owner","/setup","GET",undefined,404)
-    if (alpha2) {
+    if (upgraded || !legacy) {
       const state=await request("owner","/admin/state")
       assert.equal(state.values.trash_days,60)
       assert.equal(state.values.team_creation,"admins")
@@ -157,7 +178,7 @@ try {
 
   await check(false)
   const baseline=snapshot()
-  console.log("alpha.1 baseline",Object.fromEntries(Object.entries(baseline).map(([k,v])=>[k,v[0]])))
+  console.log(source+" baseline",Object.fromEntries(Object.entries(baseline).map(([k,v])=>[k,v[0]])))
   compose("stop","worker")
   const job=runner("puts PurgeTrashJob.perform_later.job_id")
   assert.match(job,/^[a-f0-9-]{36}$/)
@@ -175,16 +196,52 @@ try {
   assert.deepEqual(snapshot(),baseline)
   for (let i=0;i<30 && !jobDone();i++) await sleep(1000)
   assert.ok(jobDone())
-  console.log("alpha.2 preserved all original rows, sessions, guest storage, grants, versions, upload and job")
+  console.log("alpha.3 preserved all original rows, sessions, guest storage, grants, versions, upload and job")
+  const resources = action=>exec("bin/rails","magenta:resources:"+action)
+  assert.match(resources("check"),/pending=6\b/)
+  assert.match(resources("migrate"),/Converted=6\b/)
+  assert.match(resources("migrate"),/Converted=0\b/)
+  assert.match(resources("check"),/verified=6 originals=3 failures=0/)
+  assert.deepEqual(snapshot(),baseline)
+  await check(true)
+  assert.equal(runner("puts VersionRetention.current.enabled?"),"false")
+  console.log("Verified all portable history after migration, including trash and three isolated originals")
   await request("user","/")
-  await request("user",files+file,"PATCH",{name:"Only in alpha.2",lock_version:drawing.lock_version,content:bloom},200,key)
+  await request("user",files+file,"PATCH",{name:"Only in alpha.3",lock_version:drawing.lock_version,content:bloom},200,key)
   assert.equal((await request("user",files+file+"/versions","GET",undefined,200,key)).length,3)
   await request("owner","/admin/users","POST",{name:"New",email:"new@example.test"},201)
   assert.equal(sql("SELECT count(*) FROM users"),"3")
+  const upgradedRows=snapshot()
+  const after="after-upgrade.magenta-backup"
+  run("bin/backup",after)
+  run("bin/restore","--verify",after)
+  assert.deepEqual(snapshot(),upgradedRows)
+  compose("down")
+  env.COMPOSE_PROJECT_NAME=recovery
+  run("bin/restore",after)
+  up()
+  assert.deepEqual(snapshot(),upgradedRows)
+  assert.equal(sql("PRAGMA integrity_check; PRAGMA foreign_key_check"),"ok")
+  assert.match(resources("check"),/verified=7 originals=3 failures=0/)
+  const recovered=await request("user",files+file,"GET",undefined,200,key)
+  assert.equal(recovered.content,bloom)
+  assert.equal(recovered.name,"Only in alpha.3")
+  await request("user",files+hidden,"GET",undefined,404,key)
+  await request("user","/")
+  await request("user",files+file,"PATCH",{name:"After recovery",lock_version:recovered.lock_version,content:bloom},200,key)
+  assert.equal((await request("user",files+file+"/versions","GET",undefined,200,key)).length,4)
+  console.log("Fresh alpha.3 restore preserved new changes, original bytes, access and writes")
   compose("down")
 
   // Preserve the upgraded storage while the old service runs on a different volume.
   env.COMPOSE_PROJECT_NAME=rollback
+  selectImage(previous)
+  if (!legacy) {
+    assert.throws(()=>execFileSync("bin/restore",["--verify",after],{cwd,env,stdio:"pipe"}),
+      /Database requires a newer Magenta release/)
+    console.log("alpha.2 refused the newer archive before restore")
+  }
+  if (legacy) selectImage(candidate)
   run("bin/restore",backup)
   selectImage(previous)
   up()
@@ -194,9 +251,9 @@ try {
   await request("user","/")
   await request("user",files+file,"PATCH",{name:"After rollback",lock_version:restored.lock_version,content:bloom},200,key)
   assert.equal((await request("user",files+file,"GET",undefined,200,key)).name,"After rollback")
-  console.log("Rollback passed: original schema and rows restored, later changes absent, alpha.1 writes work")
+  console.log("Rollback passed: original schema and rows restored, later changes absent, "+source+" writes work")
 } finally {
-  for (const name of [rollback,project]) {
+  for (const name of [rollback,recovery,project]) {
     env.COMPOSE_PROJECT_NAME=name
     compose("down","--volumes")
   }

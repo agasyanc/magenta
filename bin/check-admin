@@ -9,8 +9,22 @@ ENV.delete("MAGENTA_REGISTRATION")
 check_browser("admin", mode: "team", local: false) do
   ENV["MAGENTA_BACKUP_DIR"] = File.join(File.dirname(ActiveRecord::Base.connection_db_config.database), "backups")
   password = SecureRandom.hex(16)
-  User.create!(name: "Studio owner", email: "owner@example.test", password: password, role: "owner")
+  owner = User.create!(name: "Studio owner", email: "owner@example.test", password: password, role: "owner")
   User.create!(name: "Mira", email: "mira@example.test", password: password)
   User.create!(name: "Yuri", email: "yuri@example.test", password: password, pending_approval: true)
+  space = owner.personal_workspace
+  base = { format: "magenta", version: 12, id: "art", name: "Poster", objects: [], assets: [] }
+  file = space.server_files.create!(name: "Poster", content: base.to_json)
+  image = base.merge(assets: [ { id: "picture", data: "AQID" } ]).to_json
+  file.update_columns(content: image)
+  ServerFileVersion.where(server_file_id: file.id).update_all(content: image)
+  space.server_files.create!(name: "Discarded", content: base.to_json, trashed_at: Time.current)
+  history = User.find_by!(name: "Mira").personal_workspace.server_files.build
+  4.times do |index|
+    assets = index == 0 ? [ { id: "old", data: "BAUG" } ] : []
+    history.update!(name: "Draft", content: base.merge(name: "Draft #{index}", assets: assets).to_json)
+    history.versions.where(number: index).update_all(created_at: 4.days.ago.beginning_of_hour + index.minutes)
+  end
+  history.versions.find_by!(number: 1).update!(label: "Milestone")
   { "CHECK_PASSWORD" => password }
 end

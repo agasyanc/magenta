@@ -12,14 +12,29 @@ class ServerFile < ApplicationRecord
 
   has_many :discussions, foreign_key: :server_file_id, primary_key: :id
   has_many :versions, foreign_key: :server_file_id, primary_key: :id, inverse_of: :server_file, class_name: "ServerFileVersion", dependent: :delete_all
-  after_save :record_version, if: -> { saved_change_to_id? || saved_change_to_lock_version? }
+  around_save :persist_snapshot
+  after_destroy :release_originals
 
   belongs_to :workspace, foreign_key: :workspace_id
   after_update_commit :announce_revision, if: :saved_change_to_lock_version?
   validates :name, presence: true, length: { maximum: 120 }
   validate :magenta_document, if: :will_save_change_to_content?
 
+  def snapshots
+    DocumentSnapshots.new(self)
+  end
+
   private
+    def persist_snapshot(&save)
+      snapshots.persist!(&save)
+    end
+
+    # Revision bindings cascade on permanent deletion. Trashing a file
+    # does not invoke this callback. Blob purge waits for commit.
+    def release_originals
+      WorkspaceResource.where(workspace_id: workspace_id, unreferenced_at: nil).where.missing(:revision_assets).find_each(&:destroy!)
+    end
+
     def announce_revision
       DocumentChannel.publish(id, type: "revision", revision: lock_version) if workspace.kind == "team"
     rescue StandardError => error
@@ -29,10 +44,6 @@ class ServerFile < ApplicationRecord
 
     def same_workspace
       errors.add(:project, :invalid) if project_id && project&.workspace_id != workspace_id
-    end
-
-    def record_version
-      versions.create!(number: lock_version, name: name, content: content, created_at: updated_at)
     end
 
     def magenta_document

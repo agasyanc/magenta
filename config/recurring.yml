@@ -16,3 +16,6 @@ production:
   purge_trash:
     class: PurgeTrashJob
     schedule: every hour at minute 24
+  prune_versions:
+    class: PruneVersionsJob
+    schedule: every hour at minute 42

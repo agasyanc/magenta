@@ -100,7 +100,7 @@ class AccountsTest < ActionDispatch::IntegrationTest
     @settings.update!(guest_storage: true)
     get root_path
     key = css_select("canvas").first["data-workspace"]
-    content = { format: "magenta", version: 12, name: "File", id: "abc", objects: [], assets: [] }.to_json
+    content = { format: "magenta", version: 12, name: "File", id: "abc", objects: [], assets: [ { id: "original", data: "AQID" } ] }.to_json
     guest = Workspace.find_by!(sync_key: key)
     project = guest.projects.create!(name: "Print")
     file = guest.server_files.create!(content: content, name: "File", project: project, favorite: true)
@@ -109,6 +109,8 @@ class AccountsTest < ActionDispatch::IntegrationTest
     post register_account_path, params: @credentials, as: :json
     claim = response.parsed_body.slice("guest_key", "count", "workspace")
     destination = Workspace.find_by!(sync_key: claim["workspace"])
+    destination.server_files.create!(content: content, name: "Existing")
+    original_id = destination.workspace_resources.sole.id
     destination.projects.create!(name: "Print")
     assert_equal 1, claim["count"]
     get server_file_path(file)
@@ -121,6 +123,10 @@ class AccountsTest < ActionDispatch::IntegrationTest
     file = ServerFile.find(file.id)
     assert_equal 1, file.lock_version
     assert_equal versions, file.versions.ids
+    assert_empty guest.workspace_resources
+    assert_equal original_id, destination.workspace_resources.sole.id
+    assert_equal content, file.snapshots.read
+    assert_equal content, file.snapshots.read_version(file.versions.find_by!(number: 0))
     assert_equal claim["workspace"], file.workspace.sync_key
     assert_equal "Print (2)", file.project.name
     assert_equal destination, file.project.workspace

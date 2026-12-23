@@ -78,8 +78,8 @@ dependencies installed and [the Team check](../test/upgrade.mjs) with
 Node.js, a local Docker Engine and Compose.
 
 ```sh
-ruby test/upgrade_personal.rb
-node test/upgrade.mjs
+ruby test/upgrade_personal.rb --alpha1
+node test/upgrade.mjs --alpha1
 ```
 
 Both checks create synthetic data using the tagged application and compare

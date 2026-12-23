@@ -65,6 +65,31 @@ class InstallationBackupTest < ActiveSupport::TestCase
     assert_raises(RuntimeError) { backup }
   end
 
+  test "a resource inventory requires the matching original in the archive" do
+    key = "a" * 28
+    folder = File.join(@source, "originals", "aa", "aa")
+    FileUtils.mkdir_p(folder)
+    path = File.join(folder, key)
+    SQLite3::Database.open(File.join(@source, "production.sqlite3")) do |db|
+      db.execute_batch(<<~SQL)
+        UPDATE schema_migrations SET version = '20261223000011';
+        CREATE TABLE active_storage_blobs (id INTEGER, key TEXT);
+        CREATE TABLE workspace_resources (id INTEGER, blob_id INTEGER, digest TEXT, workspace_id INTEGER);
+        CREATE TABLE revision_assets (workspace_resource_id INTEGER, server_file_version_id INTEGER);
+        ALTER TABLE server_file_versions ADD server_file_id INTEGER;
+        ALTER TABLE server_files ADD workspace_id INTEGER;
+      SQL
+      db.execute("INSERT INTO active_storage_blobs VALUES (1, ?)", [ key ])
+      db.execute("INSERT INTO workspace_resources VALUES (1, 1, ?, 1)", [ Digest::SHA256.hexdigest(@upload) ])
+    end
+    assert_raises(RuntimeError) { backup }
+    File.binwrite(path, "damaged")
+    assert_raises(RuntimeError) { backup }
+    File.binwrite(path, @upload)
+    run_import(backup)
+    assert_equal @upload, File.binread(File.join(@target, "originals", "aa", "aa", key))
+  end
+
   private
     def backup
       output = StringIO.new

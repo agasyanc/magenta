@@ -1,3 +1,4 @@
+import { storagePanel } from "./admin_storage"
 import { Button, Checkbox, Dialog, Input, Select, Toggle } from "@agasyanc/palka/ui"
 
 type Member = {
@@ -11,7 +12,7 @@ type State = {
   values:Settings, managed:string[], version:string, backups:Backup[],
   full:boolean, events:{actor:string,operation:string,subject:string,at:string}[]
 }
-type Tab = "Users" | "Server" | "Backups" | "Activity"
+type Tab = "Users" | "Server" | "Storage" | "Backups" | "Activity"
 type Action = () => void | Promise<void>
 
 function node<K extends keyof HTMLElementTagNameMap>(tag:K, cls="", text="") {
@@ -305,7 +306,7 @@ export function bindAdmin() {
     const me=state.users.find(u=>u.id===state.me)!
     document.querySelector("#ad-identity")!.replaceChildren(node("strong","",me.name),node("div","ad-muted",me.role+" · "+state.mode))
     tabs.replaceChildren()
-    const available:Tab[]=state.owner ? ["Users","Server","Backups","Activity"] : ["Users"]
+    const available:Tab[]=state.owner ? ["Users","Server","Storage","Backups","Activity"] : ["Users"]
     if (!available.includes(active)) active="Users"
     for (const tab of available) {
       const toggle=new Toggle({label:tab,controlled:true,onChange:()=>{
@@ -318,6 +319,17 @@ export function bindAdmin() {
     }
     if (active==="Users") users()
     if (active==="Server") settings()
+    if (active==="Storage") {
+      heading("All workspaces · Logical usage and server maintenance",button("Refresh",refresh))
+      const poll=(action:Action)=>{
+        timer=window.setTimeout(()=>{
+          if (active!=="Storage") return
+          if (dialog || busy) poll(action)
+          else void run(action)
+        },2000)
+      }
+      await storagePanel({content,request,button,confirm,refresh,poll,run})
+    }
     if (active==="Backups") backups()
     if (active==="Activity") {
       heading("Most recent 100 administrative actions")

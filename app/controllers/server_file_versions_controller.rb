@@ -1,4 +1,6 @@
 class ServerFileVersionsController < WorkspaceController
+  rescue_from DocumentSnapshots::InvalidRestore, with: -> { head :unprocessable_content }
+
   SUMMARY = %i[number label name created_at].freeze
   PAGE_SIZE = 50
 
@@ -13,7 +15,7 @@ class ServerFileVersionsController < WorkspaceController
   end
 
   def show
-    render json: version, only: SUMMARY + [ :content ]
+    render json: version.as_json(only: SUMMARY).merge(content: file.snapshots.read_version(version))
   end
 
   def update
@@ -28,17 +30,13 @@ class ServerFileVersionsController < WorkspaceController
   def restore
     require_editor!(file)
     return head :conflict unless params[:lock_version] == file.lock_version
-    return head :unprocessable_content unless version.number < file.lock_version
-
-    # Even an identical older snapshot gets a distinct revision.
-    file.content_will_change!
-    file.update!(name: version.name, content: version.content)
-    render json: file, only: %i[id name content lock_version updated_at]
+    file.snapshots.restore!(version)
+    render json: file.as_json(only: %i[id name lock_version updated_at]).merge(content: file.snapshots.read)
   end
 
   private
     def file
-      @file ||= (action_name == "restore" ? files : files.select(:id, :project_id, :restricted)).find(params[:server_file_id])
+      @file ||= (action_name == "restore" ? files : files.select(:id, :workspace_id, :project_id, :restricted)).find(params[:server_file_id])
     end
 
     def version

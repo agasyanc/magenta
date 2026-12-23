@@ -4,11 +4,14 @@ class AdminController < ApplicationController
   FIELDS = %i[registration team_creation guest_access guest_storage trash_days].freeze
   USER_FIELDS = %i[id name email role pending_approval activation_pending verified_at suspended_at].freeze
   before_action :authorize_panel
-  before_action :require_owner, only: %i[settings backup download remove_backup]
-  before_action :confirm_password, only: %i[backup download remove_backup]
-  rate_limit to: 30, within: 3.minutes, except: %i[show state]
+  before_action :require_owner, only: %i[settings backup download remove_backup storage storage_details migration_status migration retention_preview retention]
+  before_action :confirm_password, only: %i[backup download remove_backup migration retention]
+  rate_limit to: 30, within: 3.minutes, except: %i[show state storage storage_details migration_status]
+  rescue_from VersionCleanup::Changed, with: -> {
+    render json: { error: "The policy or cleanup candidates changed. Refresh and preview again." }, status: :conflict
+  }
   rescue_from ActiveRecord::RecordNotFound, with: -> { head :not_found }
-  rescue_from ActiveRecord::RecordNotUnique, with: -> { head :conflict }
+  rescue_from ActiveRecord::RecordNotUnique, ResourceMigrationRun::Conflict, with: -> { head :conflict }
   rescue_from ActiveRecord::RecordInvalid, with: ->(error) {
     render json: { error: error.record.errors.full_messages.first }, status: :unprocessable_content
   }
@@ -96,6 +99,76 @@ class AdminController < ApplicationController
     head :no_content
   end
 
+  def storage
+    render json: StorageUsage.new(@account).overview.merge(migration: ResourceMigrationRun.last&.report,
+      retention: VersionRetention.current.report)
+  end
+
+  def storage_details
+    offset = params.fetch(:offset, "0").to_s
+    return head :bad_request unless offset.match?(/\A[0-9]{1,9}\z/)
+
+    render json: StorageUsage.new(@account).details(Workspace.find(params[:id]), params[:section], offset.to_i, file_id: params[:file_id])
+  end
+
+  def retention_preview
+    policy = VersionRetention.current
+    assign_retention(policy)
+    render json: VersionCleanup.new(policy).preview
+  end
+
+  def retention
+    policy = VersionRetention.current
+    policy.with_lock do
+      raise VersionCleanup::Changed unless policy.lock_version == params[:lock_version]
+
+      case params.expect(:operation)
+      when "disable"
+        policy.update!(enabled: false)
+        audit("Disabled version cleanup", "All workspaces")
+      when "save"
+        assign_retention(policy)
+        VersionCleanup.new(policy).confirm!(params.expect(:token))
+        policy.save!
+        audit("Updated version retention", policy.slice(*VersionRetention::FIELDS).to_json)
+      when "clean"
+        raise Invalid, "Finish the backup or migration before cleanup." if VersionRetention.busy?
+
+        cleanup = VersionCleanup.new(policy)
+        cleanup.confirm!(params.expect(:token))
+        cleanup.apply!(source: "manual")
+        audit("Cleaned version history", cleanup.summary.to_json)
+      else
+        raise Invalid, "Unknown retention action."
+      end
+    end
+    render json: policy.report
+  end
+
+  def migration_status
+    render json: { migration: ResourceMigrationRun.last&.report }
+  end
+
+  def migration
+    operation = params.expect(:operation)
+    run = ResourceMigrationRun.transaction do
+      record = case operation
+      when "check", "migrate"
+        ResourceMigrationRun.start!(operation)
+      when "pause", "resume", "stop"
+        current = ResourceMigrationRun.find(params.expect(:id))
+        current.control!(operation)
+        current
+      else
+        raise Invalid, "Unknown migration action."
+      end
+      audit("Storage #{operation}", "Run ##{record.id}")
+      record
+    end
+    run.enqueue! if run.status == "queued"
+    render json: run.report, status: :accepted
+  end
+
   def backup
     id = ServerBackup.enqueue
     return head :conflict unless id
@@ -118,6 +191,19 @@ class AdminController < ApplicationController
   end
 
   private
+    def assign_retention(policy)
+      raise VersionCleanup::Changed unless policy.lock_version == params[:lock_version]
+
+      values = params.expect(policy: VersionRetention::FIELDS)
+      VersionRetention::FIELDS.each do |key|
+        value = values[key]
+        valid = key == :enabled ? [ true, false ].include?(value) : value.is_a?(Integer)
+        raise Invalid, "Invalid retention settings." unless valid
+      end
+      policy.assign_attributes(values)
+      policy.validate!
+    end
+
     def authorize_panel
       head :forbidden unless owner? || (@account&.role == "admin" && @settings.mode == "team")
     end

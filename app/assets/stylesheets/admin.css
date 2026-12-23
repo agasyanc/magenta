@@ -60,3 +60,42 @@
   .ad-row { padding: 15px; }
   .ad-heading h1 { font-size: 23px; }
 }
+
+.st-summary, .st-migration { padding: 20px 22px; }
+.st-summary, .st-explorer, .st-migration { display: grid; grid-template-columns: minmax(0,1fr); gap: 14px; font-variant-numeric: tabular-nums; }
+.st-total, .st-line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+.st-line { justify-content: space-between; font-size: 13px; }
+.st-total strong { font-size: 26px; letter-spacing: -.6px; }
+.st-bar { background: #f0eff4; height: 12px; border-radius: 6px; overflow: hidden; display: flex; }
+.st-current { background: #cc006a; }
+.st-history { background: #8861d0; }
+.st-trash { background: #e89a35; }
+.st-resources { background: #008984; }
+.st-legend { display: grid; gap: 14px 8px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.st-legend i { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; }
+.st-legend strong { font-size: 16px; }
+.st-disk { padding: 0 3px; }
+.st-migration .ad-heading, .st-explorer .ad-heading { margin: 0; }
+.st-migration progress { width: 100%; accent-color: #c90069; height: 10px; }
+.st-error { color: #a0004a; font-size: 13px; overflow-wrap: anywhere; }
+.st-explorer { margin-top: 10px; }
+.st-explorer h2 { font-size: 18px; letter-spacing: -.3px; margin: 0; overflow-wrap: anywhere; }
+#administration .st-explorer [aria-pressed=true] { border-color: #ffc2df; background: #ffe4f2; color: #a90058; }
+@media (max-width: 930px) {
+  .st-legend { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .st-summary, .st-migration { padding: 16px; }
+}
+
+.st-retention { padding: 20px 22px; }
+.st-retention .ad-heading { margin: 0; }
+.st-retention > .ad-muted { margin-top: 10px; }
+.st-policy:not([hidden]), .st-result { display: grid; gap: 14px; grid-template-columns: minmax(0,1fr); }
+.st-policy { margin-top: 16px; border-top: 1px solid #eeedf2; padding-top: 16px; }
+.st-auto { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.st-fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(158px,100%),1fr)); gap: 12px; }
+.st-fields label { font-size: 13px; font-weight: 550; }
+#administration .st-fields input[type=number] { width: 100%; margin-top: 5px; }
+.st-policy .st-error:empty, .st-preview:empty { display: none; }
+.st-result { padding: 14px; border-radius: 12px; gap: 6px; background: #f7f7fa; }
+.st-result button { justify-self: start; margin-top: 6px; }
+@media (max-width: 760px) { .st-retention { padding: 16px; } }
