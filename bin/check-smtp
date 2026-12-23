@@ -1,0 +1,12 @@
+#!/usr/bin/env ruby
+require_relative "../test/browser/server"
+require_relative "../test/browser/smtp"
+
+%w[SMTP_USERNAME SMTP_PASSWORD MAGENTA_REGISTRATION MAGENTA_GUEST_ACCESS MAGENTA_GUEST_STORAGE].each { |key| ENV.delete(key) }
+TestInbox.open do |inbox|
+  check_browser("smtp", mode: nil, local: false, migrate: true) do |port|
+    ENV["MAGENTA_PUBLIC_URL"] = "http://127.0.0.1:#{port}"
+    ActionMailer::Base.raise_delivery_errors = true
+    { "CHECK_TOKEN" => InstanceSetup.issue!, "CHECK_INBOX" => inbox }
+  end
+end

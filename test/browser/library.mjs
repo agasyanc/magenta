@@ -16,6 +16,7 @@ async function editor(t) {
     assert.deepEqual(errors,[])
   })
   await page.goto(url)
+  await page.getByRole("button",{name:"Blank canvas",exact:true}).click()
   await page.waitForSelector("#file-state.palka-button")
   const library=page.locator("#server-files")
   const popup=page.locator(".library-action[open]")
@@ -137,7 +138,7 @@ test("label, download and restore a version while retaining the later drawing",a
 })
 
 test("large embedded PNG survives server save, preview and reopen",async t=>{
-  const {page,library,state,create,menu,click,list}=await editor(t)
+  const {page,library,state,create,menu,click,list,section}=await editor(t)
   page.setDefaultTimeout(60000)
   // High entropy keeps the generated PNG large even after compression.
   await page.locator("canvas").first().evaluate(async canvas=>{
@@ -163,8 +164,7 @@ test("large embedded PNG survives server save, preview and reopen",async t=>{
   await create("Large")
   assert.ok(JSON.stringify(await list()).length<4096)
   await page.reload()
-  await page.waitForSelector("#file-state.palka-button")
-  await menu()
+  await section("All files")
   await library.getByRole("button",{name:"Open Large"}).locator("img").waitFor()
   await click("Open Large")
   await page.getByText("Opened from server · Large",{exact:true}).waitFor()

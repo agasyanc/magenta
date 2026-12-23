@@ -128,3 +128,21 @@ test("coalesced project saves retain the intended folder and allow recovery if i
   assert.deepEqual(sent,[[42,"version 2"],[undefined,"version 2"]])
   assert.equal(rows.size,0)
 })
+
+test("denied updates detach the latest checkpoint without deleting or retrying the queue",async()=>{
+  for (const status of [403,404]) {
+    let calls=0
+    const {queue,rows,events,save}=setup(async()=>{
+      calls++
+      await save(job("newer",handle))
+      throw new ServerError(status,"access ended")
+    })
+    await save(job("older",handle))
+    await queue.pump()
+    await queue.pump()
+    assert.equal(calls,1)
+    assert.equal(rows.get("session").issue,"access ended")
+    assert.equal(await rows.get("session").next.file.blob.text(),"newer")
+    assert.deepEqual(events,[{id:"session",request:"newer",denied:handle.id}])
+  }
+})

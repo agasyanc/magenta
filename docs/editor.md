@@ -46,8 +46,9 @@ Use [instance settings](architecture.md#settings-and-setup) to configure access.
 
 ### Upgrading an existing installation
 
-For a server or local profile already on alpha.1, follow the
-[alpha.2 upgrade and rollback guide](alpha-2-upgrade.md). The steps below
+Follow the upgrade and rollback guide for your starting version,
+[alpha.3](alpha-4-upgrade.md), [alpha.2](alpha-3-upgrade.md) or
+[alpha.1](alpha-2-upgrade.md). The steps below
 cover the earlier transition to workspace storage.
 
 1. Finish pending saves, download important documents and stop the server
@@ -74,7 +75,21 @@ in the browser. See the [first alpha audit](alpha-audit.md) for the tested path.
 
 ### File manager
 
-Choose **Magenta → Server files**. For [team workspaces](teams.md), select
+Signed-in users and local Personal profiles start in the Palka file manager.
+Select **Blank canvas** or press Escape to draw immediately. Bookmark
+`/?canvas` to skip this screen. Guests start on the canvas. Recovery prompts
+and account links take priority over the start screen.
+
+**Recent** lists up to 50 server documents opened by this account across
+personal and team workspaces. Open a card to switch to its workspace.
+The list refreshes when the window regains focus, after reconnecting and
+every 20 seconds while Recent is visible. The × on a card removes the
+entry for this account on all devices. The document remains in its project.
+Only successful opens count. Previews, saves, version browsing, guest
+activity and local files stay out of this history. Documents in trash and
+documents you no longer have permission to see are hidden.
+
+From the canvas, choose **Magenta → Server files**. For [team workspaces](teams.md), select
 the workspace beside your avatar first. All files starts with the most recently
 modified documents. Filter by name, sort alphabetically, or select a
 project, Favorites or Unfiled. Click a preview to open a document. The
@@ -150,6 +165,17 @@ The first edit starts an IndexedDB write immediately. Subsequent edits are
 batched for up to 400 ms. Drafts include embedded images, animation and text
 being typed. Each open file session has its own draft. Drafts stay in this
 browser profile on this origin. They do not update a server file.
+
+The recovery list follows the signed-in account across its workspaces.
+Sign back in with the same account and browser profile to recover edits
+after a session ends. Guest drafts and older drafts without account
+information remain in the guest recovery list where guest editing is
+available. Local browser storage is shared by the profile.
+
+If a team update is denied after reconnecting, the queue keeps the saved
+checkpoint for download. The current drawing becomes a local draft,
+including edits made after that checkpoint. Download a copy before closing
+the tab if you have lost access to the team.
 
 After an interruption, choose **Restore** to open a local copy, **Download**
 to keep a native file, or **Discard** and confirm to remove a draft. Closing

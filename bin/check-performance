@@ -1,4 +1,6 @@
 #!/usr/bin/env ruby
 require_relative "../test/browser/server"
 
-check_browser("performance", mode: "personal")
+check_browser("performance", mode: "personal") do
+  { "CHECK_IMAGE_OPENS" => ARGV.include?("--image-opens") ? "1" : nil }
+end

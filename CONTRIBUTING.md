@@ -61,6 +61,18 @@ against Rails. Each comparison reads the saved file and downloads both
 canvases. Use [the manual demo](docs/teams.md#test-with-two-users-locally)
 to inspect the interactions yourself.
 
+Run `bin/check-https` with Chrome and an OpenSSL CLI supporting `req -addext`.
+It builds a temporary production copy with separate SQLite databases,
+Solid Cable and a loopback TLS proxy. Chrome trusts the temporary certificate
+by public key for this run. The proxy preserves Host, sets X-Forwarded-Proto
+to https and forwards WebSocket upgrades on `/cable`.
+
+Two Chrome profiles open the same team document. The test stops the Rails
+process while both tabs stay open, checks that each profile retains its own
+edit during HTTP 503 responses, then starts a new process with the same
+databases and secret. It checks WSS reconnection, presence, live previews,
+merged objects and the saved revision in a fresh browser profile.
+
 ### Team access
 
 Run `bin/check-access` with the same prerequisites. Two browser profiles
@@ -75,8 +87,18 @@ Run `bin/check-admin` to test account management, policies and local snapshots i
 The Compose test also exercises online backups through Solid Queue.
 
 Run `bin/check-setup` for Team and `bin/check-setup --personal` for Personal.
-Each run creates a temporary database and exercises the first-owner wizard
-in Chrome, including concurrent submissions and recovery code download.
+Each run migrates an empty temporary database and exercises the first-owner
+wizard in Chrome without SMTP. Two concurrent submissions compete for the
+same setup code. A second browser profile recovers the owner account using
+one of the five downloaded codes.
+
+Run `bin/check-smtp` with Chrome and an OpenSSL CLI supporting `req -addext`.
+It starts a fresh Team instance and a loopback SMTP receiver with a temporary
+certificate. The development job adapter delivers mail over STARTTLS.
+The check follows the delivered links for owner and member verification,
+registration, workspace access and password reset. It checks that the old
+session, password and used reset link all fail. No external mailbox or
+system trust store changes are required.
 
 Run `bin/check-accounts` to check invitation links, registration, recovery
 codes and owner-assisted password resets in two Chrome profiles. Run
@@ -86,6 +108,14 @@ The [Rails account tests](test/integration/accounts_test.rb) use the test
 mailbox for invitation, verification and reset links.
 
 ### File manager
+
+Run `bin/check-recent` to exercise the start screen with independent Chrome
+profiles, cross-workspace opens and removal from the synced list.
+
+Run `bin/check-sessions` to revoke one live browser session and then all
+others, including an offline profile. It checks local download after
+revocation, recovery across account changes and membership removal while
+a save is queued and the live connection is closed.
 
 Run `bin/check-library` with the same Chrome prerequisites. It uses a
 temporary Personal workspace, exercises projects, search, favorites, trash
@@ -105,6 +135,15 @@ On macOS with Homebrew SQLite, use
 if the system CLI cannot open the WAL database read-only. See the
 [measurement method and baseline](docs/storage.md#alpha2-baseline).
 
+Run `ruby script/workspace_benchmark.rb` for two consecutive image series
+in the same installation. It verifies both histories after restoring the
+backup and checks reuse by additional documents. Add `--browser` to restore
+version 57 in the current editor and open its export offline in the
+`v0.1.0-alpha.2` editor. This requires Chrome, the release tag, Ruby gems
+for both lockfiles and installed JavaScript dependencies. Both checkouts
+build their own bundles. The benchmark writes JSON to stdout and browser
+test output to stderr.
+
 ### Editor performance
 
 Run `bin/check-performance` with Chrome and the browser prerequisites above.
@@ -113,6 +152,11 @@ The check uses generated local files and a disposable Personal database.
 It writes measurements to `tmp/performance.json` and a separate CPU profile
 of panning over 1,000 objects to `tmp/performance-cpu.json`. On macOS it also
 samples resident memory of the test browser's renderer processes.
+
+Run `bin/check-performance --image-opens` to isolate the image import
+measurement. Five fresh Chrome contexts open the same scene of 240
+placements using 24 PNGs. The durations and median are written to
+`tmp/performance-images.json`. See the [alpha.4 results](docs/alpha-4-browser.md).
 
 Compare results on the same hardware, renderer, viewport and Chrome version.
 The check fails on missing redraws or playback errors. Timing values are
@@ -158,12 +202,12 @@ temporary checkout. Save timings and original sizes describe alpha.2.
 Backup, upload and restore measurements describe the migrated installation.
 
 
-From the repository root with the `v0.1.0-alpha.2` tag available, run
-`ruby test/upgrade_personal.rb` with the project gems installed and
-`node test/upgrade.mjs` with the Docker prerequisites above. The first
+From the repository root with the `v0.1.0-alpha.3` tag available, run
+`ruby test/upgrade_personal.rb --alpha3` with the project gems installed and
+`node test/upgrade.mjs --alpha3` with the Docker prerequisites above. The first
 check uses isolated local Rails checkouts. The second builds the tagged
 source and current checkout with the same Dockerfile, then tests HTTP
 access, database migration and recovery across three temporary Compose
 projects. Both scripts remove their own test data on exit. See the
-[upgrade guide](docs/alpha-3-upgrade.md) for the manual procedure.
-Pass `--alpha1` to either script to exercise the previous baseline.
+[upgrade guide](docs/alpha-4-upgrade.md) for the manual procedure.
+Omit the flag for alpha.2 or pass `--alpha1` for the older baseline.

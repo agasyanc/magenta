@@ -3,6 +3,7 @@ class User < ApplicationRecord
 
   generates_token_for(:password_reset, expires_in: 30.minutes) { authenticatable_salt }
   generates_token_for(:verify_email, expires_in: 24.hours) { [ email, verified_at ] }
+  has_many :login_sessions, dependent: :delete_all
   has_many :recovery_codes, dependent: :delete_all
   has_many :memberships, dependent: :restrict_with_exception
   has_many :workspaces, through: :memberships
@@ -12,6 +13,7 @@ class User < ApplicationRecord
   validate :credential_size
 
   after_create :create_personal_workspace
+  after_update :invalidate_logins, if: -> { saved_change_to_encrypted_password? || saved_change_to_session_version? }
 
   def administrator?
     %w[owner admin].include?(role)
@@ -39,6 +41,11 @@ class User < ApplicationRecord
   private
     def credential_size
       errors.add(:password, "must be at most 72 bytes") if password && password.bytesize > 72
+    end
+
+    def invalidate_logins
+      LoginSession.disconnect_after_commit(self, login_sessions.active.pluck(:fingerprint))
+      login_sessions.delete_all
     end
 
     def email_required?

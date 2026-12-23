@@ -24,7 +24,7 @@ async function profile(t) {
 
 async function open(context) {
   const page = await context.newPage()
-  await page.goto(url)
+  await page.goto(url+"?canvas")
   await page.waitForSelector("#file-state.palka-button")
   return page
 }

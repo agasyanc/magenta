@@ -13,7 +13,7 @@ async function profile(browser) {
   const page=await browser.newPage()
   page.setDefaultTimeout(15000)
   page.on("pageerror",error=>errors.push(error.message))
-  await page.goto(url)
+  await page.goto(url+"?canvas")
   const dialog=page.locator("#account-dialog")
   const open=()=>page.click("#account.palka-button")
   const click=name=>dialog.getByRole("button",{name,exact:true}).click()
@@ -34,7 +34,7 @@ async function profile(browser) {
   async function follow(link) {
     assert.ok(link.startsWith(url+"#"))
     await page.goto("about:blank")
-    await page.goto(link)
+    await page.goto(link.replace("/#","/?canvas#"))
     await dialog.waitFor()
     assert.equal(new URL(page.url()).hash,"")
   }

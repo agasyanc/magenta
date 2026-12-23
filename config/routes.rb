@@ -35,6 +35,9 @@ Rails.application.routes.draw do
     %i[register login logout recover reset codes claim enable_team verify send_verification admin_reset].each do |action|
       post action
     end
+    resources :sessions, controller: "login_sessions", only: %i[index destroy], id: /[0-9]+|others/ do
+      get :current, on: :collection
+    end
     resources :teams, only: %i[index show create update destroy] do
       post :accept, on: :collection
       member do
@@ -52,6 +55,7 @@ Rails.application.routes.draw do
     resources :invitations, only: %i[index create destroy]
   end
   get "guest", to: "editor#show", defaults: { guest: true }
+  get "server_files/recent", to: "recent_documents#index", defaults: { format: :json }
   concern :documents do
     resources :server_files, except: %i[new edit], defaults: { format: :json } do
       collection do
@@ -61,6 +65,8 @@ Rails.application.routes.draw do
       end
       patch :organize, on: :member
       get :preview, on: :member
+      post :recent, on: :member, to: "recent_documents#create"
+      delete :recent, on: :member, to: "recent_documents#destroy"
       resources :discussions, only: %i[index create update] do
         post :reply, on: :member
       end

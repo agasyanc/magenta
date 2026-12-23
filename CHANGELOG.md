@@ -1,5 +1,32 @@
 # Release notes
 
+## 0.1.0-alpha.4 · Continue work across devices
+
+Signed-in users now start in the file manager and can open a blank
+canvas immediately. Guests can still start drawing without an account.
+
+- Find recent server documents across devices and workspaces. Removing
+  an entry keeps the document intact. Local files stay out of this history.
+- Open **Devices and sessions** to see last activity and sign out another
+  browser or all other sessions. Existing alpha.3 sessions appear as they
+  reconnect.
+- Keep offline edits with the account that made them. If access changes,
+  uploads pause and you can download a local copy. Reconnecting checks
+  permissions and document revisions before syncing.
+
+**Upgrading from alpha.3** — Pause writes, verify a full backup and keep
+the original secret. Compose applies both migrations on startup. Existing
+images need no conversion.
+
+**Rollback** — Restore the pre-upgrade backup on an empty alpha.3 volume.
+Keep the upgraded volume for later edits. The old backup can reactivate
+revoked sessions and access grants. Reset password sessions and review
+permissions before reopening access.
+
+[Upgrade and rollback](docs/alpha-4-upgrade.md) · [Devices and sessions](docs/accounts.md#devices-and-sessions) · [Browser and performance results](docs/alpha-4-browser.md)
+
+This is an alpha release. Keep independent copies of important work.
+
 ## 0.1.0-alpha.3 · Storage and version history
 
 This preview reduces storage use for image-heavy documents and gives

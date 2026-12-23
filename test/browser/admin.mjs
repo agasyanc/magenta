@@ -10,7 +10,7 @@ test("Owner manages accounts, policies and snapshots with Palka", async () => {
   try {
     const editor = await browser.newPage()
     editor.setDefaultTimeout(9000)
-    await editor.goto(url)
+    await editor.goto(url+"?canvas")
     await editor.fill('[name=email]',"owner@example.test")
     await editor.fill('[name=password]',process.env.CHECK_PASSWORD)
     await editor.locator("#account-dialog").getByRole("button",{name:"Sign in",exact:true}).click()

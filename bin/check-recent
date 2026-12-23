@@ -1,0 +1,10 @@
+#!/usr/bin/env ruby
+require_relative "../test/browser/team"
+
+check_browser("recent", mode: "team") do
+  options = studio_fixture
+  workspace = Workspace.find_by!(name: "Studio")
+  workspace.server_files.create!(name: "Bloom", content: File.read("examples/bloom.magenta"),
+    project: workspace.projects.create!(name: "Brand"))
+  options
+end

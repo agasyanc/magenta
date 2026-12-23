@@ -141,7 +141,11 @@ export function bindPresence(canvas:HTMLCanvasElement,camera:Camera,editor:Retur
         comments.online(true)
         files.live?.signal()
       },
-      disconnected(){ if (!disposed) clear() },
+      disconnected(){
+        if (disposed) return
+        clear()
+        window.dispatchEvent(new Event("magenta:session-check"))
+      },
       rejected(){ if (!disposed) {clear(); comments.stop(); consumer.disconnect()} },
       received
     })

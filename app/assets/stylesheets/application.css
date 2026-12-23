@@ -531,3 +531,41 @@ body.animating:has(.tl-playback.remapped:not([hidden])) { --timeline-height: cla
   max-width:180px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font:500 12px system-ui; }
 #discussion section:not(:empty) { display:grid; gap:6px; min-width:0; }
 #discussion section:empty { display:none; }
+
+#server-files.library-home { box-sizing:border-box; width:100vw; max-width:none; height:100dvh; max-height:none;
+  margin:0; border-radius:0; padding:clamp(16px,4vw,60px) max(18px,calc((100vw - 1200px)/2)); }
+#server-files.library-home[open] { display:flex; flex-direction:column; }
+.library-home .palka-dialog-body { display:flex; flex-direction:column; flex:1; min-height:0; }
+.library-home .library-layout { flex:1; min-height:260px; }
+.library-home [data-owner] { display:none; }
+#server-files.library-home h2 { font-size:26px; letter-spacing:-1px; }
+.library-start { display:flex; align-items:center; gap:10px; margin-top:20px; font-size:14px; flex-wrap:wrap; }
+.library-start>:first-child { margin-right:auto; min-width:0; max-width:100%; }
+#server-files .library-start button { height:38px; padding:0 15px; border-radius:9px; background:#f4f3f6; }
+#server-files .library-start .library-new { background:#db006d; color:white; }
+#server-files .library-start .library-new:hover { background:#b5005c; }
+#server-files .library-opened { margin-top:-6px; font-size:11px; }
+#server-files .library-toolbar [hidden] { display:none; }
+@media (min-width:900px) {
+  #server-files.library-home [data-list] { grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:18px; }
+  .library-home .library-main { padding:24px 0 0 26px; }
+  .library-home .library-nav { padding-top:24px; }
+}
+@media (max-width:560px) {
+  .library-start>:first-child { width:100%; }
+  .library-home .library-start { gap:6px; }
+}
+#server-files .empty-library button { display:block; margin:14px auto; color:#b3005d; background:#fff0f7; }
+.library-start select { max-width:min(220px,55vw); font:550 14px system-ui; padding:7px 10px;
+  margin-left:8px; border:1px solid #e8e5eb; border-radius:9px; background:#fff; }
+#server-files .library-opened { white-space:normal; }
+@media (max-width:415px) {
+  #server-files.library-home [data-list] { grid-template-columns:1fr; }
+}
+
+.login-device { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center;
+  gap:4px 8px; padding:12px; border-radius:12px; border:1px solid #e8e5eb; }
+.login-device strong { font:600 14px/1.35 system-ui; overflow-wrap:anywhere; }
+.login-device small { grid-column:1/-1; font:12px/1.45 system-ui; color:#655f70; }
+.login-device span { font:600 11px system-ui; color:#a60052; background:#ffe9f3; padding:6px 9px; border-radius:20px; }
+#account-dialog .login-device button { min-height:30px; font-size:12px; }

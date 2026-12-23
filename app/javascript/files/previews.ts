@@ -1,12 +1,12 @@
 import type { Formats } from "./formats"
-import type { DocumentCard, ServerStorageAdapter } from "./storage"
+import type { DocumentCard, RecentCard, ServerStorageAdapter } from "./storage"
 
 // Only small raster thumbnails survive closing the dialog. Never insert document SVG into the DOM.
 const thumbnails = new Map<string,string>()
 
-export function previews(root:HTMLElement,server:Pick<ServerStorageAdapter,"preview"|"workspace">,formats:Formats) {
-  const waiting = new Map<HTMLElement,DocumentCard>()
-  const entries = new WeakMap<HTMLElement,DocumentCard>()
+export function previews(root:HTMLElement,resolve:(file:DocumentCard|RecentCard)=>Pick<ServerStorageAdapter,"preview"|"workspace">,formats:Formats) {
+  const waiting = new Map<HTMLElement,DocumentCard|RecentCard>()
+  const entries = new WeakMap<HTMLElement,DocumentCard|RecentCard>()
   let running = 0
 
   const observer = new IntersectionObserver(changes=>{
@@ -33,7 +33,8 @@ export function previews(root:HTMLElement,server:Pick<ServerStorageAdapter,"prev
     }
   }
 
-  async function render(tile:HTMLElement,file:DocumentCard) {
+  async function render(tile:HTMLElement,file:DocumentCard|RecentCard) {
+    const server = resolve(file)
     const key = [server.workspace,file.id,file.lock_version].join("/")
     let thumbnail = thumbnails.get(key)
     if (!thumbnail) {
@@ -64,7 +65,7 @@ export function previews(root:HTMLElement,server:Pick<ServerStorageAdapter,"prev
   }
 
   return {
-    add(tile:HTMLElement,file:DocumentCard) {
+    add(tile:HTMLElement,file:DocumentCard|RecentCard) {
       entries.set(tile,file)
       observer.observe(tile)
     },

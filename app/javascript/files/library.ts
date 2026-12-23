@@ -1,14 +1,15 @@
 import { Button, Dialog, Input, Select } from "@agasyanc/palka/ui"
 import type { Formats } from "./formats"
-import type { DocumentCard, Library, Organization, Project, ServerStorageAdapter } from "./storage"
+import type { DocumentCard, RecentCard, LibraryAccount, Library, Organization, Project, ServerStorageAdapter } from "./storage"
 import { teamPanel, editable } from "../teams"
 import { previews } from "./previews"
 
 export type LibraryServer = Pick<ServerStorageAdapter,"library"|"organize"|"project"|"removeProject"|"preview"|"purge"|"emptyTrash"|"workspace"|"team">
-type Section = "all"|"favorites"|"drafts"|"trash"|number
+type Section = "recent"|"all"|"favorites"|"drafts"|"trash"|number
 type Options = {
   server:LibraryServer, formats:Formats, name:string,
-  open:(file:DocumentCard)=>void, save:(name:string,project?:number)=>void,
+  account?:LibraryAccount, home:boolean, all:boolean, browse:()=>void, switchTeam:LibraryAccount["select"],
+  open:(file:DocumentCard|RecentCard)=>void, save:(name:string,project?:number)=>void,
   changed:(file:DocumentCard,operation:Organization["operation"])=>void
 }
 
@@ -40,27 +41,49 @@ function input(node:HTMLInputElement,value:string) {
   },true)
 }
 
-export function fileManager({server,formats,name,save,open,changed}:Options) {
+export function fileManager({server,formats,name,save,open,changed,account,home,all,browse,switchTeam}:Options) {
   let data:Library = {files:[],projects:[],trash_days:30}
   const team = server.team
   const canManage = (role?:string)=>!!team && (role==="owner" || role==="admin")
   const owner = ()=>!team || data.role==="owner"
-  let section:Section = "all"
+  let section:Section = home && !all ? "recent" : "all"
+  let recent:RecentCard[] = []
+  let recentLoaded = false
+  const personal = account?.adapter()
+  let generation = 0
+  let timer:number|undefined
   let action:Dialog|undefined
   let working = false
   let loaded = false
-  const modal = new Dialog({title:"Server files",onClose:()=>{
+  const modal = new Dialog({title:home ? "Magenta" : "Server files",onClose:()=>{
+    window.clearInterval(timer)
+    window.removeEventListener("focus",refreshRecent)
+    window.removeEventListener("online",refreshRecent)
+    document.removeEventListener("visibilitychange",refreshRecent)
     thumbs.clear()
     action?.close()
   }})
   modal.element.id = "server-files"
   modal.body.append(document.querySelector<HTMLTemplateElement>("#server-content")!.content.cloneNode(true))
   const list = modal.body.querySelector<HTMLElement>("[data-list]")!
-  const thumbs = previews(list,server,formats)
+  const thumbs = previews(list,file=>"opened_at" in file ? account!.adapter(file.team ?? undefined) : server,formats)
+  if (home) {
+    modal.element.classList.add("library-home")
+    const bar = element("div","library-start")
+    if (account?.teams.length) {
+      const picker = new Select({label:"Workspace",value:team?.team.key ?? "",
+        options:[{label:"Personal",value:""},...account.teams.map(t=>({label:t.name,value:t.key}))],
+        onChange:value=>switchTeam(account.teams.find(t=>t.key===value))})
+      bar.append(picker.root)
+    } else bar.append(element("strong","","Personal workspace"))
+    bar.append(button("Open local file…",()=>{modal.close();browse()}),
+      button("Blank canvas",()=>modal.close(),"library-new"))
+    modal.body.prepend(bar)
+  }
   const form = modal.body.querySelector("form")!
   const filename = form.querySelector("input")!
   const submit = form.querySelector("button")!
-  form.hidden=!!team && !editable(team.team.role)
+  form.hidden=home || !!team && !editable(team.team.role)
   const sidebar = element("aside","library-nav")
   const main = element("div","library-main")
   const toolbar = element("div","library-toolbar")
@@ -210,29 +233,49 @@ export function fileManager({server,formats,name,save,open,changed}:Options) {
     list.replaceChildren()
     const query = search.value.trim().toLocaleLowerCase()
     const trash = section==="trash"
-    const rows = data.files.filter(file=>{
+    const rows:(DocumentCard|RecentCard)[] = section==="recent" ?
+      recent.filter(file=>file.name.toLocaleLowerCase().includes(query)) : data.files.filter(file=>{
       if (!!file.trashed_at!==trash || !file.name.toLocaleLowerCase().includes(query)) return false
       if (section==="favorites") return file.favorite
       if (section==="drafts") return file.project_id===null
       return typeof section!=="number" || file.project_id===section
     })
-    rows.sort((a,b)=>sort.value==="name" ? a.name.localeCompare(b.name) :
-      Date.parse(b.trashed_at ?? b.updated_at)-Date.parse(a.trashed_at ?? a.updated_at))
-    if (!rows.length) list.append(element("div","empty-library",query ? "No matching files" :
-      trash ? "Trash is empty" : section==="favorites" ? "Star a file to see it here." : "Save a copy of the canvas to get started."))
+    const dateOf = (file:DocumentCard|RecentCard)=>"opened_at" in file ? file.opened_at : file.trashed_at ?? file.updated_at
+    if (section!=="recent") rows.sort((a,b)=>sort.value==="name" ? a.name.localeCompare(b.name) :
+      Date.parse(dateOf(b))-Date.parse(dateOf(a)))
+    if (section==="recent" && !recentLoaded) {
+      list.append(element("div","empty-library","Loading recent files…"))
+      return
+    }
+    if (!rows.length && !notice.dataset.failed && section==="recent" && !query) {
+      const empty = element("div","empty-library","Open a server file to see it here across your devices.")
+      empty.append(button("Browse all files",()=>{section="all";draw()}))
+      list.append(empty)
+    } else if (!rows.length) list.append(element("div","empty-library",query ? "No matching files" :
+      section==="recent" ? "Refresh to try again." :
+      trash ? "Trash is empty" : section==="favorites" ? "Star a file to see it here." : home ? "Create a drawing with Blank canvas, then save it to this workspace." : "Save a copy of the canvas to get started."))
     for (const file of rows) {
       const tile = element("article","library-card")
       const cover = element("span","library-cover","Loading…")
       const name = element("strong","",file.name)
-      const date = new Date(file.trashed_at ?? file.updated_at)
-      const project = data.projects.find(p=>p.id===file.project_id)?.name ?? "Unfiled"
-      const info = element("small","",(file.role ? file.role+" · " : "")+project+" · "+date.toLocaleDateString())
-      info.title = date.toLocaleString()
+      const date = new Date(dateOf(file))
+      const context = "opened_at" in file ? [file.team?.name ?? "Personal",file.project].filter(Boolean).join(" · ") :
+        (file.role ? file.role+" · " : "")+(data.projects.find(p=>p.id===file.project_id)?.name ?? "Unfiled")
+      const info = element("small","",context+("opened_at" in file ? "" : " · "+date.toLocaleDateString()))
+      info.title = context+" · "+date.toLocaleString()
       const doc = trash ? element("div","library-file") : button(file.name,()=>open(file),"library-file","Open "+file.name)
       doc.title = file.name
       doc.replaceChildren(cover,name,info)
       tile.append(doc)
-      if (trash) {
+      if ("opened_at" in file) {
+        const stamp = element("small","library-opened","Opened "+date.toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"}))
+        doc.append(stamp)
+        tile.append(button("×",()=>void update(async()=>{
+          await account!.adapter(file.team ?? undefined).forget(file.id)
+          generation++
+          recent = recent.filter(item=>item.id!==file.id)
+        }),"star","Remove "+file.name+" from Recent"))
+      } else if (trash) {
         const actions = element("div","trash-buttons")
         if (editable(file.role)) actions.append(button("Restore",()=>void organize(file,{operation:"restore"})))
         if (owner()) actions.append(button("Delete…",()=>purge([file]),"danger"))
@@ -253,7 +296,8 @@ export function fileManager({server,formats,name,save,open,changed}:Options) {
   function draw() {
     const trash = section==="trash"
     const role = typeof section==="number" ? data.projects.find(p=>p.id===section)?.role : data.role
-    form.hidden = trash || !editable(role)
+    form.hidden = home || section==="recent" || trash || !editable(role)
+    sort.root.hidden = section==="recent"
     const scroll = sidebar.scrollTop
     sidebar.replaceChildren()
     notice.replaceChildren()
@@ -261,6 +305,7 @@ export function fileManager({server,formats,name,save,open,changed}:Options) {
       const row = element("div","library-row")
       const target = button(label,()=>{
         section=id
+        if (id==="recent") refreshRecent()
         search.value=""
         list.scrollTop=0
         draw()
@@ -274,6 +319,7 @@ export function fileManager({server,formats,name,save,open,changed}:Options) {
       sidebar.append(row)
     }
     const active = data.files.filter(file=>!file.trashed_at)
+    if (account) nav("recent","Recent",recent.length)
     nav("all","All files",active.length)
     nav("favorites","Favorites",active.filter(f=>f.favorite).length)
     nav("drafts","Unfiled",active.filter(f=>!f.project_id).length)
@@ -286,7 +332,8 @@ export function fileManager({server,formats,name,save,open,changed}:Options) {
       nav(project.id,project.name,active.filter(f=>f.project_id===project.id).length,project)
     }
     sidebar.scrollTop = scroll
-    if (!trash && !editable(role)) notice.textContent="You can edit only files with an editor role. Other files open as local copies."
+    if (section==="recent") notice.textContent=notice.dataset.failed ? "Recent files unavailable." : "Across all workspaces"
+    else if (!trash && !editable(role)) notice.textContent="You can edit only files with an editor role. Other files open as local copies."
     if (trash) {
       notice.textContent = "Deleted files are kept for "+data.trash_days+" days."
       if (owner() && deleted.length) notice.append(button("Empty trash…",()=>purge(deleted,true),"danger"))
@@ -294,18 +341,48 @@ export function fileManager({server,formats,name,save,open,changed}:Options) {
     drawFiles()
   }
 
-  modal.open()
-  if (!form.hidden) {filename.focus();filename.select()}
-  const offline = ()=>{notice.textContent=form.hidden ? "Server unavailable." : "Server unavailable. Save a copy here to sync when connected."}
-  if (!navigator.onLine) offline()
-  else {
-    notice.textContent = "Loading files…"
-    void server.library().then(result=>{
-      if (!modal.isOpen) return
-      data = result
-      loaded = true
-      draw()
-    }).catch(offline)
+  async function refreshRecent() {
+    if (!personal || !modal.isOpen || document.hidden) return
+    const id = ++generation
+    try {
+      const entries = await personal.recent()
+      if (id!==generation || !modal.isOpen) return
+      if (!recentLoaded || JSON.stringify(entries)!==JSON.stringify(recent) || notice.dataset.failed) {
+        recentLoaded = true
+        recent = entries
+        delete notice.dataset.failed
+        if (loaded) draw()
+      }
+    } catch {
+      if (id!==generation || !modal.isOpen) return
+      recentLoaded = true
+      recent = []
+      notice.dataset.failed = "true"
+      if (loaded) draw()
+    }
   }
+
+  modal.open()
+  if (home) modal.body.querySelector<HTMLButtonElement>(".library-new")?.focus()
+  else if (!form.hidden) {filename.focus();filename.select()}
+  if (personal) {
+    window.addEventListener("focus",refreshRecent)
+    window.addEventListener("online",refreshRecent)
+    document.addEventListener("visibilitychange",refreshRecent)
+    timer = window.setInterval(()=>{if(section==="recent") void refreshRecent()},20000)
+    void refreshRecent()
+  }
+  notice.textContent = "Loading files…"
+  void server.library().then(result=>{
+    if (!modal.isOpen) return
+    data = result
+    loaded = true
+    draw()
+  }).catch(()=>{
+    if (!modal.isOpen) return
+    loaded = true
+    draw()
+    notice.textContent=form.hidden ? "Workspace unavailable." : "Server unavailable. Save a copy here to sync when connected."
+  })
   return modal
 }

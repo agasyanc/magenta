@@ -120,6 +120,6 @@ export function bindRecovery(editor:Editor, formats:Formats,local:LocalStorageAd
     modal.open()
   }
   new Button({element:button as HTMLButtonElement,onClick:()=>void browse()})
-  void browse(true)
-  return {manager,browse,isOpen:()=>recovery?.isOpen}
+  const ready = browse(true)
+  return {manager,ready,browse,isOpen:()=>recovery?.isOpen}
 }

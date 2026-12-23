@@ -64,6 +64,8 @@ class DocumentChannel < ActionCable::Channel::Base
       return false if user.local_profile? && InstanceSetting.current.mode != "personal"
       return false unless user.local_profile? || user.active_for_authentication?
 
+      return false unless user.local_profile? || user.login_sessions.active.exists?(fingerprint: browser_session)
+
       if params[:team]
         return false unless InstanceSetting.current.mode == "team"
 

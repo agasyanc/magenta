@@ -1,19 +1,21 @@
+import { notify } from "./notifications"
 import { teamPanel, type Team } from "./teams"
 import { Button, Dialog, Input } from "@agasyanc/palka/ui"
 import { Outbox } from "./files/outbox"
-import { ServerStorageAdapter } from "./files/storage"
+import { ServerStorageAdapter, type LibraryAccount } from "./files/storage"
 
+type Login = { id:number, current:boolean, device:string, created_at:string, last_active_at:string }
 type User = { name:string, email:string|null, role:string, local_profile:boolean, verified_at:string|null }
 type State = {
-  teams:Team[], can_create_team:boolean,
+  teams:Team[], can_create_team:boolean, login_id?:number,
   user:User|null, mode:string, registration:string, guest:boolean, mail:boolean, can_setup:boolean, can_convert:boolean,
   public_url?:string, workspace?:string, guest_key?:string, count:number, csrf:string
 }
 type Result = State & { codes?:string[], pending?:boolean, moved?:number }
 type Action = () => unknown
-type Switch = (adapter:ServerStorageAdapter|undefined, claimed?:string)=>void
+type Switch = (adapter:ServerStorageAdapter|undefined, claimed?:string, account?:LibraryAccount)=>void
 
-export function bindAccount(change?:Switch) {
+export function bindAccount(change?:Switch, start?:()=>void) {
   const trigger = document.querySelector<HTMLButtonElement>("#account")
   if (!trigger) return
   const meta = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')
@@ -23,6 +25,7 @@ export function bindAccount(change?:Switch) {
   let form:HTMLFormElement
   let busy = false
   const locked = !change
+  const home = new URLSearchParams(location.search).has("canvas") ? "/?canvas" : "/"
   const error = document.createElement("div")
   error.setAttribute("role","alert")
   const channel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("magenta-account") : undefined
@@ -42,10 +45,11 @@ export function bindAccount(change?:Switch) {
       } catch { /* Tab storage can be disabled. */ }
     }
     const csrf = meta?.content ?? ""
-    const context = team && {team,mail:state.mail,public_url:state.public_url}
-    const adapter = team ? new ServerStorageAdapter("/teams/"+team.id+"/server_files",csrf,team.key,context) :
-      state.workspace ? new ServerStorageAdapter("/server_files",csrf,state.workspace) : undefined
-    change?.(adapter,claimed)
+    const adapter = (item?:Team)=>item ?
+      new ServerStorageAdapter("/teams/"+item.id+"/server_files",csrf,item.key,{team:item,mail:state.mail,public_url:state.public_url}) :
+      new ServerStorageAdapter("/server_files",csrf,state.workspace)
+    change?.(state.workspace ? adapter(team) : undefined,claimed,
+      state.user ? {teams:state.teams,adapter,select} : undefined)
     identity()
   }
   function workspaces(token?:string) {
@@ -79,7 +83,7 @@ export function bindAccount(change?:Switch) {
     if (!dialog?.isOpen) {
       dialog = new Dialog({title, onClose:()=>{
         dialog.body.replaceChildren()
-        if (locked && state.user && !inviteToken) location.replace("/")
+        if (locked && state.user && !inviteToken) location.replace(home)
       }})
       dialog.element.id = "account-dialog"
       dialog.element.addEventListener("cancel",e=>{ if (busy) e.preventDefault() })
@@ -195,8 +199,8 @@ export function bindAccount(change?:Switch) {
       inviteToken=""
     }
     else if (state.count && state.guest_key) claim()
-    else if (locked) location.replace("/")
-    else dialog.close()
+    else if (locked) location.replace(home)
+    else {dialog.close(); if (home==="/") start?.()}
   }
 
   function codes(result:Result) {
@@ -306,6 +310,57 @@ export function bindAccount(change?:Switch) {
     button("Back",profile)
   }
 
+  function sessionTime(value:string) {
+    return new Date(value).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"medium"})
+  }
+
+  function confirmEnd(login?:Login) {
+    const title = login ? "End session" : "End all other sessions"
+    page(title,login ? login.device+" · First seen "+sessionTime(login.created_at)+" · Last active "+sessionTime(login.last_active_at) :
+      "Only this browser will stay signed in. Other devices will need to sign in again.")
+    note("Live editing will stop on the signed-out devices. Local files and browser drafts stay on those devices.")
+    button(title,async()=>{
+      await request("/sessions/"+(login?.id ?? "others"),undefined,"DELETE")
+      await sessions()
+    }).classList.add("danger")
+    button("Cancel",sessions)
+  }
+
+  async function sessions() {
+    const list = await request<Login[]>("/sessions")
+    if (!dialog.isOpen || changed) return
+    page("Devices and sessions","Each browser profile has its own session. Tabs in the same profile share a session.")
+    const current = list.find(entry=>entry.current)
+    for (const login of [current,...list.filter(entry=>!entry.current)]) {
+      if (!login) continue
+      const row = document.createElement("section")
+      row.className = "login-device"
+      const name = document.createElement("strong")
+      name.textContent = login.device
+      row.append(name)
+      if (login.current) {
+        const badge = document.createElement("span")
+        badge.textContent = "This session"
+        row.append(badge)
+      } else {
+        const end = button("End session",()=>confirmEnd(login))
+        end.classList.add("danger")
+        end.title = login.device+" · "+sessionTime(login.created_at)
+        row.append(end)
+      }
+      const active = document.createElement("small")
+      active.textContent = "Last active "+sessionTime(login.last_active_at)
+      const created = document.createElement("small")
+      created.textContent = "First seen "+sessionTime(login.created_at)
+      row.append(active,created)
+      form.append(row)
+    }
+    if (list.length===1) note("No other active sessions.")
+    button("End all other sessions",()=>confirmEnd()).classList.add("danger")
+    button("Refresh",sessions)
+    button("Back",profile)
+  }
+
   function profile() {
     const user = state.user!
     page(user.name,user.local_profile ? "Local profile · Personal mode" : user.email+" · "+user.role)
@@ -325,6 +380,7 @@ export function bindAccount(change?:Switch) {
       else note("Mode is managed by environment.")
       return
     }
+    button("Devices and sessions",sessions)
     if (state.mail && !user.verified_at) button("Verify email",async()=>{
       await request("/send_verification",{})
       note("Check your email for a verification link.")
@@ -346,17 +402,18 @@ export function bindAccount(change?:Switch) {
       submit("Create new codes",async data=>codes(await request<Result>("/codes",data)))
       button("Back",profile)
     })
-    note("Signing out leaves the canvas and browser drafts on this device.")
+    note("Signing out closes this canvas. Download unsaved edits first. Drafts stay on this device.")
     button("Sign out",async()=>{
-      apply(await request<Result>("/logout",{}))
-      if (!state.guest) location.replace("/")
-      else dialog.close()
+      await request<Result>("/logout",{})
+      channel?.postMessage(null)
+      disconnected()
+      location.replace(home)
     }).classList.add("danger")
   }
 
   function open() {
     if (changed) {
-      page("Account changed","Another tab changed the session. Download any unsaved edits, then reload to reconnect.")
+      page("Account changed","This session ended or changed. Download unsaved edits, then reload to reconnect.")
       return
     }
     if (state.user) profile()
@@ -364,23 +421,46 @@ export function bindAccount(change?:Switch) {
   }
 
   identity()
-  if (state.user && state.mode==="team") {
+  if (change) {
     let saved:string|null = null
     try { saved = sessionStorage.getItem(storageKey()) } catch { /* Optional preference */ }
     const team = state.teams.find(item=>item.key===saved)
-    if (team) select(team)
+    select(team)
   }
   new Button({element:trigger,onClick:open})
-  if (channel) channel.onmessage = ()=>{
+  function disconnected() {
+    if (changed) return
     changed = true
     switcher.hidden=true
     document.querySelector<HTMLDialogElement>("#team-dialog")?.close()
     change?.(undefined)
     dialog?.close()
-    trigger.textContent = "Reconnect"
-    trigger.setAttribute("aria-label","Reconnect")
-    trigger.classList.remove("avatar")
+    trigger!.textContent = "Reconnect"
+    trigger!.setAttribute("aria-label","Reconnect")
+    trigger!.classList.remove("avatar")
+    notify("Session ended · Server sync paused. Your canvas stays open.","error")
   }
+  if (channel) channel.onmessage = disconnected
+  let checking = false, active = false
+  async function checkSession() {
+    const user = state.user
+    if (!user || user.local_profile || changed || checking || busy || !navigator.onLine) return
+    checking = true
+    try {
+      const response = await fetch("/account/sessions/current"+(active ? "?active=1" : ""),{cache:"no-store",signal:AbortSignal.timeout(10000)})
+      const id = response.ok ? (await response.json()).id : undefined
+      if (state.user!==user || busy) return
+      if (response.status===401 || response.status===403 || (response.ok && id!==state.login_id)) disconnected()
+      if (response.ok) active = false
+    } catch { /* A network outage does not end a session. */ }
+    finally { checking = false }
+  }
+  window.addEventListener("online",checkSession)
+  window.addEventListener("focus",checkSession)
+  window.addEventListener("magenta:session-check",checkSession)
+  window.addEventListener("pointerdown",()=>{active=true})
+  window.addEventListener("keydown",()=>{active=true})
+  window.setInterval(()=>{if (!document.hidden) void checkSession()},30000)
   const link = new URLSearchParams(location.hash.slice(1))
   const token = link.get("invite") || link.get("reset") || link.get("verify")
   if (inviteToken) {
@@ -402,4 +482,5 @@ export function bindAccount(change?:Switch) {
     } else if (link.has("reset")) recovery(token)
     else register(token)
   } else if (locked) login()
+  else if (state.user && home==="/") start?.()
 }

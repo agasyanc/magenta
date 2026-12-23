@@ -69,7 +69,7 @@ export class Outbox {
   }
 }
 
-export type Result = {id:string,request:string,saved?:ServerHandle,replacement?:string}
+export type Result = {id:string,request:string,saved?:ServerHandle,replacement?:string,denied?:number}
 type Store = Pick<Outbox,"change"|"list">
 export class SyncQueue {
   constructor(private db:Store, private server:Pick<ServerStorageAdapter,"write">,
@@ -89,7 +89,10 @@ export class SyncQueue {
         throw new Error("Missing server confirmation")
     } catch (error) {
       if (error instanceof ServerError && !error.retryable) {
-        await this.db.change(id,row=>row?.request===job.request ? {...row,issue:error.message} : row)
+        const blocked = await this.db.change(id,row=>row?.request===job.request ? {...row,issue:error.message} : row)
+        if (blocked?.request===job.request && job.previous && [403,404].includes(error.status)) {
+          this.result({id,request:latest(blocked).request,denied:job.previous.id})
+        }
       } else throw error
       return
     }

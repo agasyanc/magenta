@@ -93,7 +93,8 @@ after changes with `docker compose up -d --wait`.
 
 ## Restart and update
 
-See [upgrading from alpha.2](alpha-3-upgrade.md) or
+See [upgrading from alpha.3](alpha-4-upgrade.md),
+[upgrading from alpha.2](alpha-3-upgrade.md) or
 [upgrading from alpha.1](alpha-2-upgrade.md) before running the installer.
 
 Use `docker compose down` followed by `docker compose up -d --wait` to

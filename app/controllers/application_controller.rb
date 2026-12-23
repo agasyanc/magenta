@@ -11,6 +11,10 @@ class ApplicationController < ActionController::Base
       end
     end
 
+    def session_activity?
+      true
+    end
+
     def resolve_identity
       pending = InstanceSetup.new(@settings).pending?
       if pending
@@ -19,6 +23,14 @@ class ApplicationController < ActionController::Base
       end
       unless request.path_parameters[:guest]
         @account = current_user
+        if @account
+          @login_session = LoginSession.resolve(@account, request, activity: session_activity?)
+          unless @login_session
+            sign_out(:user)
+            @account = nil
+            return head :unauthorized unless is_a?(EditorController) || is_a?(AccountsController)
+          end
+        end
         if !pending && !@account && @settings.mode == "personal" && request.env["magenta.local_port"]
           owner = User.local_owner
           @account = owner if owner.local_profile?
@@ -36,6 +48,7 @@ class ApplicationController < ActionController::Base
     def account_state
       guest = @account ? guest_workspace : @workspace
       {
+        login_id: (@login_session || request.env["magenta.login"])&.id,
         user: @account&.as_json(only: %i[id email name role local_profile verified_at]),
         workspace: @workspace&.sync_key, registration: @settings.registration_policy,
         public_url: ENV["MAGENTA_PUBLIC_URL"]&.delete_suffix("/"),

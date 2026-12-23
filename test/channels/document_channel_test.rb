@@ -9,7 +9,8 @@ class DocumentChannelTest < ActionCable::Channel::TestCase
     content = { format: "magenta", version: 12, id: "demo", name: "Review", objects: [], assets: [] }
     @file = @team.server_files.create!(name: "Review", content: content.to_json)
     @stream = "document:#{@file.id}"
-    stub_connection current_user: @user
+    @login = @user.login_sessions.create!(fingerprint: "test", device: "Browser", last_active_at: Time.current)
+    stub_connection current_user: @user, browser_session: @login.fingerprint
   end
 
   test "presence is file scoped, authenticated, bounded and ordered" do
@@ -32,6 +33,15 @@ class DocumentChannelTest < ActionCable::Channel::TestCase
     assert_broadcast_on @stream, type: "leave", peer: state["peer"] do
       unsubscribe
     end
+  end
+
+  test "periodic access check removes a revoked login if the disconnect broadcast was missed" do
+    subscribe file: @file.id, team: @team.id
+    assert subscription.confirmed?
+    @login.destroy!
+    subscription.send(:verify_access)
+    assert_no_streams
+    assert_equal "revoked", transmissions.last["type"]
   end
 
   test "only editors can share gesture previews" do

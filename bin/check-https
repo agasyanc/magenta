@@ -1,0 +1,31 @@
+#!/usr/bin/env ruby
+require "tmpdir"
+require "fileutils"
+require "securerandom"
+
+Dir.chdir(File.expand_path("..", __dir__))
+system("npm", "run", "build", exception: true)
+Dir.mktmpdir("magenta-https-") do |dir|
+  dir = File.realpath(dir)
+  # Isolate all four production databases, compiled assets and uploaded files.
+  FileUtils.mkdir_p(%w[bin config storage tmp log].map { |name| File.join(dir, name) })
+  FileUtils.cp_r(%w[app db lib script public Gemfile Gemfile.lock Rakefile config.ru], dir)
+  FileUtils.cp("bin/rails", File.join(dir, "bin"))
+  FileUtils.cp_r(Dir["config/*"].reject { |path| path.end_with?(".key", ".enc") }, File.join(dir, "config"))
+  env = ENV.keys.grep(/^(MAGENTA_|SMTP_|.*DATABASE_URL$|RAILS_MASTER_KEY$|BUNDLE_GEMFILE$|SOLID_QUEUE_IN_PUMA$)/).to_h { |key| [ key, nil ] }
+  env.update("RAILS_ENV" => "production", "SECRET_KEY_BASE" => SecureRandom.hex(64),
+    "SKIP_JS_BUILD" => "1", "MAGENTA_MODE" => "team", "MAGENTA_GUEST_ACCESS" => "true",
+    "RAILS_LOG_LEVEL" => "warn", "CHECK_ROOT" => dir)
+  system(env, "ruby", "bin/rails", "db:prepare", "assets:precompile", chdir: dir, exception: true)
+  seed = <<~RUBY
+    require #{File.expand_path("test/browser/team.rb").inspect}
+    abort "Unexpected test directory" unless Rails.root.to_s == ENV.fetch("CHECK_ROOT")
+    File.write("tmp/fixture.json", studio_fixture.to_json)
+  RUBY
+  system(env, "ruby", "bin/rails", "runner", seed, chdir: dir, exception: true)
+  system("openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
+    "-subj", "/CN=localhost", "-addext", "subjectAltName=IP:127.0.0.1",
+    "-out", "tmp/cert.pem", "-keyout", "tmp/key.pem", chdir: dir, err: File::NULL, exception: true)
+  env["NODE_EXTRA_CA_CERTS"] = File.join(dir, "tmp/cert.pem")
+  system(env, "node", "--test", "test/browser/https.mjs", exception: true)
+end

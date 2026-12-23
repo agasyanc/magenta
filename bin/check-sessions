@@ -1,0 +1,4 @@
+#!/usr/bin/env ruby
+require_relative "../test/browser/team"
+
+check_browser("sessions", mode: "team") { studio_fixture }

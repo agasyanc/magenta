@@ -120,7 +120,7 @@ the demo. The main Personal profile keeps its settings and files.
 1. Open [the demo](http://localhost:3199) in two separate browser profiles,
    or in a regular window and a private window. Ordinary tabs share a login.
 2. Sign in as `alex@example.test` in one and `mira@example.test` in the other.
-3. In both windows choose **Personal → Studio**, then **Magenta → Server files → Review**.
+3. On the start screen in each window, select **Studio** under Workspace and open **Review**. From the canvas, choose **Personal → Studio**, then **Magenta → Server files → Review**.
 4. Draw a shape in each window and undo one. Check that the other shape remains.
 5. Select a square, move the cursor and zoom the other view. Press **M** in
    both windows and start a discussion in one. The other receives updates

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_000013) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_000015) do
   create_table "access_rules", force: :cascade do |t|
     t.integer "membership_id", null: false
     t.integer "project_id"
@@ -113,6 +113,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_000013) do
     t.index ["workspace_id"], name: "index_invitations_on_workspace_id"
   end
 
+  create_table "login_sessions", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.string "fingerprint", null: false
+    t.string "device", null: false
+    t.datetime "last_active_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "revoked_at"
+    t.index ["user_id", "fingerprint"], name: "index_login_sessions_on_user_id_and_fingerprint", unique: true
+    t.index ["user_id"], name: "index_login_sessions_on_user_id"
+  end
+
   create_table "memberships", force: :cascade do |t|
     t.integer "user_id", null: false
     t.integer "workspace_id", null: false
@@ -134,6 +145,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_000013) do
     t.boolean "restricted", default: false, null: false
     t.index ["workspace_id", "name"], name: "index_projects_on_workspace_id_and_name", unique: true
     t.index ["workspace_id"], name: "index_projects_on_workspace_id"
+  end
+
+  create_table "recent_documents", force: :cascade do |t|
+    t.integer "membership_id", null: false
+    t.integer "server_file_id", null: false
+    t.datetime "opened_at", null: false
+    t.index ["membership_id", "opened_at"], name: "index_recent_documents_on_membership_id_and_opened_at"
+    t.index ["membership_id", "server_file_id"], name: "index_recent_documents_on_membership_id_and_server_file_id", unique: true
+    t.index ["server_file_id"], name: "index_recent_documents_on_server_file_id"
   end
 
   create_table "recovery_codes", force: :cascade do |t|
@@ -220,6 +240,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_000013) do
     t.datetime "suspended_at"
     t.integer "session_version", default: 0, null: false
     t.boolean "activation_pending", default: false, null: false
+    t.boolean "legacy_sessions_closed", default: false, null: false
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["role"], name: "index_users_on_role", unique: true, where: "role = 'owner'"
     t.check_constraint "(local_profile AND role = 'owner' AND email IS NULL AND encrypted_password = '') OR\n        (NOT local_profile AND email IS NOT NULL AND encrypted_password <> '')", name: "user_credentials"
@@ -270,9 +291,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_000013) do
   add_foreign_key "invitations", "server_files", on_delete: :cascade
   add_foreign_key "invitations", "users", column: "issuer_id"
   add_foreign_key "invitations", "workspaces", on_delete: :cascade
+  add_foreign_key "login_sessions", "users", on_delete: :cascade
   add_foreign_key "memberships", "users"
   add_foreign_key "memberships", "workspaces"
   add_foreign_key "projects", "workspaces"
+  add_foreign_key "recent_documents", "memberships", on_delete: :cascade
+  add_foreign_key "recent_documents", "server_files", on_delete: :cascade
   add_foreign_key "recovery_codes", "users"
   add_foreign_key "revision_assets", "server_file_versions", on_delete: :cascade
   add_foreign_key "revision_assets", "workspace_resources"

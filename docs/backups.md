@@ -21,6 +21,9 @@ trash, users, recovery code hashes, guests, workspaces, projects, memberships,
 access rules, invitations, discussions, comments, settings, pending jobs,
 cache and cable data. The original secret keeps browser cookies readable.
 Local files, unsynced edits and browser drafts live on client devices.
+Restoring an older archive can reactivate sign-ins and grants revoked after
+the snapshot. Review access before reopening the service. See the
+[alpha.3 rollback procedure](alpha-4-upgrade.md#rollback) for a session reset.
 
 ## Create and verify
 

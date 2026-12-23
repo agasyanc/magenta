@@ -18,6 +18,32 @@ switch in the UI yet. A mode fixed by MAGENTA_MODE disables this action.
 Before deploying a database with a local profile, complete this conversion
 on the trusted machine. Never expose the local listener.
 
+## Devices and sessions
+
+Open the avatar and choose **Devices and sessions**. Each signed-in browser
+profile has its own entry. Tabs that share cookies use the same session.
+Guests and the automatic local Personal owner have no session list.
+
+**This session** marks the current profile. **First seen** and **Last active**
+use your browser's time zone. Activity updates at most once a minute.
+Passive status checks do not count as activity. Choose **Refresh** for a
+new snapshot. An entry can remain after a browser closes or clears its
+cookies. The registry stores a browser and system label without the full
+user agent or IP address.
+
+Confirm **End session** on another entry or **End all other sessions** to
+keep only this profile. Use **Sign out** to end the current session.
+Revocation blocks further authenticated requests and closes live editing
+connections. An offline browser learns about it when it reconnects.
+The canvas stays open. Download a local copy of unsaved edits before
+reloading to sign in again. Remote sign-out leaves local drafts intact.
+
+After upgrading from alpha.3, existing sign-ins appear on their first
+authenticated request. **First seen** starts then. Ending all other
+sessions also blocks older sign-ins that have yet to appear. Restoring a
+database backup can restore earlier session records. Review them after
+restoring an installation that uses the same cookie key.
+
 ## First owner on a server
 
 For Docker Compose, follow the [installation guide](installation.md).
@@ -71,10 +97,11 @@ After signing in, use **Move files** to transfer guest server documents
 from this browser or **Later** to defer. The avatar offers the action again.
 If a guest save is queued, finish syncing in **Open guest workspace** first.
 Moving files preserves IDs and version history. Local files and IndexedDB
-drafts stay on the device. Sign-out disconnects server destinations. With
-guest editing enabled, the document stays open locally. Other editor tabs
-must reload to reconnect. On a shared computer, close tabs and use separate
-browser profiles to protect local drafts and downloads.
+drafts stay on the device. **Sign out** closes the current canvas and
+reloads the editor so the next account starts with a fresh undo history.
+Download unsaved changes first. Other open tabs keep their local canvas
+and must reload to reconnect. On a shared computer, close all editor tabs
+and use separate browser profiles to protect local drafts and downloads.
 
 ## Recovery
 

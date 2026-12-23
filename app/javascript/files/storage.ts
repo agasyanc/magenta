@@ -36,6 +36,12 @@ export class LocalStorageAdapter implements StorageAdapter<File> {
 export type ServerHandle = { role?:string, id: number, name: string, lock_version: number, updated_at: string }
 
 export type Project = { standard?:boolean, role?:string, id:number, name:string }
+export type RecentCard = ServerHandle & { opened_at:string, project:string|null, team:import("../teams").Team|null }
+export type LibraryAccount = {
+  teams:import("../teams").Team[]
+  adapter:(team?:import("../teams").Team)=>ServerStorageAdapter
+  select:(team?:import("../teams").Team)=>void
+}
 export type DocumentCard = ServerHandle & { movable?:boolean, project_id:number|null, favorite:boolean, trashed_at:string|null }
 export type Library = { role?:string, files:DocumentCard[], projects:Project[], trash_days:number }
 export type Organization = {operation:"favorite",favorite:boolean} | {operation:"move",project_id:number|null}
@@ -63,6 +69,10 @@ export class ServerStorageAdapter implements StorageAdapter<ServerHandle> {
     if (response.status === 409 && path==="/empty_trash") throw new ServerError(409,"Trash changed. Reopen the file manager and check the contents.")
     if (response.status === 409) throw new ServerError(response.status,"A newer version exists. Save a copy or reopen the server file.")
     if (response.status === 413) throw new ServerError(response.status,"The document exceeds the server limit of 32 MiB.")
+    if (response.status === 401) {
+      window.dispatchEvent(new Event("magenta:session-check"))
+      throw new ServerError(401,"Session ended. Sign in again to sync.")
+    }
     if (response.status === 403) throw new ServerError(response.status,this.team ? "Team access changed. Check your permissions." : "Workspace unavailable. Check cookies and reload.")
     if (response.status === 422 && path.startsWith("/projects")) throw new ServerError(422,"Choose a unique project name (up to 80 characters).")
     if (response.status === 404) throw new ServerError(404,"File or project unavailable. Reopen the file manager to refresh.")
@@ -82,6 +92,10 @@ export class ServerStorageAdapter implements StorageAdapter<ServerHandle> {
   }
 
   list() { return this.request<ServerHandle[]>("") }
+
+  recent() { return this.request<RecentCard[]>("/recent") }
+  recordOpen(id:number) { return this.request<void>("/"+id+"/recent","POST") }
+  forget(id:number) { return this.request<void>("/"+id+"/recent","DELETE") }
 
   library() { return this.request<Library>("/library") }
 

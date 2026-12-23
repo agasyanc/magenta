@@ -8,7 +8,7 @@ import { Button, Dialog, MenuButton } from "@agasyanc/palka/ui"
 import { notify } from "./notifications"
 import type { createEditor } from "./editor"
 import { Formats } from "./files/formats"
-import { LocalStorageAdapter, ServerStorageAdapter, type ServerHandle } from "./files/storage"
+import { LocalStorageAdapter, ServerStorageAdapter, type ServerHandle, type LibraryAccount } from "./files/storage"
 
 type Editor = Pick<ReturnType<typeof createEditor>, "exportFile" | "openFile" | "fileSession" | "copyImage" | "watchDocument" | "sharedReady" | "applyShared">
 
@@ -26,7 +26,9 @@ export function bindDocumentFiles(editor: Editor, formats = new Formats(),
   const destination = () => destinations.get(editor.fileSession())
   let dialog: Dialog | undefined
   let busy = false
+  let account:LibraryAccount|undefined
   const recovery = bindRecovery(editor,formats,local,()=>!busy && !dialog?.isOpen && !document.getElementById?.("account-dialog"))
+  const initial = recovery?.manager.checkpoint().version
   const live:ReturnType<typeof liveEdits>|undefined = recovery && liveEdits(editor,recovery.manager,()=>({
     server,file:destination(),blocked:busy || !!pending()
   }),()=>destinations.delete(editor.fileSession()))
@@ -115,22 +117,36 @@ export function bindDocumentFiles(editor: Editor, formats = new Formats(),
     })
   }
 
-  function serverFiles() {
+  async function start() {
+    await recovery?.ready
+    if (!account || busy || dialog?.isOpen || recovery?.isOpen() || recovery?.manager.dirty() ||
+        sync?.isOpen() || pending() || destination() || recovery?.manager.checkpoint().version!==initial ||
+        document.querySelector("dialog[open]")) return
+    serverFiles(true)
+  }
+
+  function serverFiles(home=false,all=false) {
     if (!server || busy) return
     const adapter = server
     const modal = fileManager({
-      server:adapter,formats,name:destination()?.name ?? editor.exportFile()?.name ?? "",
+      server:adapter,formats,account,home,all,browse,
+      switchTeam:team=>{account?.select(team);serverFiles(home,true)},
+      name:home ? "" : destination()?.name ?? editor.exportFile()?.name ?? "",
       save:(name,projectId)=>void saveServer(name,undefined,true,projectId),
       open:entry=>void run(async()=>{
-        const file = await adapter.read(entry)
+        const team = "opened_at" in entry ? entry.team ?? undefined : adapter.team?.team
+        const target = account ? account.adapter(team) : adapter
+        const file = await target.read(entry)
         const content = await formats.read(file)
         if (!modal.isOpen || adapter!==server) return
+        if (target.workspace!==adapter.workspace) account?.select(team)
         editor.openFile(content)
         destinations.set(editor.fileSession(),file.current)
+        if (account) void account.adapter(team).recordOpen(entry.id).catch(()=>notify("Could not update Recent.","error"))
         if (recovery) live?.attach(file.current,recovery.manager.checkpoint())
         recovery?.manager.opened(file.current.name,editable(file.current.role))
         modal.close()
-        notify(editable(file.current.role) ? (adapter.team ? "Live editing · " : "Opened from server · ") + file.current.name : "View access · Changes save as a local copy")
+        notify(editable(file.current.role) ? (target.team ? "Live editing · " : "Opened from server · ") + file.current.name : "View access · Changes save as a local copy")
       }),
       changed:(file,operation)=>{
         const current = destination()
@@ -161,7 +177,7 @@ export function bindDocumentFiles(editor: Editor, formats = new Formats(),
           { label: handle ? (writable ? "Server · " : "View only · ") + handle.name : "Local file", disabled: true },
           { label: "Open local file…", action: browse },
           { label: handle && writable ? "Save to server" : "Save locally", action: save },
-          server ? { label: "Server files…", action: serverFiles } :
+          server ? { label: "Server files…", action: ()=>serverFiles() } :
             { label: "Sign in for server files…", action: ()=>document.getElementById("account")?.click() },
           { label: "Version history…", action: history, disabled: !destination() || !navigator.onLine },
           { label: "Server sync…", action: ()=>void sync?.browse(), disabled: !sync },
@@ -184,7 +200,10 @@ export function bindDocumentFiles(editor: Editor, formats = new Formats(),
     else browse()
   })
 
-  const change = (next: ServerStorageAdapter | undefined, claimed?: string) => {
+  const change = (next: ServerStorageAdapter | undefined, claimed?: string, identity?:LibraryAccount) => {
+    // A disconnected canvas still belongs to the last signed-in account.
+    if (identity && recovery) recovery.manager.store.owner = identity.adapter().workspace
+    account = identity
     const session = editor.fileSession()
     const previous = destination()
     if (previous && server?.team) live?.pause(previous)
@@ -213,5 +232,5 @@ export function bindDocumentFiles(editor: Editor, formats = new Formats(),
     recovery?.manager.opened(file.name,false)
     notify("Access to this document ended. Your canvas is now a local copy.","error")
   }
-  return Object.assign(change,{live,revoked,current:()=>({server,file:destination()})})
+  return Object.assign(change,{live,revoked,start,current:()=>({server,file:destination()})})
 }

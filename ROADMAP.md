@@ -9,6 +9,62 @@ The same editable document should travel between all three.
 This is a working list. The order reflects current priorities. Dates, pricing
 and plan limits are open questions.
 
+## Released · 0.1.0-alpha.4 · Continue work across devices
+
+**Goal** — Open a team document on one computer, find it in **Recent**
+on another and end the first session remotely. A collaborator can remove
+access at any point. The editor must preserve unsynced work without
+publishing it to a different account.
+
+### Implementation order
+
+1. **Recent documents in Palka.** Add a personal **Recent** view to the
+   file manager across accessible workspaces. Show the workspace, project,
+   preview and last open time. Record a successful editor open once per
+   user and file. Previews, autosaves and history reads must leave the
+   order unchanged. Let the user remove an entry without deleting the file.
+   Keep local files and guest activity out of account history.
+2. **Access changes.** Resolve current permissions before returning any
+   metadata or preview. Hide trash and revoked documents. Recheck access
+   on open and after reconnect. Test a moved file, project restriction,
+   workspace removal and account switch in the same browser.
+3. **Sessions in Palka.** List signed-in browser sessions with a browser
+   label, last activity and a current-session marker. Support ending one
+   other session or all other sessions. Preserve the current sign-in and
+   local Personal mode. Define how existing alpha.3 sessions are handled
+   before deploying the session registry.
+4. **Disconnect and recover.** Enforce revocation on HTTP requests, live
+   connections and reconnects. Pause offline uploads. Keep pending edits
+   scoped to their original identity. Resume only after authentication,
+   a fresh access check and the existing revision conflict check.
+
+### Acceptance checks
+
+- [x] Two browser profiles see the same recent server files for one account.
+      A different user has an independent history. Opening a file leaves
+      its revision number and modified time unchanged.
+- [x] After revocation, the next listing omits the title and thumbnail.
+      A stale entry cannot reopen a document or fetch an original.
+- [x] Revoke one live session and all other sessions, including an offline
+      profile. Verify blocked requests, local download and continued editing
+      in the current profile.
+- [x] Verify presence removal, queued edits after losing team access and
+      draft isolation across sign-out, account switching and recovery.
+- [x] Exercise fresh Personal and Team setup without mail, recover the owner
+      with a downloaded code and verify invitations, email confirmation and
+      password resets through a local SMTP receiver with STARTTLS.
+- [x] Run two editors through a local HTTPS proxy with WebSockets, restart
+      production Rails during collaboration and verify both edits survive.
+- [x] [Repeat the image benchmark in Personal and Team](docs/storage.md#alpha4-workspace-isolation).
+      Export a restored revision and reopen it offline in alpha.2.
+- [x] Run [browser regressions and the large-scene benchmark](docs/alpha-4-browser.md).
+- [x] [Verify upgrade and rollback from alpha.3](docs/alpha-4-upgrade.md#rehearsal-results) in Personal and Team.
+- [x] Run CI.
+
+**Later** — Consider restoring the last viewport per user and document.
+Keep quotas, ownership transfer, account deletion, public links and shared
+libraries as separate milestones.
+
 ## Released · 0.1.0-alpha.3 · Storage and version history
 
 **Goal** — Editing a curve in an image-heavy file should add a revision
@@ -146,7 +202,7 @@ again and recover the last draft without overwriting a newer server copy.
 - [x] Enforce open, invite-only, approval and closed signup policies with revocable invitations.
 - [x] Provision users directly through administration in closed mode.
 - [x] Add optional mail, verification, recovery codes and password reset.
-- [ ] List devices and revoke individual sessions remotely.
+- [x] [List devices and revoke sessions remotely](docs/accounts.md#devices-and-sessions).
 - [x] Manage system roles, audit events and instance settings in [Administration](docs/administration.md).
 - [ ] Transfer ownership with recipient confirmation.
 - [ ] Support account export and deletion with a 30-day cancellation period.
@@ -156,7 +212,7 @@ again and recover the last draft without overwriting a newer server copy.
 - [x] Add [team workspaces](docs/teams.md), creation policies, invitations and five membership roles.
 - [x] Inherit and override access at workspace, project and document levels.
 - [x] Organize documents with [projects, previews, name search, favorites and trash](docs/editor.md#file-manager).
-- [ ] Track recently opened documents across devices.
+- [x] Track [recently opened documents](docs/editor.md#file-manager) across devices.
 - [ ] Add pages within a document and shared libraries for colors, type and components.
 
 ## Phase 4 · Storage and lifecycle

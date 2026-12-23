@@ -78,13 +78,10 @@ class AccountsController < ApplicationController
   def logout
     return head :forbidden if @account.local_profile?
 
-    browser_session = ApplicationCable::Connection.session_key(session)
+    LoginSession.revoke!(@account, @login_session, @login_session.id)
     sign_out(:user)
     reset_session
-    if browser_session
-      ActionCable.server.remote_connections.where(current_user: @account, browser_session: browser_session).disconnect(reconnect: false)
-    end
-    @account = nil
+    @account = @login_session = nil
     @workspace = guest_workspace
     respond
   end

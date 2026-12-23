@@ -120,7 +120,7 @@ test("editor performance",async t=>{
     const page=await browser.newPage({viewport,deviceScaleFactor:1})
     page.setDefaultTimeout(45000)
     page.on("pageerror",error=>errors.push(error.message))
-    await page.goto(url)
+    await page.goto(url+"?canvas")
     await page.waitForSelector("#file-state.palka-button")
     await page.waitForFunction(()=>document.querySelector("#reset").textContent.includes("%"))
     const cdp=await page.context().newCDPSession(page)
@@ -146,6 +146,21 @@ test("editor performance",async t=>{
   console.log(environment)
   const assets=await makeImages(first.page)
   await first.page.close()
+  if(process.env.CHECK_IMAGE_OPENS==="1"){
+    const doc=scene("images",240,"image",assets)
+    const opens=[]
+    for(let i=0;i<5;i++){
+      const {page,memory}=await fresh()
+      await memory()
+      opens.push(await open(page,doc))
+      await page.context().close()
+    }
+    assert.deepEqual(errors,[])
+    const median=[...opens].sort((a,b)=>a-b)[2]
+    console.log("Image opens (ms)",opens,"median",median)
+    await writeFile("tmp/performance-images.json",JSON.stringify({environment,opens,median},null,2))
+    return
+  }
   const scenarios=[["empty",0],["small",100],["medium",1000],["large",5000],["images",240,"image"],
     ["animated",500,"motion"],["curves",20,"curve"],["dense",80,"curve"]]
   for (const [name,n,kind] of scenarios) {

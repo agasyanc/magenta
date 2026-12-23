@@ -37,7 +37,11 @@ export function bindSync(server:Server,local:LocalStorageAdapter,manager:DraftMa
     pending.delete(event.id)
     if (sessions.get(session)!==link) return
     sessions.delete(session)
-    if (event.saved) {
+    if (event.denied!==undefined && destinations.get(session)?.id===event.denied) {
+      destinations.delete(session)
+      manager.cancelQueued(session)
+      notify("Server file unavailable. Your edits are now a local draft.","error")
+    } else if (event.saved) {
       destinations.set(session,event.saved)
       attach?.(event.saved,link.state)
       manager.saved(link.state,event.saved.name,true)

@@ -4,12 +4,13 @@ import type { Checkpoint } from "../editor"
 // Random session IDs keep different imports, tabs and server copies independent.
 // Listing recoverable documents should not load every embedded image.
 export type Draft = {
-  id:string, tab:string, stamp:string, name:string, server:boolean, updated:number
+  owner?:string, id:string, tab:string, stamp:string, name:string, server:boolean, updated:number
 }
 type Data = Pick<Checkpoint,"content" | "assets">
 
 export class DraftStore {
   readonly tab = newId()
+  owner?:string
   private connection?: Promise<IDBDatabase>
 
   private open() {
@@ -46,7 +47,7 @@ export class DraftStore {
   list() {
     return this.transaction<Draft[]>("readonly",(meta,_,done)=>{
       const request = meta.getAll()
-      request.onsuccess = ()=>done(request.result)
+      request.onsuccess = ()=>done(request.result.filter((draft:Draft)=>draft.owner===this.owner))
     })
   }
 
@@ -54,7 +55,7 @@ export class DraftStore {
     return this.transaction<Data>("readonly",(meta,docs,done)=>{
       const check = meta.get(draft.id), data = docs.get(draft.id)
       data.onsuccess = ()=>{
-        if (check.result?.stamp!==draft.stamp || !data.result) docs.transaction.abort()
+        if (check.result?.owner!==this.owner || check.result?.stamp!==draft.stamp || !data.result) docs.transaction.abort()
         else done(data.result)
       }
     })
@@ -62,7 +63,7 @@ export class DraftStore {
 
   put(draft:Draft,{content,assets}:Data) {
     return this.transaction<void>("readwrite",(meta,docs)=>{
-      meta.put(draft)
+      meta.put({...draft,owner:this.owner})
       docs.put({content,assets},draft.id)
     })
   }
@@ -73,7 +74,7 @@ export class DraftStore {
       if (!stamp) return remove()
       const check = meta.get(id)
       check.onsuccess = ()=>{
-        if (check.result?.stamp===stamp) remove()
+        if (check.result?.owner===this.owner && check.result?.stamp===stamp) remove()
         else meta.transaction.abort()
       }
     })

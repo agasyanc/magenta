@@ -1,16 +1,17 @@
-// Run from the checkout root with a local Docker Engine and the alpha.2 tag. Pass --alpha1 for the older baseline.
+// Run from the checkout root with a local Docker Engine and the alpha.2 tag. Pass --alpha1 or --alpha3 for other baselines.
 import assert from "node:assert/strict"
 import {execFileSync} from "node:child_process"
-import {randomBytes} from "node:crypto"
+import {createHash,randomBytes} from "node:crypto"
 import {copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync} from "node:fs"
 import {tmpdir} from "node:os"
 import {join} from "node:path"
 import {setTimeout as sleep} from "node:timers/promises"
 
 const legacy = process.argv.includes("--alpha1")
-const source = legacy ? "alpha.1" : "alpha.2"
+const compact = process.argv.includes("--alpha3")
+const source = legacy ? "alpha.1" : compact ? "alpha.3" : "alpha.2"
 const tag = "v0.1.0-"+source
-const schema = legacy ? "20261223000007" : "20261223000009"
+const schema = legacy ? "20261223000007" : compact ? "20261223000013" : "20261223000009"
 const root = process.cwd()
 const project = "magenta-upgrade-"+randomBytes(6).toString("hex")
 const rollback = project+"-rollback"
@@ -18,7 +19,7 @@ const recovery = project+"-recovery"
 const cwd = mkdtempSync(join(tmpdir(),project))
 const old = join(cwd,source)
 const previous = project+"-app:"+source
-const candidate = project+"-app:alpha3"
+const candidate = project+"-app:alpha4"
 const env = {...process.env}
 for (const key of Object.keys(env)) if (/^(MAGENTA_|SMTP_|COMPOSE_|SECRET_KEY_BASE)/.test(key)) delete env[key]
 Object.assign(env,{COMPOSE_PROJECT_NAME:project,MAGENTA_PORT:"0"})
@@ -63,6 +64,7 @@ async function request(who,path,method="GET",data,expected=200,key) {
 const seed = `
   InstanceSetting.current.update!(mode: "team", registration: "invite", guest_access: true,
     guest_storage: true, team_creation: "admins", trash_days: 60)
+  VersionRetention.current.update!(all_hours: 48) if defined?(VersionRetention)
   owner, member = %w[owner user].map do |role|
     user = User.create!(name: role.capitalize, email: "#{role}@example.test", role: role, password: "example-password")
     RecoveryCode.rotate!(user)
@@ -92,24 +94,27 @@ const seed = `
   hidden = team.server_files.create!(name: "Hidden", project: project, content: bloom)
   grant.access_rules.create!(server_file: hidden, role: "none")
   File.binwrite("storage/upload-test", "example")
-  puts [team.id, drawing.id, hidden.id, bloom].to_json
+  puts [team.id, drawing.id, hidden.id, Digest::SHA256.hexdigest(bloom)].to_json
 `
 
 // Compare the values of every pre-existing column, including IDs, salts and timestamps.
 // Keep the private data in the container. Return only counts and digests.
-function snapshot() {
+function snapshot(includeNew=false) {
   return JSON.parse(runner(`
     db = ActiveRecord::Base.connection
     raise unless File.binread("storage/upload-test") == "example"
     tables = %w[users instance_settings invitations workspaces memberships access_rules
       projects server_files server_file_versions recovery_codes discussions comments team_favorites]
     tables << "admin_events" unless ${legacy}
+    tables.concat(%w[active_storage_blobs workspace_resources revision_assets version_retentions]) if ${compact}
+    tables.concat(%w[recent_documents login_sessions]) if ${includeNew}
     result = tables.to_h do |table|
       rows = db.select_all("SELECT * FROM #{table} ORDER BY id").to_a
       raise "Empty #{table}" if rows.empty?
       ignored = {"users" => %w[session_version suspended_at activation_pending],
         "instance_settings" => %w[setup_digest setup_expires_at]}.fetch(table, [])
       ignored = [] unless ${legacy}
+      ignored << "legacy_sessions_closed" if table == "users"
       rows.each do |row|
         next unless row["portable_digest"]
         if table == "server_files"
@@ -139,18 +144,23 @@ try {
   const address=compose("port","web","3000")
   env.MAGENTA_PORT=address.split(":").at(-1)
   base="http://"+address
-  const [team,file,hidden,bloom]=JSON.parse(runner(seed))
+  const [team,file,hidden,digest]=JSON.parse(runner(seed))
   const files="/teams/"+team+"/server_files/"
   for (const who of ["owner","user","guest"]) {
     await request(who,"/")
     if (who!=="guest") await request(who,"/account/login","POST",{email:who+"@example.test",password:"example-password"})
   }
-  const guest=await request("guest","/server_files","POST",{name:"Guest",content:bloom},201)
+  await request("other","/")
+  await request("other","/account/login","POST",{email:"user@example.test",password:"example-password"})
   const key=(await request("user","/account")).teams[0].key
+  const bloom=(await request("user",files+file+"/versions/0","GET",undefined,200,key)).content
+  assert.equal(createHash("sha256").update(bloom).digest("hex"),digest)
+  const guest=await request("guest","/server_files","POST",{name:"Guest",content:bloom},201)
   async function check(upgraded) {
     assert.equal(compose("port","web","3000"),address)
-    assert.equal(sql("SELECT max(version) FROM schema_migrations"),upgraded?"20261223000013":schema)
+    assert.equal(sql("SELECT max(version) FROM schema_migrations"),upgraded?"20261224000015":schema)
     assert.equal(sql("SELECT count(*) FROM sqlite_master WHERE name='admin_events'"),upgraded || !legacy?"1":"0")
+    assert.equal(sql("SELECT count(*) FROM sqlite_master WHERE name IN ('recent_documents','login_sessions')"),upgraded?"2":"0")
     assert.equal(sql("PRAGMA integrity_check; PRAGMA foreign_key_check"),"ok")
     await request("owner","/")
     assert.equal((await request("owner","/account")).user.role,"owner")
@@ -185,21 +195,28 @@ try {
   const jobDone=()=>sql("SELECT count(*) FROM solid_queue_jobs WHERE finished_at IS NOT NULL AND active_job_id='"+job+"'","production_queue")==="1"
   assert.ok(!jobDone())
   compose("down")
-  selectImage(candidate)
-  compose("build","web")
+  if (!compact) {
+    selectImage(candidate)
+    compose("build","web")
+  }
   // The maintenance process reads the old volume without booting Rails.
   run("bin/backup",backup)
   run("bin/restore","--verify",backup)
   console.log("Verified pre-migration archive")
+  selectImage(candidate)
   assert.ok(run("bin/install").includes("already has an owner"))
   const drawing=await check(true)
   assert.deepEqual(snapshot(),baseline)
   for (let i=0;i<30 && !jobDone();i++) await sleep(1000)
   assert.ok(jobDone())
-  console.log("alpha.3 preserved all original rows, sessions, guest storage, grants, versions, upload and job")
+  console.log("alpha.4 preserved all original rows, sessions, guest storage, grants, versions, upload and job")
   const resources = action=>exec("bin/rails","magenta:resources:"+action)
-  assert.match(resources("check"),/pending=6\b/)
-  assert.match(resources("migrate"),/Converted=6\b/)
+  if (!compact) {
+    assert.match(resources("check"),/pending=6\b/)
+    assert.match(resources("migrate"),/Converted=6\b/)
+  } else {
+    assert.match(resources("check"),/verified=6 originals=3 failures=0/)
+  }
   assert.match(resources("migrate"),/Converted=0\b/)
   assert.match(resources("check"),/verified=6 originals=3 failures=0/)
   assert.deepEqual(snapshot(),baseline)
@@ -207,30 +224,45 @@ try {
   assert.equal(runner("puts VersionRetention.current.enabled?"),"false")
   console.log("Verified all portable history after migration, including trash and three isolated originals")
   await request("user","/")
-  await request("user",files+file,"PATCH",{name:"Only in alpha.3",lock_version:drawing.lock_version,content:bloom},200,key)
+  await request("user",files+file,"PATCH",{name:"Only in alpha.4",lock_version:drawing.lock_version,content:bloom},200,key)
   assert.equal((await request("user",files+file+"/versions","GET",undefined,200,key)).length,3)
   await request("owner","/admin/users","POST",{name:"New",email:"new@example.test"},201)
   assert.equal(sql("SELECT count(*) FROM users"),"3")
-  const upgradedRows=snapshot()
+  const personalKey=(await request("user","/account")).workspace
+  const recent=()=>request("user","/server_files/recent","GET",undefined,200,personalKey)
+  assert.deepEqual(await recent(),[])
+  await request("user",files+file+"/recent","POST",{},204,key)
+  assert.deepEqual((await recent()).map(r=>r.id),[file])
+  const otherId=(await request("other","/account/sessions/current")).id
+  const originalCookies=new Map(cookies.get("other"))
+  assert.equal((await request("user","/account/sessions")).length,2)
+  await request("user","/account/sessions/"+otherId,"DELETE",undefined,204)
+  await request("other","/account/sessions/current","GET",undefined,401)
+  const upgradedRows=snapshot(true)
+  console.log("Recent document and revocation of a pre-upgrade session verified")
   const after="after-upgrade.magenta-backup"
   run("bin/backup",after)
   run("bin/restore","--verify",after)
-  assert.deepEqual(snapshot(),upgradedRows)
+  assert.deepEqual(snapshot(true),upgradedRows)
   compose("down")
   env.COMPOSE_PROJECT_NAME=recovery
   run("bin/restore",after)
   up()
-  assert.deepEqual(snapshot(),upgradedRows)
+  assert.deepEqual(snapshot(true),upgradedRows)
   assert.equal(sql("PRAGMA integrity_check; PRAGMA foreign_key_check"),"ok")
   assert.match(resources("check"),/verified=7 originals=3 failures=0/)
+  assert.deepEqual((await recent()).map(r=>r.id),[file])
+  cookies.set("other",new Map(originalCookies))
+  await request("other","/account/sessions/current","GET",undefined,401)
+  assert.equal((await request("user","/account/sessions")).length,1)
   const recovered=await request("user",files+file,"GET",undefined,200,key)
   assert.equal(recovered.content,bloom)
-  assert.equal(recovered.name,"Only in alpha.3")
+  assert.equal(recovered.name,"Only in alpha.4")
   await request("user",files+hidden,"GET",undefined,404,key)
   await request("user","/")
   await request("user",files+file,"PATCH",{name:"After recovery",lock_version:recovered.lock_version,content:bloom},200,key)
   assert.equal((await request("user",files+file+"/versions","GET",undefined,200,key)).length,4)
-  console.log("Fresh alpha.3 restore preserved new changes, original bytes, access and writes")
+  console.log("Fresh alpha.4 restore preserved new changes, original bytes, access and writes")
   compose("down")
 
   // Preserve the upgraded storage while the old service runs on a different volume.
@@ -239,7 +271,7 @@ try {
   if (!legacy) {
     assert.throws(()=>execFileSync("bin/restore",["--verify",after],{cwd,env,stdio:"pipe"}),
       /Database requires a newer Magenta release/)
-    console.log("alpha.2 refused the newer archive before restore")
+    console.log(source+" refused the newer archive before restore")
   }
   if (legacy) selectImage(candidate)
   run("bin/restore",backup)
@@ -251,6 +283,17 @@ try {
   await request("user","/")
   await request("user",files+file,"PATCH",{name:"After rollback",lock_version:restored.lock_version,content:bloom},200,key)
   assert.equal((await request("user",files+file,"GET",undefined,200,key)).name,"After rollback")
+  if (compact) {
+    // Alpha.3 has no record of revocations made after its backup.
+    cookies.set("other",new Map(originalCookies))
+    assert.equal((await request("other","/account")).user.email,"user@example.test")
+    runner('puts User.where(local_profile: false).update_all("session_version = session_version + 1")')
+    for (const who of ["other","user","owner"]) assert.equal((await request(who,"/account")).user,null)
+    await request("user","/")
+    await request("user","/account/login","POST",{email:"user@example.test",password:"example-password"})
+    assert.equal((await request("user",files+file,"GET",undefined,200,key)).name,"After rollback")
+    console.log("Rollback session reset rejected old cookies and allowed a fresh password login")
+  }
   console.log("Rollback passed: original schema and rows restored, later changes absent, "+source+" writes work")
 } finally {
   for (const name of [rollback,recovery,project]) {

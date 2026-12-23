@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { readFile } from "node:fs/promises"
 
-const url = "http://127.0.0.1:"+Number(process.env.CHECK_PORT)
+const url = process.env.CHECK_ORIGIN ?? "http://127.0.0.1:"+Number(process.env.CHECK_PORT)
 const endpoint = url+process.env.CHECK_PATH
 const timeout = 25000
 const delay = ms=>new Promise(resolve=>setTimeout(resolve,ms))
@@ -15,11 +15,12 @@ async function until(check,label) {
   assert.fail("Timed out waiting for "+label)
 }
 
-async function join(browser,name,errors) {
+async function join(browser,name,errors,prepare) {
   const page = await browser.newPage({viewport:{width:1100,height:740}})
   page.setDefaultTimeout(timeout)
   page.on("pageerror",error=>errors.push(error.message))
-  await page.goto(url)
+  await prepare?.(page)
+  await page.goto(url+"?canvas")
   await page.click("#account.palka-button")
   await page.fill("#account-dialog input[name=email]",name+"@example.test")
   await page.fill("#account-dialog input[name=password]",process.env.CHECK_PASSWORD)

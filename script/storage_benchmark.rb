@@ -30,9 +30,9 @@ module StorageBenchmark
     ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000).round(2)
   end
 
-  def write_series
+  def write_series(workspace: nil, output: "series.json")
     abort unless Rails.root.realpath.to_s == ENV.fetch("BENCH_ROOT") && Rails.env.production?
-    workspace = Workspace.create!(kind: "personal", name: "Benchmark")
+    workspace ||= Workspace.create!(kind: "personal", name: "Benchmark")
     doc = JSON.parse(File.read("examples/bloom.magenta"))
     if ENV.fetch("BENCH_CASE") == "image"
       doc.fetch("assets") << { id: "original", data: Base64.strict_encode64(image) }
@@ -60,13 +60,13 @@ module StorageBenchmark
     end
     raise unless file.versions.count == REVISIONS && file.lock_version == REVISIONS - 1
 
-    File.write("series.json", JSON.generate({ sizes: sizes, times: times, hashes: hashes }))
+    File.write(output, JSON.generate({ sizes: sizes, times: times, hashes: hashes }))
   end
 
-  def verify_series
+  def verify_series(file: nil, input: "series.json")
     abort unless Rails.root.realpath.to_s == ENV.fetch("BENCH_ROOT") && Rails.env.production?
-    hashes = JSON.parse(File.read("series.json")).fetch("hashes")
-    file = ServerFile.sole
+    hashes = JSON.parse(File.read(input)).fetch("hashes")
+    file ||= ServerFile.sole
     raise "Incomplete restore" unless file.versions.count == REVISIONS
 
     reader = file.snapshots if file.respond_to?(:snapshots)
@@ -89,11 +89,16 @@ module StorageBenchmark
     end
   end
 
-  def run_case(root, scenario, revision)
+  def environment(root, scenario)
     env = ENV.keys.grep(/\A(MAGENTA_|RAILS_|SMTP_|BUNDLE_GEMFILE|SCHEMA|.*DATABASE_URL)/).to_h { |key| [ key, nil ] }
     secret = SecureRandom.hex(64)
     env.merge!("SECRET_KEY_BASE" => secret, "RAILS_ENV" => "production", "RAILS_LOG_LEVEL" => "warn",
       "BENCH_ROOT" => File.realpath(root), "BENCH_CASE" => scenario)
+  end
+
+  def run_case(root, scenario, revision)
+    env = environment(root, scenario)
+    secret = env.fetch("SECRET_KEY_BASE")
     system(env, "bin/rails", "db:prepare", chdir: root, out: File::NULL, exception: true)
     code = "require #{File.expand_path(__FILE__).inspect}; StorageBenchmark.write_series"
     system(env, "bin/rails", "runner", code, chdir: root, out: File::NULL, exception: true)

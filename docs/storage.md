@@ -1,4 +1,4 @@
-# Resource storage for alpha.3
+# Resource storage
 
 [Roadmap](../ROADMAP.md) · [Architecture](architecture.md#storage-and-lifecycle) · [Portable document](document.md) · [Backups](backups.md)
 
@@ -73,6 +73,46 @@ a working tree marker. Backup and restore use the production file layout.
 This run saved about 99.1% of the primary and original bytes. The control
 also used 1.86 MiB of SQLite. The control's median update rose from
 2.16 to 4.38 ms in these single runs. Latency varies with machine load.
+
+## Alpha.4 workspace isolation
+
+[Raw results](storage-alpha4.jsonl) · [Reproduction](../CONTRIBUTING.md#storage-benchmark)
+
+The same installation saves 100 revisions of Bloom with the 10 MiB PNG
+in Personal, then repeats the series in a team workspace. Each revision
+changes a vector point. The database sizes below are cumulative and include
+the initial 0.33 MiB of schema and account data.
+
+| Completed series | Primary SQLite | Originals | Original files | Revisions |
+| --- | ---: | ---: | ---: | ---: |
+| Personal | 1.91 MiB | 10 MiB | 1 | 100 |
+| Personal and Team | 3.50 MiB | 20 MiB | 2 | 200 |
+
+The two originals have the same digest and distinct Active Storage blob IDs.
+The primary database plus originals occupy 23.50 MiB. The full installation
+archive is 20.09 MiB. After restoring it, the benchmark compared both heads
+and all 200 revisions with their original SHA-256 digests. Creating a second
+document in each workspace after measurement left the blob count at two.
+
+All three runs produced identical sizes. Median update times ranged from
+146.42 to 147.31 ms for Personal and 139.71 to 150.64 ms for Team. Backup
+took 1.06–1.13 s and restore took 0.39–0.40 s. The two series share a
+database and run in a fixed order, so these timings do not establish a
+speed difference between workspace types.
+
+### Offline compatibility with alpha.2
+
+After restoring the backup, the current editor restored version 57 of
+Bloom as version 101. The new head matched the original bytes of version
+57. The downloaded v12 document contained the original PNG and the vector
+point from that revision. The test loaded the editor built from
+`v0.1.0-alpha.2` (`6be558a`) in a separate Chrome profile, switched the
+profile offline and opened the local file. Re-exporting produced the same
+JSON after parsing and stringifying. Adding a rectangle and exporting again
+preserved the image bytes. The [timeline](timeline.magenta) and
+[nested timelines](nested-timelines.magenta) examples also survived
+export from the current editor and offline import and export in alpha.2.
+This check covers portable files. Alpha.2 uses a separate empty database.
 
 ## Boundary
 
