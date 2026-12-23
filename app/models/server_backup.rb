@@ -60,18 +60,19 @@ class ServerBackup
       raise
     end
 
-    def ready(id)
-      validate!(id)
-      path = directory.join("#{id}.#{extension}")
-      raise ActiveRecord::RecordNotFound unless path.file? && !path.symlink?
+    def with_ready_file(id)
+      row = list.find { |item| item[:status] == "ready" && item[:id] == id }
+      raise ActiveRecord::RecordNotFound unless row
 
-      path.to_s
+      yield directory.join(row[:name]).to_s
     end
 
     def remove(id)
       validate!(id)
       failed = directory.join("#{id}.failed")
-      File.unlink(failed.file? ? failed : ready(id))
+      return failed.unlink if failed.file?
+
+      with_ready_file(id) { |path| File.unlink(path) }
     end
 
     private

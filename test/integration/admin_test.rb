@@ -124,6 +124,10 @@ class AdminTest < ActionDispatch::IntegrationTest
         assert_response :unprocessable_content
         post "/admin/backups/invalid/download", params: { password: @password }, as: :json
         assert_response :not_found
+        link_id = "20261223T160001Z-0123456789ab"
+        File.symlink(file, File.join(folder, "#{link_id}.sqlite3"))
+        post "/admin/backups/#{link_id}/download", params: { password: @password }, as: :json
+        assert_response :not_found
         post "/admin/backups/#{id}/download", params: { password: @password }, as: :json
         assert_response :ok
         assert_equal "private data", response.body

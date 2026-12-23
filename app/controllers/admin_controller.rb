@@ -105,9 +105,10 @@ class AdminController < ApplicationController
   end
 
   def download
-    file = ServerBackup.ready(params[:id])
-    audit("Downloaded backup", params[:id])
-    send_file file, disposition: "attachment", type: "application/octet-stream"
+    ServerBackup.with_ready_file(params[:id]) do |file|
+      audit("Downloaded backup", params[:id])
+      send_file file, disposition: "attachment", type: "application/octet-stream"
+    end
   end
 
   def remove_backup
