@@ -1,4 +1,4 @@
-import { ArcLengthTable, cubicTangent, splitCubic } from "@agasyanc/palka/bezier"
+import { arcSegments, ArcLengthTable, cubicTangent, splitCubic } from "@agasyanc/palka/bezier"
 import { Point } from "@agasyanc/palka/geometry"
 import type { Anchor, Contour, Shape } from "./geometry"
 import { edgeKnots, knots, owner } from "./knots"
@@ -59,14 +59,14 @@ function trimEdges(path: Contour, list: Anchor[], cuts: Map<Anchor, number>, rep
   }
 }
 
-export function corners(shapes: Shape[], selected: Set<Anchor>, zoom: number) {
+export function corners(shapes: Shape[], selected: Set<Anchor>, zoom: number, recover=true) {
   const handles = []
   if (zoom < 1) return []
   for (const shape of shapes) for (const path of shape.paths) {
-    if (path.nodes.length < 3 || shape.width && !shape.fill) continue
+    if (path.nodes.length < 3) continue
     const arcs = new Map<Anchor, Arc>()
     const folded = new Set<Anchor>()
-    for (const [i,n] of path.nodes.entries()) {
+    if (recover && !path.nodes.some(n=>n.radius || n.smoothing)) for (const [i,n] of path.nodes.entries()) {
       const match = arc(path, i, selected)
       if (!match) continue
       arcs.set(n, match)
@@ -92,10 +92,13 @@ export function corners(shapes: Shape[], selected: Set<Anchor>, zoom: number) {
       if (half < 0.01 || half > Math.PI / 2 - 0.01) continue
       const axis = u.add(v).normalize()
       const old = existing.get(node)
-      const distance = old ? Math.max(old.radius / Math.sin(half), 6 / zoom) : 20 / zoom
-      const center = node.p.add(axis.multiply(distance))
+      const radius=old?.radius ?? node.radius
+      const space=Math.min(incoming?.length ?? a.length(),outgoing?.length ?? b.length())
+      const gripLimit=space/Math.cos(half)/(1+(node.smoothing ?? 0))
+      const shown=Math.min(radius ? radius/Math.sin(half) : 20/zoom,gripLimit)
+      const center=node.p.add(axis.multiply(Math.max(shown,8/zoom)))
       const limit = Math.min((incoming?.length ?? a.length()) / (wanted(prev) ? 2 : 1), (outgoing?.length ?? b.length()) / (wanted(next) ? 2 : 1)) * Math.tan(half)
-      handles.push({ path, list, node, axis, center, half, u, v, limit, old })
+      handles.push({ path, list, node, axis, center, half, u, v, limit, old, prev, next, incoming, outgoing })
     }
   }
   return handles
@@ -169,6 +172,113 @@ export function roundDrag(handles: ReturnType<typeof corners>, start: Point, sel
       for (const n of knots({ nodes: initial, closed: path.closed })) selected.delete(n)
       path.nodes = result
       for (const n of knots(path)) if (original.has(n) || changed.has(owner(n))) selected.add(n)
+    }
+  }
+}
+
+type Corner=ReturnType<typeof corners>[number]
+export type CornerField="radius"|"smoothing"
+
+export function setCorner(n:Anchor,key:CornerField,value:number) {
+  const x=Math.min(key==="radius" ? 1e6 : 1,Math.max(0,value))
+  if (x) n[key]=x
+  else delete n[key]
+}
+
+// A straight edge transitions into the circular part with zero initial
+// curvature. The two transition handles meet on the arc tangent.
+function smoothArc(h:Corner,d:number,s:number) {
+  const {node,u,v,half,axis}=h
+  const r=d*Math.tan(half)/(1+s)
+  const center=node.p.add(axis.multiply(r/Math.sin(half)))
+  const turn=Math.PI-2*half
+  const sign=-Math.sign(cross(u,v))
+  const offset=turn*s/2
+  const radial=node.p.add(u.multiply(r/Math.tan(half))).subtract(center)
+  const start=Math.atan2(radial.y,radial.x)+sign*offset
+  const sweep=sign*turn*(1-s)
+  const segments=arcSegments(center,r,start,sweep)
+  const first:Anchor={p:segments[0]?.p0 ?? center.add(axis.multiply(-r))}
+  const result=[first]
+  for (const seg of segments) {
+    result.at(-1)!.right=seg.p1.subtract(seg.p0)
+    result.push({p:seg.p3,left:seg.p2.subtract(seg.p3)})
+  }
+  if (s>0) {
+    function transition(dir:Point,anchor:Anchor,side:"left"|"right") {
+      const p=node.p.add(dir.multiply(d))
+      const q=node.p.add(dir.multiply(r/Math.tan(half)-r*Math.tan(offset/2)))
+      anchor[side]=q.subtract(anchor.p)
+      return {p,[side==="left"?"right":"left"]:q.subtract(p).multiply(2/3)}
+    }
+    result.unshift(transition(u,first,"left"))
+    result.push(transition(v,result.at(-1)!,"right"))
+  }
+  return result
+}
+
+// Resolve radii against both neighbours without changing the saved values.
+// The rendering path is transient. Selection and animation keep original IDs.
+export function roundedPath(path:Contour):Contour {
+  if (!path.nodes.some(n=>n.radius)) return path
+  const handles=corners([{paths:[path]}],new Set(path.nodes.filter(n=>n.radius)),1,false)
+  const wanted=new Map(handles.map(h=>[h.node,h.node.radius!*(1+(h.node.smoothing ?? 0))/Math.tan(h.half)]))
+  const cuts=new Map<Anchor,number>(), replacements=new Map<Anchor,Anchor[]>()
+  for (const h of handles) {
+    const {node,prev,next,incoming,outgoing,u,v}=h
+    const amount=wanted.get(node)!
+    const d=amount*Math.min(1,
+      (incoming?.length ?? node.p.distance(prev.p))/(amount+(wanted.get(prev) ?? 0)),
+      (outgoing?.length ?? node.p.distance(next.p))/(amount+(wanted.get(next) ?? 0)))
+    if (d<1e-6) continue
+    cuts.set(node,d)
+    replacements.set(node,[{p:node.p.add(u.multiply(d))},{p:node.p.add(v.multiply(d))}])
+  }
+  trimEdges(path,path.nodes,cuts,replacements)
+  for (const h of handles) {
+    const d=cuts.get(h.node)
+    if (!d) continue
+    const s=h.node.smoothing ?? 0
+    if (!h.incoming && !h.outgoing) {
+      replacements.set(h.node,smoothArc(h,d,s))
+      continue
+    }
+    const [a,b]=replacements.get(h.node)!
+    const u=a.left?.length() ? a.left.normalize() : h.u
+    const v=b.right?.length() ? b.right.normalize() : h.v
+    const half=angle(u,v)
+    const length=Math.min(d,controlLength(d*Math.tan(half),half)*(1+s*.25))
+    a.right=u.multiply(-length)
+    b.left=v.multiply(-length)
+  }
+  return {...path,nodes:path.nodes.flatMap(n=>replacements.get(n) ?? [n])}
+}
+
+export function liveRoundDrag(handles:Corner[],start:Point,selected:Set<Anchor>,zoom:number):Drag|undefined {
+  const hit=handles.filter(h=>h.center.distance(start)*zoom<=6)
+    .sort((a,b)=>a.center.distance(start)-b.center.distance(start))[0]
+  if (!hit) return
+  if (hit.old) return roundDrag(handles.filter(h=>h.old),start,selected,zoom)
+  const live=handles.filter(h=>!h.old)
+  const initial=live.map(({node})=>({node,radius:node.radius ?? 0,smoothing:node.smoothing ?? 0}))
+  const base=hit.center.distance(hit.node.p)*Math.sin(hit.half)
+  const smoothing=hit.node.smoothing ?? 0
+  const shared=live.some(h=>h!==hit && h.center.distance(hit.center)*zoom<3)
+  return (point,keys)=>{
+    const delta=point.subtract(start)
+    const distance=shared ? -delta.length() : delta.dot(hit.axis)
+    for (const item of initial) {
+      const {node}=item
+      setCorner(node,"radius",item.radius)
+      setCorner(node,"smoothing",item.smoothing)
+      if (delta.length()*zoom<=3 || (keys.ctrlKey || keys.metaKey) && node!==hit.node) continue
+      if (keys.altKey) {
+        const value=smoothing+distance*zoom/100
+        setCorner(node,"smoothing",keys.shiftKey ? Math.round(value*20)/20 : value)
+      } else {
+        const value=base+distance*Math.sin(hit.half)
+        setCorner(node,"radius",keys.shiftKey ? Math.round(value/10)*10 : value)
+      }
     }
   }
 }

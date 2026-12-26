@@ -48,12 +48,19 @@ class ServerFile < ApplicationRecord
 
     def magenta_document
       data = JSON.parse(content.to_s)
-      return if data.is_a?(Hash) && data["format"] == "magenta" && (1..12).include?(data["version"]) &&
-        data["id"].is_a?(String) && data["id"].present? && data["name"].is_a?(String) &&
-        data["objects"].is_a?(Array) && data["assets"].is_a?(Array)
+      if data.is_a?(Hash) && data["format"] == "magenta" && data["version"].is_a?(Integer) &&
+          data["version"].between?(1, DocumentDelta::MAX_VERSION) && data["id"].is_a?(String) &&
+          data["id"].present? && data["name"].is_a?(String) && data["objects"].is_a?(Array) && data["assets"].is_a?(Array)
+        if data["version"] >= 13
+          DocumentDelta.new(data).validate_references
+        elsif data.key?("pages") || data.key?("library") || data["objects"].any? { |item| item.is_a?(Hash) && item.key?("pageId") }
+          raise DocumentDelta::Invalid
+        end
+        return
+      end
 
       errors.add(:content, :invalid)
-    rescue JSON::ParserError
+    rescue JSON::ParserError, DocumentDelta::Invalid
       errors.add(:content, :invalid)
     end
 end

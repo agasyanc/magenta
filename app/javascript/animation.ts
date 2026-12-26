@@ -1,3 +1,6 @@
+import { presets, clampIntensity } from "./envelope_presets"
+import { blendDefaults, distributionValue, isEnvelope, effectFields, effectValue } from "./vector_effects"
+import { parameters, clampParameter, generate, basisOf } from "./primitives"
 import { easingCurve, motionHeading, spatialPosition, type MotionHandles } from "./motion"
 import { axes, axisValue, type Axis } from "./type_style"
 import { EvaluationContext, Interpolator, PropertyAddress, Track } from "@agasyanc/palka/animation"
@@ -82,6 +85,10 @@ function bindings(source:Item, assets?:readonly string[], requested?:AnimationTr
   const item = {...source}
   let finish = ()=>{}
   if (item.type==="vector") {
+    if (item.primitive && wants("primitive")) {
+      const spec=item.primitive={...item.primitive}
+      for (const key of parameters(spec)) props(spec,["primitive"])(key,v=>clampParameter(key,v))
+    }
     if (wants("path") || wants("node")) item.paths = item.paths.map(path=>({...path,
       nodes:path.nodes.map(n=>nodes && !nodes.has(n.id!) ? n : {...n})}))
     props(item,[])("evenOdd",undefined,false)
@@ -92,6 +99,8 @@ function bindings(source:Item, assets?:readonly string[], requested?:AnimationTr
         const base = ["node",node.id]
         for (const k of ["p","left","right"] as const) point([...base,k],node[k],p=>{ node[k]=p })
         props(node,base)("free",undefined,false)
+        props(node,base)("radius",natural,0)
+        props(node,base)("smoothing",unit,0)
       }
     }
     if (!wants("layer")) return {fields,item,pose,finish}
@@ -151,6 +160,23 @@ function bindings(source:Item, assets?:readonly string[], requested?:AnimationTr
       item.appearance = decodeAppearance(paints)
     }
   } else {
+    if (item.type==="group") {
+      if (item.vectorEffect && wants("vectorEffect")) {
+        const effect=item.vectorEffect={...item.vectorEffect}
+        const add=props(effect,["vectorEffect"])
+        if (effect.kind==="blend") {
+          add("alignToPath",undefined,false)
+          for (const k of Object.keys(blendDefaults) as (keyof typeof blendDefaults)[])
+            add(k,typeof blendDefaults[k]==="boolean" ? undefined : v=>distributionValue(k,v),blendDefaults[k])
+        }
+        if (isEnvelope(effect)) {
+          add("preset",presets,"None")
+          add("intensity",clampIntensity,0)
+        }
+        for (const key of effectFields(effect)) add(key,v=>effectValue(key,v),0)
+      }
+      return {fields,item,pose,finish}
+    }
     point(["center"],item.center,p=>{item.center=p})
     const add = props(item,[])
     if (item.type!=="text") { add("width",positive); add("height",positive) }
@@ -377,5 +403,35 @@ export function sampleObject(source:Item,time:number) {
   const heading = source.autoOrient && source.tracks ? motionHeading(source.tracks,time) : 0
   pose.rotation += heading
   finish()
+  if (source.type==="vector" && item.type==="vector" && item.primitive && item.primitive!==source.primitive) {
+    const basis=basisOf(source)
+    if (basis) {
+      const generated=generate(item.primitive,basis,item.paths)
+      for (const [i,path] of generated.entries()) for (const [j,n] of path.nodes.entries()) {
+        const original=source.paths[i]?.nodes[j],edited=item.paths[i]?.nodes[j]
+        if (original && edited && original!==edited) {
+          n.p=n.p.add(edited.p.subtract(original.p))
+          n.free=edited.free
+          for (const side of ["left","right"] as const) {
+            if (edited[side] && edited[side]!==original[side])
+              n[side]=(n[side] ?? new Point()).add(edited[side].subtract(original[side] ?? new Point()))
+          }
+        }
+      }
+      item.paths=generated
+    }
+  }
   return {item,pose,heading}
+}
+
+// Reuse the paint channel schema for static instance values. An animated
+// appearance can omit a layer or stop for part of its timeline.
+export function patchPaint(source:VectorObject,changes:readonly {path:string[],value:Value}[]) {
+  const {item,fields,finish}=bindings(source,undefined,[{path:["layer"],keys:[]}])
+  for (const {path,value} of changes) {
+    const field=fields.get(JSON.stringify(path))
+    if (field) field.write(field.normalize(value))
+  }
+  finish()
+  return (item as VectorObject).appearance!
 }

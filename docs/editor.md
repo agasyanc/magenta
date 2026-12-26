@@ -10,6 +10,500 @@ Use Ctrl/Cmd with + or - to zoom around the viewport center.
 Press Ctrl/Cmd + 0 or click the percentage to reset the view. The pink cross marks
 the world origin. The camera resets on reload.
 
+## Rulers, guides and layout grids
+
+Use the ruler button beside the zoom controls or **Shift+U**. The rulers
+show page coordinates and adapt to pan and zoom. Drag from the left ruler
+for a vertical guide or from the top ruler for a horizontal guide. Hold
+**Alt** for hundredths of a unit. Move a guide by its blue tab, press
+**Escape** to cancel, or drag it back over the ruler it came from to remove
+it. **Properties → Page guides** also accepts exact coordinates, including
+negative ones. Duplicating a page creates independent guides.
+
+Select a frame and click **+** in **Properties → Layout grids**. Stack
+several grids to combine columns, rows and squares. Columns and rows
+stretch between equal margins. Set their count and the gap between bands.
+The square grid starts at the top left of the frame. Use **Tint** to
+adjust color and opacity. **Hide** changes that grid for everyone.
+
+The grid button or **Shift+G** toggles all layout grids locally.
+Visibility of the ruler overlay is also local. Hidden references stop
+snapping. Visible guides work across the page. A frame's grid provides
+targets for drawing inside it and moving or resizing direct children.
+Hold **Cmd/Ctrl** to bypass snapping. At low zoom, dense square grids
+show and snap to a coarser subset. Guides and grids stay out of artwork
+exports.
+
+## Pages
+
+Click **Page 1** next to **Animate**. Click a page name to switch, or use
+**+ New page** to insert a blank canvas after the current page. Use the
+arrows to reorder pages. **Duplicate** copies nested frames and animation
+with independent object IDs. **Delete** asks for confirmation and keeps
+at least one page. Undo and redo include page edits.
+
+Switching pages remembers pan and zoom for this session, clears selection
+and starts the page clock at zero. Collaborators can stay on different
+pages. If someone deletes your current page, the first remaining page opens.
+
+Save a separate copy before introducing pages if you need to keep working
+in alpha.4. [Version 13](document.md#pages-and-scene-ownership) requires
+an updated editor and server. Downloading a native document includes all
+pages. Exporting SVG uses just the current page.
+
+## Layers
+
+Use the stacked sheets button next to the page name to open **Layers**.
+The frontmost object appears first. Expand groups and frames to see their contents.
+Search includes the ancestors of matching names. Clear the query before
+reordering. The panel renders only the rows near the visible area.
+
+- Click a name to select the object. Cmd/Ctrl-click toggles individual
+  objects. Shift-click selects a range. A selected frame includes its
+  children in transforms. In Animate, click a layer to focus its timeline.
+- Double-click a name to rename it. Renaming a text layer leaves the
+  actual text intact.
+- Drag a row above or below another row to change paint order. Drop on
+  the middle of a group or frame row to nest the layer, or on **Move to page root**
+  at the bottom to detach it. The base geometry stays in world coordinates.
+  Frame clipping and animation can change the visible result.
+- Use the eye to hide a subtree from the canvas and image exports.
+  Use the lock to keep it visible and prevent direct editing. A locked
+  child still follows its parent when you transform or delete the frame.
+  Unlocking or showing a frame restores its children's individual flags.
+
+Layer changes support undo and sync with collaborators. Search and folded
+branches stay local. Hiding or locking an object, or naming a non-frame
+layer, upgrades a legacy document to version 13. These settings are editing
+aids. Anyone with file access can still read the underlying objects.
+
+## Parametric shapes
+
+Choose a tool, drag to draw, then edit the shape in **Properties**. Hold
+Shift for a square bounding box or a 45° direction. Alt draws from the
+center. Pink controls change parameters directly on the canvas.
+
+| Tool | Shortcut | Controls |
+| --- | --- | --- |
+| Rectangle | R | Width, height and [independent corners](#editable-corners) |
+| Ellipse | L | Start angle, sweep and inner radius. Drag the center out to make a ring. |
+| Polygon | Y | Drag the upper control horizontally to set 3–100 sides. |
+| Star | S | Drag the upper control to set 3–100 points and the inside control to adjust the valleys. |
+| Line | N | Drag either endpoint or set length and angle. Edit the stroke in Appearance. |
+| Arrow | Shift + N | Head length as a percentage of the entire arrow and shaft thickness as a percentage of head width. |
+
+Transforming a shape preserves its parameters. **Convert to path**
+(Ctrl/⌘ + Shift + O) makes the base geometry editable as ordinary Bézier
+points, including rounded corners. A free point edit that no longer fits
+the shape also drops its parametric controls. Conversion removes tracks
+for parameters that no longer exist. Undo restores the original.
+
+In Animate, change the selected shape's parameters in Properties or drag a
+pink control to record keys. Counts interpolate in whole steps. Line
+length and angle edits key the end point. Corner radius and smoothing
+are available on the timeline as point properties.
+
+## Editable corners
+
+Select a vector or individual corner anchors, then open **Properties → Corners**.
+**R** sets the radius in canvas units. **Smooth** sets smoothing from 0 to
+100%. On straight edges, 0% draws a circular arc and higher values ease
+the transition into the arc. On curved edges the editor trims the original
+Bézier segments and adjusts the tangent handles of the connecting curve.
+
+Use **Independent** to edit each corner in path order. Hover a field to locate
+its anchor on the canvas. **Reset** clears both parameters for the selection.
+When neighbouring radii compete for a short edge, the renderer reduces
+their trims proportionally. Enlarging the shape recovers the saved radii.
+
+At 100% zoom or above, drag an inner circle on a selected corner. Hold
+Ctrl/⌘ to change only that corner, Shift for steps of 10, or Alt/Option
+to adjust smoothing. Select one anchor to isolate overlapping controls.
+Imported circular arcs keep their existing curve and tension controls.
+
+The original anchors and handles remain editable. The knife and segment
+tools act on this underlying path. SVG exports the rendered curves and
+native clipboard copies keep the parameters. Radius and smoothing are
+also available as point properties in the timeline.
+
+## Knife and endpoints
+
+Press **K** or choose **Knife**. Click a segment or an interior anchor to
+split the path there. Drag a straight line to cut every editable vector
+it crosses in the current group or page. Hold Shift to constrain the
+blade to 45° increments. Pink dots preview the cuts. Escape cancels a drag.
+
+The pieces are open subpaths in the original layer. A plain filled shape
+switches to an outline when its last closed contour opens. Custom Appearance
+layers keep their paints. The editor returns to Select with the new ends
+selected. Drag a coincident pair to pull one end away. Undo reverses the
+entire cut in one step.
+
+Select two anchors in the same container to use the Properties commands.
+
+- **Join ends** (Ctrl/⌘ + J) connects two open paths or closes one.
+- **Merge points** (Ctrl/⌘ + Shift + J) merges adjacent anchors or open
+  ends at the first selected anchor, regardless of distance. When joining
+  layers, the first selected anchor's layer supplies the appearance.
+- **Shift + J** keeps the six-screen-pixel distance limit. **Shift + B**
+  removes a selected segment, including its handles.
+
+## Alpha masks
+
+Place a shape, image, text layer or group above the artwork. Select both
+and choose **Use as mask** in Properties, or press **Ctrl/⌘ + Alt/Option + M**.
+The top selected layer controls the opacity of all other selected layers.
+A solid black shape works just as well as a white one. An outline reveals
+only its stroke. The group keeps the full bounds of its children.
+
+- **Edit mask** selects the source inside the group. Edit its points,
+  text or appearance, then press Escape to return to the group.
+- **Invert** reveals the opposite area. In Layers, hide the source marked
+  with a half-shaded circle to temporarily see all the artwork.
+- **Release** or the same shortcut restores the layers. A main component
+  stays grouped so its instances remain linked.
+- To move the artwork independently, select a child in Layers. Reordering
+  children keeps the mask. Moving the source out of the group or deleting
+  it removes the mask.
+
+Masks can nest. Select the whole group to copy the masked result as PNG.
+SVG export preserves the mask.
+
+## Vector effects
+
+Select whole layers with the same parent and open **Properties → Vector effects**.
+Click an effect to wrap the selection. Applying another effect wraps the
+current result, so the order of the groups determines the order of effects.
+
+| Effect | Controls |
+| --- | --- |
+| Blend | Interpolate shapes along a straight line or an editable path. |
+| Envelope Distort | Drag the nine grid points to bend vectors, live text, images or a whole selection. |
+| Offset Path | Positive distance expands a closed path. Negative distance insets it. Corners are rounded. |
+| Outline Stroke | Converts the top visible stroke into a fill, including dashes, caps, joins and alignment. Width 0 follows the source. Without a stroke, the initial width is 4 px and the paint comes from the fill. |
+| Mirror | Set the angle of the reflection axis in degrees and its signed distance from the source center. The default axis is vertical. |
+| Radial | Set the pivot relative to the source center, total count and signed sweep. Each step rotates by sweep divided by count. |
+| Repeat | Set the horizontal and vertical step and total count. |
+
+Offset Path and Outline Stroke take one vector, live boolean or path effect.
+Outline Stroke also accepts open paths. Mirror, Radial and Repeat work with
+mixed selections including images, text and groups. Count includes the
+original and ranges from 2 to 128. For nested repeats the renderer draws
+only the source of inner effects when the combined count exceeds 1,024.
+
+With the Move tool, select the effect group to show its pink handles on
+the canvas. Drag the mirror line to move it or the ring at its end to
+rotate it. Drag the radial ring to move the pivot. For Repeat, drag the
+center of the first copy to change the step. The side handle adjusts
+Offset Path distance or Outline Stroke width.
+
+Hold Shift to constrain pivot or step movement to one local axis, snap
+mirror rotation to 15° or round distances and widths to 10 px. The same
+handles work in Animate with Auto Key. Escape cancels a drag.
+
+Use **Edit source** to adjust the original, then Escape to leave the group.
+**Release** removes the effect and returns the original layers. **Expand**
+(Ctrl/⌘ Shift O) converts a path result to editable points or creates a group
+of independent layers. Expansion uses the base geometry outside Animate
+and can add up to 10,000 layers per action. In Animate, edit the numeric
+controls with Auto Key to animate the live effect.
+
+### Blend
+
+Select two whole vector layers under the same parent and choose **Properties → Vector effects → Blend**.
+Both shapes need the same number of contours. Pair open contours with open ones and closed
+contours with closed ones. Their point counts and drawing directions can differ.
+
+- Set **Steps** to 1–128 intermediate shapes. The default is six.
+- Choose **Distance** to set a target center spacing in document pixels (default 50).
+  The editor rounds the path length divided by this value to the nearest whole number
+  of intervals, keeping 1–128 intermediate shapes. Both endpoints remain fixed.
+  Switch back to **Steps** to use the previous count.
+- **Easing** redistributes positions along the path while keeping the progression
+  of shapes and colors in order. **Linear** spaces centers evenly. Choose **In**,
+  **Out** or **In-out**, or drag the two handles. The dots preview the distribution.
+  Focus a handle and press an arrow key for a small adjustment, or hold Shift for a larger one.
+- Drag either pink handle to bend the transition. Hold **Shift** to constrain the drag to one axis.
+- To use an existing path, select two closed shapes and one open path together before choosing Blend.
+  The lower shape follows the start of the path and the upper one follows its end.
+  The path stays editable through **Edit source**. Its stroke is hidden in the result.
+- Enable **Align to path** to rotate every shape, including both endpoints, along
+  the tangent. The positive horizontal axis follows the path direction. The
+  original angle of each shape acts as an offset. At an exact corner the incoming
+  segment determines the angle. A collapsed path leaves the angle unchanged.
+- **Reverse spine** starts the transition at the opposite end of the guide.
+  Easing follows the new direction. The guide, its handles and the layer order stay
+  intact. With alignment enabled, shapes turn to face the new direction of travel.
+- With **Align to path** enabled, set **Offset** from −360° to 360° to add a rotation
+  relative to the tangent. Positive values turn clockwise. Disabling alignment keeps
+  the offset for the next time you enable it.
+- **Animate** records reversal, rotation offset, alignment, spacing mode, count, distance, easing and path handles.
+- **Release** restores the original layers in place. **Expand** creates a group of editable vectors
+  at the displayed positions and removes the guide. SVG export writes the generated vectors.
+
+Blend mixes solid colors, gradient stops, opacity, stroke width and compatible dashes.
+Textures, effects, caps, joins and stroke alignment follow the nearer endpoint.
+Matching fill and stroke layers are paired from the top of each appearance stack.
+
+### Envelope Distort
+
+Select one or more layers with the same parent and choose **Properties → Vector effects → Envelope Distort**.
+Choose a preset in the inspector to add a bend to the existing mesh.
+The first choice starts at 60%. Switching presets retains the intensity.
+
+| Preset | Shape |
+| --- | --- |
+| Arc | Bows the center up or down |
+| Bulge | Pushes all four sides outward or inward |
+| Wave | Bends the two halves in opposite directions |
+| Flag | Holds the left edge still and ripples the free end |
+| Fish | Tapers one end and curves the sides |
+| Perspective | Narrows the top and widens the base, or reverses the taper |
+
+Scrub **Intensity** from −100% to 100%. Zero shows the manual mesh.
+**None** removes the preset and keeps all edits to points and handles.
+**Reset grid** clears both. In Animate, Auto Key records the preset choice
+and its intensity. For a smooth transition between different shapes,
+bring intensity to zero, switch presets and raise it again.
+
+The initial grid has three rows and three columns. Set **Rows** and
+**Columns** independently from 2 to 9 points. A density change samples
+the existing deformation onto the new grid. Fewer points can smooth
+away detail. Undo restores the previous grid exactly.
+
+Drag a pink point to deform the artwork. Interior points leave the
+boundary fixed, so moving the center of a plain rectangle can leave
+its outline unchanged. Select a point to reveal its Bézier handles.
+Drag a white handle to bend the adjacent segment. Opposite handles move
+together. Hold Alt (Option) to move one independently, or Shift to
+constrain movement to a local axis. **Reset handles** restores automatic
+tangents without moving the points.
+
+**Hide grid** gives the usual selection handles priority for moving,
+resizing and rotating the group. **Show grid** resumes mesh editing.
+**Reset grid** clears the deformation and keeps the selected density.
+In Animate, drag points or handles to key their coordinates. Resetting
+also records keys for changed coordinates. Choose density outside Animate,
+before adding grid keys. Once a point or handle has animation tracks,
+the grid size is locked so keys keep targeting the same points.
+
+For a single path or live boolean, **Expand** produces editable Bézier
+curves. SVG export keeps the result vector-based. Paints and stroke widths
+use the usual appearance settings. To bend a stroke's silhouette, apply
+Outline Stroke first.
+
+For images, text, frames, groups and mixed selections, one mesh bends the
+composited artwork. Use **Edit source** to work on the original layers
+without the warp. Edit text with Enter, then leave the group to see the
+updated distortion. **Release** keeps the editable layers. **Rasterize**
+(Ctrl/⌘ Shift O) replaces the group and sources with a single PNG at the
+base pose. Undo restores the original group. SVG embeds a PNG for this
+group only. Other layers keep their usual export format.
+
+The temporary surface uses up to 4,096 pixels per side and about eight
+megapixels total. Artwork extending more than 32 local units outside the
+source bounds, such as a wide shadow, can be clipped.
+
+## Boolean operations
+
+Select two or more whole closed vectors or boolean groups that share
+a parent. Choose an operation in **Properties**. The resulting group keeps
+the original layers, their parameters, styles and animation tracks. Select
+the group to switch operations without rebuilding the selection.
+
+| Action | Result |
+| --- | --- |
+| Union | Every area covered by at least one layer |
+| Subtract | The bottom layer with all upper layers cut out |
+| Intersect | The area common to every layer |
+| Exclude | Areas covered by an odd number of layers |
+
+The lowest visible layer supplies the appearance. Change its fill, stroke
+or effects to style the result. Strokes and effects do not change the
+geometry used for the operation. Reorder layers to change the subtraction
+base or hide an operand to temporarily omit it.
+
+- Choose **Edit shapes**, press Enter or double-click the result. Outlines
+  show the sources, including subtracted areas. Edit points or shape
+  parameters, then press Escape to return to the group.
+- An empty intersection remains editable in Layers. It can become visible
+  after a move or during playback. Motion and shape keys on operands are
+  evaluated before the group's own transform.
+- **Release** ungroups the original layers. If the group loses its second
+  operand, an operand opens or an incompatible child is added, it becomes
+  a regular group.
+- **Flatten** or **Ctrl/⌘ + Shift + O** replaces the group with a single
+  editable path at its base geometry. The source layers and their keys are
+  removed. An empty result cannot be flattened. Undo restores the group.
+- Shift-click an operation on a new selection for an immediate path in one
+  undo step. The bottom layer keeps its ID. SVG and PNG output render the
+  combined result without flattening the document.
+
+## Components
+
+1. Select artwork and click **Component** in **Layers**, or press
+   Cmd/Ctrl+Alt+K. An existing group becomes the original. Other selections
+   are wrapped in a new group. Double-click its layer name to rename it.
+2. On any page, choose a component in the Layers dropdown and click **Insert**.
+   A linked instance appears next to the selected original or at the center
+   of the view. Alt-dragging the original also creates an instance.
+3. Double-click the original on the canvas to edit its contents in isolation.
+   Press Escape to leave. Changes to the contents appear in every instance.
+   Double-click an instance or use **Go to original** to find its source.
+4. Move, resize, rotate or animate each instance separately. Artwork fits
+   the instance bounds. Internal animation plays on the receiving timeline.
+   The original group's own transform keys affect only its placement.
+5. Use **Detach** or Cmd/Ctrl+Alt+B to convert the instance to an editable
+   group. Removing the original or its page detaches surviving instances.
+   Undo restores the link.
+
+Copying a single original or instance within the same document preserves
+the link when the clipboard supports native data. A different document
+receives an editable group. Duplicating a page remaps links to originals
+on that page and keeps references to originals on other pages.
+
+Basic linked components require a [version 14](document.md#components)
+reader and server. Keep a separate copy for older installations.
+
+## Variants
+
+Select a component original in **Layers** and click **Variants**.
+
+- **Button states** creates Default, Hover, Pressed and Disabled. The
+  originals start with identical artwork. Edit each on the canvas and
+  use **Original** to jump between them. States are chosen manually.
+- **Add variant** copies the selected original. To use artwork you already
+  have, select several independent originals and **Combine as variants**.
+  Their names become the initial State values.
+- Name the set and edit the **Property** and **Value** columns. Names
+  apply to the set, values to one original. Use **Add property** for
+  another dimension such as Size. Each combination must be unique.
+  **Remove from set** keeps that original and its linked instances.
+
+Insert an instance and open **Variants** to choose its values. For example,
+change State to Hover while keeping Size at Large. If that combination
+is missing, the menu shows the closest available choice and lists any
+other changes. For a nested instance in one copy, select its layer in
+**Overrides** and use the properties under **Instance Swap**.
+
+Switching directly within a set keeps the top-left corner, rotation,
+animation and manually resized dimensions. Other dimensions follow the
+new original. Overrides carry over to matching layers by hierarchy, type,
+name and sibling order. Give similar layers distinct, consistent names.
+Unmatched edits are dropped. Undo restores the previous state.
+
+## Nested components and Instance Swap
+
+To build a button with an icon, insert an instance of the icon. Select
+it together with the button artwork and click **Component** in **Layers**.
+You can also enter an existing original and insert an instance there.
+Keep originals separate. Their instances can sit inside groups and frames
+and reference components on other pages.
+
+- **Change one copy.** Select the outer instance and click **Overrides**.
+  In **Component layer**, choose the nested instance. For a deeper layer
+  follow its path, such as **Button / Icon**. Pick a replacement in
+  **Instance Swap**. The curved arrow restores the current default.
+- **Change the default.** Select the nested instance inside the original
+  in **Layers**, choose a component from the library and click **Swap**.
+  Copies inherit the new choice unless they have a local replacement.
+  You can also use **Swap** on a standalone instance.
+
+When swapping between unrelated components, the slot keeps its position, dimensions, orientation and animation.
+The replacement fits those bounds. A direct swap between unrelated components clears overrides on
+the replaced instance. Undo restores them. A local swap leaves the
+original's overrides intact. Changes targeting layers that no longer
+exist are discarded. Detaching the outer copy keeps its nested instances
+linked. SVG and cross-document clipboard copies contain expanded artwork.
+
+Nested instances require a [version 16](document.md#nested-instances)
+reader and server. A component cannot include itself, even indirectly.
+
+## Instance overrides
+
+Select one linked instance in design mode and click **Overrides** in
+**Layers**, or open **Properties**. Choose a child in **Component layer**.
+A dot marks layers with local changes. Changes apply to the selected
+instance across all collaborators.
+
+- Enter text and press Enter to commit. Shift+Enter adds a line and
+  Escape cancels. Font, size, weight, italic, line height, tracking,
+  alignment and color apply to the whole text layer.
+- Choose **Replace…** or drop an image on the image row to replace a
+  bitmap, image fill or pattern. The original placement stays intact.
+- Adjust fill and stroke colors, individual gradient stops, opacity
+  (0 to 1), stroke width, shadows, blur, frame background and clipping.
+  **Hidden** controls layer visibility.
+
+The curved arrow resets one property to the original's current value.
+**Reset all** removes every override on this instance. In Animate,
+a local value takes precedence over its corresponding property track.
+Other channels continue playing. Detaching preserves the resolved artwork.
+
+Without nesting, a file with overrides requires a
+[version 15](document.md#instance-overrides) reader and server. Removing
+the last override returns a flat component document to version 14.
+
+## Properties
+
+Click the sliders button beside **Layers** to open **Properties**. Select
+a layer, several objects, or individual path points. Enter a value and
+press Enter. Each edit is one undo step.
+
+- **X / Y** locate the top-left corner in canvas coordinates. A single
+  block uses its rotated corner and local dimensions. Paths and mixed
+  selections use the canvas-aligned bounds of the selected points,
+  handles and block corners.
+- **W / H** resize from that corner. **Keep proportions** links both
+  dimensions. A single text block reflows at the new width. Setting
+  its height gives it a fixed height. Resizing a group scales its
+  contents. Resizing a single frame applies its children’s [constraints](#constraints).
+- **Rotation** sets a block's angle in degrees. **By** rotates paths
+  and multiple objects around the selection center and resets to zero.
+- Select two or more objects to align their edges or centers. With
+  three or more, distribute them horizontally or vertically to make
+  equal gaps while keeping the first and last objects in place.
+- In **Animate**, focus a layer to edit its position offsets, scale
+  percentages and rotation in its current timeline. Changes create or
+  update transform keys at the playhead. Automatic motion heading
+  adds to the rotation value.
+
+## Styles and variables
+
+Open **Properties → Styles & variables**. The library belongs to the whole
+document. Switching **Theme** between **Light** and **Dark** updates linked
+artwork on every page for everyone editing the file. The editor interface
+keeps its own colors.
+
+1. Select a layer, choose a **Property** and click **Save as style**.
+   Both themes start with that value. Name the entry, for example
+   `Surface / Primary`. To start without a selection, choose a type and
+   click **New**.
+2. Choose a property on another layer, pick the entry in **Library style**
+   and click **Apply**. Selecting several layers shows their common
+   properties. **Unlink** keeps the current value on the selected layers.
+3. Edit a library value to update linked layers. For colors and numbers
+   both theme values appear together. For typography and effects, edit
+   the active theme or use **Copy to dark** or **Copy to light**.
+   **Update from layer** takes the selected property's current value.
+4. **Delete style** removes its links and leaves the current artwork in
+   place. Undo restores the library and links.
+
+| Type | Supported properties |
+| --- | --- |
+| Color | Text, frame backgrounds, solid fills and strokes, gradient stops and shadows |
+| Number | Type size, weight, tracking, line height, stroke width, paint opacity, effect offsets and blur, layout gaps and padding |
+| Typography | Whole text blocks, including font family, size, weight, slant, spacing and type settings captured from the first run |
+| Effects | A vector's ordered stack of drop shadows, inner shadows and blurs |
+
+Both theme values must fit the linked property. For example, paint
+opacity accepts 0 through 1. Typography leaves text colors independent.
+Explicit variables take precedence over a property in a compound style.
+A direct change to a linked value releases that link. Instance overrides
+and animation keys retain their own values. Layout frames reflow after
+a theme change. Page duplicates share the library. Portable clipboard
+artwork and SVG exports keep the resolved appearance.
+
 ## Documents
 
 Open the Magenta menu in the top left. Cmd/Ctrl+O opens local files.
@@ -47,7 +541,7 @@ Use [instance settings](architecture.md#settings-and-setup) to configure access.
 ### Upgrading an existing installation
 
 Follow the upgrade and rollback guide for your starting version,
-[alpha.3](alpha-4-upgrade.md), [alpha.2](alpha-3-upgrade.md) or
+[alpha.4](alpha-5-upgrade.md), [alpha.3](alpha-4-upgrade.md), [alpha.2](alpha-3-upgrade.md) or
 [alpha.1](alpha-2-upgrade.md). The steps below
 cover the earlier transition to workspace storage.
 
@@ -226,6 +720,85 @@ Discussions belong to the server file across version restores. Exports,
 downloads and new copies omit them. Moving a file to trash hides discussions
 until restoration. Permanent deletion removes them.
 
+## Groups
+
+Select objects and press **Cmd/Ctrl+G** or click **Group** in Layers.
+A group has no background or clipping. Its bounds follow the contents.
+Groups can contain other groups, frames, paths, text and images.
+
+- Move, resize, rotate or reflect the selection as one object. Alt-drag or
+  Cmd/Ctrl+D copies the whole tree and reuses the same image originals.
+- Double-click a group on the canvas or press Enter with it selected to
+  isolate it. The area outside its bounds dims. Select a child in Layers
+  to edit it directly. Drawing and Select All stay inside the current group.
+- Press Esc or click the group name above the tools to return one level.
+  Isolation stays local to your editor. Removing the last child removes
+  the empty group.
+- **Cmd/Ctrl+Shift+G** or **Ungroup** removes the selected container and
+  keeps its children, their base geometry and their own animation tracks.
+  Tracks on the removed group disappear with it. Undo restores them.
+
+In Animate, select a group to key its transform or opacity. Its children
+inherit the surrounding clock. Use a frame for an independent timeline.
+Creating a group upgrades the document to version 13.
+
+## Auto layout
+
+Select a frame and press **Shift+A** or click **Add auto layout** in
+**Properties**. An existing frame keeps its dimensions. Selecting artwork
+or several layers creates a new frame that hugs the selection. The initial
+direction and order follow the positions of the selected objects.
+
+- Choose **Horizontal** or **Vertical**. **Gap** is the distance between
+  neighbors. Set the four **Padding** fields for the left, right, top and
+  bottom edges. The nine dots align the contents inside the padded area.
+- Drag an item past another on the canvas or reorder the layers in
+  **Layers**. Hidden children take up no space. Groups and instances
+  occupy one slot each. Nest layout frames to combine rows and columns.
+- Choose sizing independently for width and height in **Properties**.
+  **Fixed** keeps a dimension. **Hug** fits a layout frame to its visible
+  children, gaps and padding, or fits text to its contents. **Fill** is
+  available on direct children. Along the flow, Fill items split the
+  remaining space equally. Across it, they span the available dimension.
+- Choosing Fill inside a hugging parent fixes the parent's current size
+  on that axis. Choosing Hug on the parent fixes its Fill children there.
+  For wrapping text, use Fill width and Hug height. Entering a dimension
+  manually switches that axis to Fixed.
+- **Remove** keeps the frame and the current positions. Direct children
+  of ordinary frames use [constraints](#constraints) again.
+
+For a toolbar, select the buttons and press **Shift+A**. Choose Horizontal,
+set a fixed width, keep Hug height and choose middle left alignment. Give
+the title Fill width to keep the controls together at the right edge.
+
+## Constraints
+
+Select one or more direct children of a frame and open **Properties**.
+Use the pin diagram or choose a rule independently for each axis.
+A mixed selection shows **Mixed**. Changing one axis preserves each
+object’s setting on the other axis.
+
+| Horizontal | Vertical | When the parent resizes |
+| --- | --- | --- |
+| Left | Top | Keep the starting margin and size. This is the default. |
+| Right | Bottom | Keep the ending margin and size. |
+| Center | Center | Maintain the offset from the frame center. |
+| Left & right | Top & bottom | Keep both margins by stretching the object. |
+| Scale | Scale | Resize and position proportionally to the frame. |
+
+For a button in the lower right, choose **Right** and **Bottom**.
+For a heading that wraps as the frame narrows, choose **Left & right**
+and **Top**. In the diagram, turning on the opposite edge pins both.
+Turn off one of the two pins to keep only the other.
+
+Drag an edge or corner, or enter dimensions in **Frame** or **Properties**.
+Hold **Cmd/Ctrl** during a resize drag to leave the artwork in place.
+Axes follow the parent’s rotation. Groups and instances resize as a unit.
+Nested frames apply their own children’s rules recursively. Text wraps
+within its new box and retains its font size. Constraints apply to a
+single frame resize. Scaling a multi-selection or animating a transform
+still transforms the entire selection.
+
 ## Frames
 
 Press **F** and drag to draw a frame. Hold Shift for a square or Alt to
@@ -236,7 +809,7 @@ existing objects adopts fully enclosed siblings. Frames can nest.
   to remove a frame while keeping its contents.
 - Drag the name above a frame to move it with its children. Select a child
   directly to edit it. Dragging its center across the frame boundary changes
-  its parent. Resizing a single frame keeps child geometry in place.
+  its parent. Resize the frame to apply [constraints](#constraints).
 - The Frame panel edits name, width, height, background color, opacity and
   **Clip content**. Clipping is on by default and also applies to SVG and PNG.
 - Delete removes the full subtree. Alt-drag and Cmd/Ctrl+D duplicate it.
@@ -406,7 +979,8 @@ stay in the document at full resolution, encoded as base64.
   Escape between gestures starts a new contour without leaving the pen.
 - B draws with a round brush. [ and ] change the diameter by 5, or 10
   with Shift. The default is 100 document units.
-- R draws rectangles and L draws ellipses. Hold Shift for equal sides
+- [Shape tools](#parametric-shapes) include rectangles (R), ellipses (L), polygons (Y),
+  stars (S), lines (N) and arrows (Shift+N). Hold Shift for equal sides
   or Alt to draw from the center. Combine both for centered circles.
 - Escape during a drag restores geometry and selection. Undo with Mod+Z
   and redo with Mod+Shift+Z. A completed gesture is a single history step.
@@ -444,7 +1018,7 @@ stay in the document at full resolution, encoded as base64.
   the drag to disable snapping. Start with Mod to skew (Shift snaps to 5°).
   Drag outside a corner to rotate (Shift snaps to 45°).
 - At 100% zoom or higher, drag an inner circle to adjust corner radius.
-  Shift rounds to tens. Alt adjusts tension. Mod limits each radius separately.
+  Shift rounds to tens. Alt adjusts smoothing. Mod isolates one [corner](#editable-corners).
 - Shift+H and Shift+V reflect the selection. Shift+R rotates clockwise
   by 90°, Alt+Shift+R counterclockwise.
 - C joins endpoints or toggles closure in V. X reverses direction.

@@ -1,19 +1,26 @@
-import { childrenOf, framePath } from "../frames"
+import { blendResult } from "../blend"
+import { copyTransforms, maxMultiplicity, pathEffect } from "../vector_effects"
+import { artworkPainter } from "../artwork_painter"
+import { pathCache } from "../render_cache"
+import { bakeEnvelope } from "../surface_envelope"
+import { booleanResult } from "../path_operations"
+import { portableItems } from "../components"
+import { extent, childrenOf, framePath } from "../frames"
 import { readColor } from "../appearance"
 import { TextureExport, imageURI } from "../texture"
 import { svgLayers } from "../appearance"
 import type { CanvasKit, TypefaceFontProvider } from "canvaskit-wasm"
 import { Point } from "@agasyanc/palka/geometry"
-import { pruneImages, newDocument, newId, parseDocument, serializeDocument, vector, type MagentaDocument } from "../document"
+import { viewPage, pruneImages, newDocument, newId, parseDocument, serializeDocument, vector, type MagentaDocument } from "../document"
 import { imageCache, encodeImage, placement, blockCorners } from "../images"
-import { parsePaste, pathData } from "../geometry"
+import { parsePaste, pathData, type Shape } from "../geometry"
 import { shapeKnots } from "../knots"
 import { bounds } from "../selection"
 import { textBlock, textLayout } from "../text"
 import { outlineText } from "../outlines"
 import type { Payload } from "./storage"
 
-export type DocumentFile = { name: string, content: string }
+export type DocumentFile = { pageId?:string, name: string, content: string }
 export interface FileFormat {
   extensions: string[]
   read(source: Payload): Promise<string>
@@ -58,7 +65,11 @@ export function editorFormats(kit: CanvasKit, fonts: TypefaceFontProvider) {
       pruneImages(doc)
       return serializeDocument(doc)
     },
-    write: file => new Blob([svgMarkup(parseDocument(file.content),kit,fonts)], { type:"image/svg+xml" })
+    write: file => {
+      const doc = parseDocument(file.content)
+      const page = file.pageId ?? doc.book?.pages.find(p=>p.objects.length)?.id
+      return new Blob([svgMarkup(page ? viewPage(doc,page) : doc,kit,fonts)], { type:"image/svg+xml" })
+    }
   }
   const raster: FileFormat = {
     extensions: ["png","jpg","jpeg","webp","gif"],
@@ -96,12 +107,80 @@ export function svgMarkup(doc: MagentaDocument, kit: CanvasKit, fonts: TypefaceF
   const markup: string[] = []
   const cache = imageCache(kit)
   const textures = new TextureExport(doc.assets,cache.get)
+  const paths=pathCache(kit)
+  const paint=new kit.Paint()
+  paint.setAntiAlias(true)
   let pad = 1
   try {
-    const groups = childrenOf(doc.objects)
+    const groups = childrenOf(portableItems(doc,doc.objects,engine.reflow))
+    const draw=artworkPainter(kit,new Map(doc.assets.map(a=>[a.id,a])),groups,cache,engine,paths,paint,
+      group=>booleanResult(kit,group,groups))
     let serial = 0
-    function render(parent?:string,clipped=false) {
-      for (const item of groups.get(parent) ?? []) {
+    function writeShape(shape:Shape,clipped:boolean) {
+      if (!clipped) for (const node of shapeKnots(shape)) points.push(node.p)
+      markup.push(svgLayers(kit,shape,pathData(shape),textures,false,n=>{if (!clipped) pad=Math.max(pad,n)}))
+    }
+    let multiplicity=1
+    function render(parent?:string,clipped=false,only?:string,skip?:string) {
+      for (let item of groups.get(parent) ?? []) {
+        if (item.hidden || item.id===skip || only && item.id!==only) continue
+        if (item.type==="group" && item.vectorEffect?.kind==="blend") {
+          for (const shape of blendResult(item,groups.get(item.id) ?? [])) writeShape(shape,clipped)
+          continue
+        }
+        if (item.type==="group" && (item.operation || pathEffect(item.vectorEffect))) {
+          const result=booleanResult(kit,item,groups)
+          if (!result) continue
+          item=result
+        }
+        if (item.type==="group") {
+          if (item.vectorEffect?.kind==="surfaceEnvelope") {
+            const group=item
+            const image=bakeEnvelope(kit,group,ctx=>draw(ctx,group))
+            if (!image) continue
+            const {center,width,height,data}=image
+            const x=center.x-width/2,y=center.y-height/2
+            if (!clipped) points.push(new Point(x,y),new Point(x+width,y+height))
+            markup.push(`<image x="${x}" y="${y}" width="${width}" height="${height}" preserveAspectRatio="none" href="${imageURI(data)}"/>`)
+            continue
+          }
+          if (item.vectorEffect) {
+            const id="magenta-copies-"+serial++
+            if (!clipped) points.push(...extent(item))
+            const matrices=copyTransforms(item,(groups.get(item.id) ?? []).flatMap(extent))
+            const previous=multiplicity
+            multiplicity*=matrices.length+1
+            markup.push('<defs><g id="'+id+'">')
+            render(item.id,clipped)
+            markup.push("</g></defs>")
+            if (multiplicity<=maxMultiplicity) for (const m of matrices) {
+              const matrix=[m.a,m.b,m.c,m.d,m.tx,m.ty].join(" ")
+              markup.push('<use href="#'+id+'" transform="matrix('+matrix+')"/>')
+            }
+            multiplicity=previous
+            markup.push('<use href="#'+id+'"/>')
+            continue
+          }
+          const mask=item.maskId && groups.get(item.id)?.find(child=>child.id===item.maskId && !child.hidden)
+          if (mask) {
+            const id="magenta-mask-"+serial++
+            const filter=id+"-inverse"
+            markup.push("<defs>")
+            if (item.maskInverted) {
+              // Cover the whole group even when the source has tiny bounds.
+              const box=bounds(blockCorners(item).map(n=>n.p))
+              markup.push(`<filter id="${filter}" filterUnits="userSpaceOnUse" x="${box.x-box.width}" y="${box.y-box.height}" width="${3*box.width}" height="${3*box.height}"><feComponentTransfer><feFuncA type="table" tableValues="1 0"/></feComponentTransfer></filter>`)
+            }
+            markup.push(`<mask id="${id}" style="mask-type:alpha">`)
+            if (item.maskInverted) markup.push(`<g filter="url(#${filter})">`)
+            render(item.id,true,mask.id)
+            if (item.maskInverted) markup.push("</g>")
+            markup.push(`</mask></defs><g mask="url(#${id})">`)
+          } else markup.push("<g>")
+          render(item.id,clipped,undefined,mask ? mask.id : undefined)
+          markup.push("</g>")
+          continue
+        }
         if (item.type==="frame") {
           const d=framePath(item), color=readColor(item.color)
           if (!clipped) points.push(...blockCorners(item).map(n=>n.p))
@@ -121,14 +200,11 @@ export function svgMarkup(doc: MagentaDocument, kit: CanvasKit, fonts: TypefaceF
           continue
         }
         const shapes = item.type === "text" ? outlineText(item,engine.layout(item),fonts) : [item]
-        for (const shape of shapes) {
-          if (!clipped) for (const node of shapeKnots(shape)) points.push(node.p)
-          markup.push(svgLayers(kit,shape,pathData(shape),textures,false,n => { if (!clipped) pad = Math.max(pad,n) }))
-        }
+        for (const shape of shapes) writeShape(shape,clipped)
       }
     }
     render()
-  } finally { engine.retain(new Set()); cache.retain([]) }
+  } finally { paint.delete(); paths.retain([]); engine.retain(new Set()); cache.retain([]) }
   if (!points.length) throw new Error("There is nothing to export.")
   const rect = bounds(points)
   const view = [rect.x-pad,rect.y-pad,rect.width+2*pad,rect.height+2*pad].join(" ")

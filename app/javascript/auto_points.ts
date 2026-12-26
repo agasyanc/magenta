@@ -14,7 +14,7 @@ const identity = (point: Anchor) => JSON.stringify(address(point))
 // Distances stay in screen space, including for nonuniformly scaled or nested art.
 export function pointHit(shape: VectorObject, matrix: Matrix, p: Point, zoom: number) {
   if (!matrix.isInvertible) return
-  return markerAt(shapeKnots(shape),p,6/zoom,point=>matrix.transformPoint(point))
+  return markerAt(shapeKnots(shape).filter(n=>owner(n).id),p,6/zoom,point=>matrix.transformPoint(point))
 }
 
 export function selectedPoints(shape:VectorObject,selected:Set<string>) {
@@ -23,7 +23,7 @@ export function selectedPoints(shape:VectorObject,selected:Set<string>) {
 
 export function drawPoints(kit:CanvasKit, ctx:Canvas, paint:Paint, shape:VectorObject, matrix:Matrix,
   zoom:number, selected:Set<string>) {
-  const anchors = nodes(shape)
+  const anchors = nodes(shape).filter(n=>n.id)
   const pink = kit.Color(237,0,124)
   paint.setStrokeWidth(1/zoom)
   function marker(point: Anchor, center: Point, round: boolean) {

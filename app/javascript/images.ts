@@ -18,7 +18,10 @@ export function imageFiles(data: DataTransfer) {
 }
 
 export async function encodeImage(file: Blob) {
-  const bytes = new Uint8Array(await file.arrayBuffer())
+  return imageData(new Uint8Array(await file.arrayBuffer()))
+}
+
+export function imageData(bytes:Uint8Array) {
   let binary = ""
   for (let i = 0; i < bytes.length; i += 32768) {
     binary += String.fromCharCode(...bytes.subarray(i, i + 32768))

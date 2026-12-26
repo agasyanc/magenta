@@ -1,14 +1,86 @@
+import { blendBounds } from "./blend"
+import { effectBounds, scaleEffect } from "./vector_effects"
+import { isOperand, validEffectSources } from "./path_operations"
 import { readPaintKey } from "./animation"
 import { isTexture } from "./texture"
+import { positionOf } from "./strokes"
 import { Point } from "@agasyanc/palka/geometry"
 import type { Canvas, CanvasKit, Paint } from "canvaskit-wasm"
-import { encodeAppearance, layers, readColor } from "./appearance"
-import { newDocument, parseDocument, pruneImages, newId, type Block, type FrameObject, type MagentaDocument } from "./document"
+import { appearance, encodeAppearance, layers, readColor } from "./appearance"
+import { hasGeometry, newDocument, parseDocument, pruneImages, newId, type Block, type FrameObject, type GroupObject, type MagentaDocument } from "./document"
 import { blockCorners, groupBlocks } from "./images"
 import { affine, shapeKnots } from "./knots"
 import { bounds } from "./selection"
 
 export type Item = MagentaDocument["objects"][number]
+
+export function container(item:Item):item is FrameObject|GroupObject {
+  return item.type==="frame" || item.type==="group"
+}
+
+export function outlineMetrics(group:GroupObject,first:Item) {
+  const stroke=first.type==="vector" ?
+    layers(appearance(first)).slice().reverse().find(l=>l.visible && l.kind==="stroke") : undefined
+  const side=first.type==="vector" && stroke?.kind==="stroke" ? positionOf(stroke,first) : "center"
+  const width=group.vectorEffect?.width || (stroke?.kind==="stroke" ? stroke.width : 4)
+  return {width,factor:side==="inside" ? -1 : side==="outside" ? 1 : .5}
+}
+
+export function fitGroupBounds(group:GroupObject,members:Item[]) {
+  let points=members.flatMap(extent)
+  if (group.vectorEffect?.kind==="blend") points=blendBounds(group,members) ?? points
+  else if (group.vectorEffect && points.length) {
+    const outline=group.vectorEffect.kind==="outline" ? outlineMetrics(group,members[0]) : undefined
+    points=effectBounds(group,points,outline ? outline.width*Math.max(0,outline.factor) : 0)
+  }
+  if (!points.length) return false
+  const shear=group.shear ?? 0
+  const box=bounds(points.map(p=>{
+    const local=p.rotate(-group.rotation)
+    return new Point(local.x-shear*local.y,local.y)
+  }))
+  group.center=new Point(box.center.x+shear*box.center.y,box.center.y).rotate(group.rotation)
+  group.width=Math.max(.01,box.width)
+  group.height=Math.max(.01,box.height)
+  return true
+}
+
+// Refit from the leaves upwards, retaining each group's rotated and
+// sheared basis. Descendants always keep their world coordinates.
+export function fitGroups(items:Item[]) {
+  if (!items.some(item=>item.type==="group")) return items
+  const children=childrenOf(items)
+  const empty=new Set<Item>()
+  for (let i=items.length-1;i>=0;i--) {
+    const group=items[i]
+    if (group.type!=="group" || group.instanceOf) continue
+    const members=(children.get(group.id) ?? []).filter(child=>!empty.has(child))
+    if (group.operation && (members.length<2 || !members.every(isOperand))) delete group.operation
+    if (group.maskId && !members.some(child=>child.id===group.maskId)) {
+      delete group.maskId
+      delete group.maskInverted
+    }
+    if (group.vectorEffect && !validEffectSources(group.vectorEffect,members)) delete group.vectorEffect
+    if (!fitGroupBounds(group,members)) empty.add(group)
+  }
+  return empty.size ? items.filter(item=>!empty.has(item)) : items
+}
+
+// Each item is directly editable in its nearest enclosing group. Ordinary
+// frames are transparent to this scope and retain their usual hit testing.
+export function groupScopes(items:Item[]) {
+  const scopes=new Map<string,string>()
+  const groups=new Map<string,GroupObject>()
+  const frames=new Map<string,FrameObject>()
+  for (const item of items) {
+    const parent=item.parentId
+    const scope=parent && (groups.has(parent) ? parent : scopes.get(parent))
+    if (scope) scopes.set(item.id,scope)
+    if (item.type==="group") groups.set(item.id,item)
+    if (item.type==="frame") frames.set(item.id,item)
+  }
+  return {scopes,groups,frames}
+}
 
 export function childrenOf(items:Item[]) {
   const groups = new Map<string|undefined,Item[]>()
@@ -29,7 +101,7 @@ export function orderFrames(items:Item[]) {
     if (depth>128) throw new Error("Too many nested frames")
     for (const item of children.get(parent) ?? []) {
       ordered.push(item)
-      if (item.type==="frame") visit(item.id,depth+1)
+      if (container(item)) visit(item.id,depth+1)
     }
   }
   visit()
@@ -42,7 +114,7 @@ export function subtree(items:Item[],roots:Iterable<Item>) {
   const parents = new Set<string>()
   for (const item of items) {
     if (item.parentId && parents.has(item.parentId)) included.add(item)
-    if (item.type==="frame" && included.has(item)) parents.add(item.id)
+    if (container(item) && included.has(item)) parents.add(item.id)
   }
   return included
 }
@@ -56,7 +128,7 @@ export function visibleAt(items:Item[],p:Point) {
   const hidden = new Set<string>()
   return items.filter(item=>{
     const visible = !item.parentId || !hidden.has(item.parentId)
-    if (item.type==="frame" && (!visible || item.clip && !contains(item,p))) hidden.add(item.id)
+    if (container(item) && (!visible || item.type==="frame" && item.clip && !contains(item,p))) hidden.add(item.id)
     return visible
   })
 }
@@ -76,16 +148,16 @@ export function makeFrame(items:Item[],center:Point,width:number,height:number):
   return {type:"frame",id:newId(),name:"Frame "+number,center,width,height,rotation:0,color:"#ffffff",clip:true}
 }
 
-export function adopt(items:Item[],frame:FrameObject) {
+export function adopt(items:Item[],frame:FrameObject,scope?:string) {
   const corners = extent(frame)
-  frame.parentId = items.slice().reverse().find(i=>i.type==="frame" && i!==frame && corners.every(p=>contains(i,p)))?.id
+  frame.parentId = items.slice().reverse().find(i=>i.type==="frame" && i!==frame && corners.every(p=>contains(i,p)))?.id ?? scope
   for (const child of items) {
     if (child===frame || child.parentId!==frame.parentId) continue
     if (extent(child).every(p=>contains(frame,p))) child.parentId=frame.id
   }
 }
 
-export function reparent(items:Item[],roots:Item[]) {
+export function reparent(items:Item[],roots:Item[],scope?:string) {
   const moving = subtree(items,roots)
   for (const item of roots) {
     if (item.parentId && roots.some(root=>root.id===item.parentId)) continue
@@ -94,7 +166,7 @@ export function reparent(items:Item[],roots:Item[]) {
     // A frame must fit before joining a new parent. Allow existing children
     // to overlap an edge without losing their current parent.
     const fits = !parent || item.type!=="frame" || item.parentId===parent.id || extent(item).every(p=>contains(parent,p))
-    item.parentId=fits ? parent?.id : undefined
+    item.parentId=(fits ? parent?.id : undefined) ?? scope
   }
 }
 
@@ -110,7 +182,7 @@ export function drawContainer(kit:CanvasKit,ctx:Canvas,paint:Paint,frame:FrameOb
   ctx.restore()
 }
 
-export function framePath(frame:FrameObject) {
+export function framePath(frame:FrameObject|GroupObject) {
   return "M"+extent(frame).map(p=>p.x+" "+p.y).join("L")+"Z"
 }
 
@@ -118,11 +190,16 @@ export function framePath(frame:FrameObject) {
 // geometry through the old and new frame bases, including reflections.
 export function followFrames(items:Item[],selected:Set<Block>) {
   const transforms = [...selected].flatMap(frame=>{
-    if (frame.type!=="frame") return []
+    if (!container(frame)) return []
     const contents = subtree(items,[frame])
     contents.delete(frame)
     const group = groupBlocks(new Set([...contents].filter((i):i is Block=>i.type!=="vector")))
     const vectors = [...contents].flatMap(i=>i.type==="vector"?shapeKnots(i):[])
+    const effects=[frame,...contents].flatMap(item=>{
+      if (item.type!=="group" || !item.vectorEffect) return []
+      const {vectorEffect,width,height}=item
+      return [()=>{item.vectorEffect=scaleEffect(vectorEffect,item.width/width,item.height/height)}]
+    })
     const project = affine([...vectors,...group.points])
     const {center,rotation,width,height,flipY,shear}=frame
     return [()=>{
@@ -133,6 +210,7 @@ export function followFrames(items:Item[],selected:Set<Block>) {
         return new Point(x,y).rotate(frame.rotation).add(frame.center.subtract(center))
       })
       group.apply()
+      for (const update of effects) update()
     }]
   })
   return ()=>transforms.forEach(update=>update())
@@ -153,7 +231,7 @@ export function frameSelection(doc:MagentaDocument,roots:Item[]) {
 // Nested point and layer IDs are local to the new owners and stay unchanged.
 export function unpackFrames(content:string,doc:MagentaDocument,center:Point) {
   const source=parseDocument(content)
-  if (!source.objects.some(item=>item.type==="frame")) throw new Error("Missing frame")
+  if (!source.objects.some(container) && !source.objects.some(hasGeometry)) throw new Error("Missing frame")
   const assets=[...doc.assets]
   const resources=new Map<string,string>()
   for (const asset of source.assets) {
@@ -166,6 +244,7 @@ export function unpackFrames(content:string,doc:MagentaDocument,center:Point) {
   const delta=center.subtract(bounds(roots.flatMap(extent)).center)
   for (const item of source.objects) {
     item.id=ids.get(item.id)!
+    if (item.type==="group" && item.maskId) item.maskId=ids.get(item.maskId)!
     if (item.parentId) item.parentId=ids.get(item.parentId)
     if (item.type==="vector") {
       for (const path of item.paths) for (const node of path.nodes) node.p=node.p.add(delta)
@@ -193,5 +272,5 @@ export function unpackFrames(content:string,doc:MagentaDocument,center:Point) {
       return track
     })
   }
-  return {items:source.objects,roots,assets}
+  return {items:source.objects,roots,assets,resources}
 }

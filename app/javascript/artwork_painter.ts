@@ -1,0 +1,81 @@
+import { blendResult } from "./blend"
+import { Stroke, type Appearance } from "@agasyanc/palka/appearance"
+import type { Canvas, CanvasKit, Paint, Path } from "canvaskit-wasm"
+import type { GroupObject, ImageAsset, VectorObject } from "./document"
+import { appearance, colorOf, layers } from "./appearance"
+import { beginEffects } from "./effects"
+import { drawStroke } from "./strokes"
+import { textureShader, isTexture } from "./texture"
+import { gradientFrame, isRamp, shader } from "./gradients"
+import { drawImage, type imageCache } from "./images"
+import { drawContainer, type Item } from "./frames"
+import { paintChildren } from "./masks"
+import { pathEffect } from "./vector_effects"
+import { paintEnvelope } from "./surface_envelope"
+import type { pathCache } from "./render_cache"
+import type { textLayout } from "./text"
+
+export function paintLayers(kit:CanvasKit,ctx:Canvas,paint:Paint,path:Path,shape:VectorObject,stack:Appearance,
+  assets:Map<string,ImageAsset>,cache:ReturnType<typeof imageCache>) {
+  const filtered = beginEffects(kit,ctx,stack)
+  for (const layer of layers(stack)) {
+    if (!layer.visible) continue
+    const fill = isTexture(layer.paint) ? textureShader(kit,layer.paint,cache.get(assets.get(layer.paint.asset)!),
+      gradientFrame(shape,layer instanceof Stroke ? layer.width : 1)) :
+      isRamp(layer.paint) ? shader(kit,layer.paint,gradientFrame(shape,layer instanceof Stroke ? layer.width : 1)) : null
+    paint.setColor(fill ? kit.Color(255,255,255,layer.opacity) : kit.Color(...colorOf(layer).toArray()))
+    if (!fill && layer.opacity!==1) paint.setAlphaf(colorOf(layer).alpha*layer.opacity)
+    if (fill) paint.setShader(fill)
+    const blend = layer.blendMode
+    if (blend !== "normal") {
+      const key = (blend[0].toUpperCase()+blend.slice(1)) as Exclude<keyof typeof kit.BlendMode, "values">
+      paint.setBlendMode(kit.BlendMode[key])
+    }
+    if (layer instanceof Stroke) drawStroke(kit,ctx,paint,path,shape,layer)
+    else {
+      paint.setStyle(kit.PaintStyle.Fill)
+      ctx.drawPath(path,paint)
+    }
+    if (fill) { paint.setShader(null); fill.delete() }
+    if (blend !== "normal") paint.setBlendMode(kit.BlendMode.SrcOver)
+  }
+  if (filtered) ctx.restore()
+}
+
+// Render a portable tree without editor overlays, camera culling or selection.
+export function artworkPainter(kit:CanvasKit,assets:Map<string,ImageAsset>,children:Map<string|undefined,Item[]>,
+  cache:ReturnType<typeof imageCache>,typography:ReturnType<typeof textLayout>|undefined|null,
+  paths:ReturnType<typeof pathCache>,paint:Paint,resolve:(group:GroupObject)=>VectorObject|undefined) {
+  function draw(ctx:Canvas,item:Item) {
+    if (item.hidden) return
+    if (item.type==="group" && item.vectorEffect?.kind==="blend") {
+      for (const shape of blendResult(item,children.get(item.id) ?? [])) draw(ctx,shape)
+      return
+    }
+    if (item.type==="group" && (item.operation || pathEffect(item.vectorEffect))) {
+      const result=resolve(item)
+      if (result) draw(ctx,result)
+      return
+    }
+    const members=children.get(item.id)
+    switch (item.type) {
+      case "frame": return drawContainer(kit,ctx,paint,item,()=>{
+        for (const child of members ?? []) draw(ctx,child)
+      })
+      case "group":
+        if (item.vectorEffect?.kind==="surfaceEnvelope" && members)
+          return paintEnvelope(kit,ctx,item,members,target=>{
+            for (const child of members) draw(target,child)
+          })
+        return paintChildren(kit,ctx,item,members,child=>draw(ctx,child))
+      case "image": return drawImage(kit,ctx,item,cache.get(assets.get(item.assetId)!))
+      case "text": return typography!.draw(ctx,item,1)
+      case "vector": {
+        if (!item.paths.length) return
+        const path=paths.get(item)
+        if (path) paintLayers(kit,ctx,paint,path,item,appearance(item),assets,cache)
+      }
+    }
+  }
+  return draw
+}

@@ -10,7 +10,7 @@ import type { createEditor } from "./editor"
 import { Formats } from "./files/formats"
 import { LocalStorageAdapter, ServerStorageAdapter, type ServerHandle, type LibraryAccount } from "./files/storage"
 
-type Editor = Pick<ReturnType<typeof createEditor>, "exportFile" | "openFile" | "fileSession" | "copyImage" | "watchDocument" | "sharedReady" | "applyShared">
+type Editor = Pick<ReturnType<typeof createEditor>, "pageId" | "exportFile" | "openFile" | "fileSession" | "copyImage" | "watchDocument" | "sharedReady" | "applyShared">
 
 export function bindDocumentFiles(editor: Editor, formats = new Formats(),
   local = new LocalStorageAdapter(), server?: LibraryServer & Pick<ServerStorageAdapter, "read" | "write" | "list" | "workspace" | "versions" | "version" | "labelVersion" | "restore" | "discussions" | "changes" | "patchDrawing">) {
@@ -55,7 +55,7 @@ export function bindDocumentFiles(editor: Editor, formats = new Formats(),
     const state = recovery?.manager.checkpoint()
     return run(async () => {
       const content = name === file.name ? file.content : JSON.stringify({ ...JSON.parse(file.content),name })
-      await local.write(formats.write({ content,name },extension))
+      await local.write(formats.write({ content,name,pageId:editor.pageId() },extension))
       if (primary && state) recovery?.manager.saved(state,name,false)
     })
   }

@@ -20,12 +20,16 @@ module WorkspaceBenchmark
   end
 
   def browser(root, env)
-    legacy = File.join(root, "alpha2")
-    Dir.mkdir(legacy)
-    tar = File.join(root, "alpha2.tar")
-    system("git", "archive", "-o", tar, "v0.1.0-alpha.2", exception: true)
-    system("tar", "-xf", tar, "-C", legacy, exception: true)
-    { "current" => root, "alpha2" => legacy }.each do |stage, dir|
+    checkouts = { "current" => root }
+    %w[alpha.4 alpha.2].each do |tag|
+      dir = File.join(root, tag)
+      Dir.mkdir(dir)
+      tar = File.join(root, "#{tag}.tar")
+      system("git", "archive", "-o", tar, "v0.1.0-#{tag}", exception: true)
+      system("tar", "-xf", tar, "-C", dir, exception: true)
+      checkouts[tag] = dir
+    end
+    checkouts.each do |stage, dir|
       File.symlink(File.expand_path("node_modules"), File.join(dir, "node_modules"))
       system("npm", "run", "build", chdir: dir, out: $stderr, exception: true)
       database = stage == "current" ? "production.sqlite3" : "legacy.sqlite3"

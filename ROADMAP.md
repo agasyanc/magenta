@@ -9,6 +9,34 @@ The same editable document should travel between all three.
 This is a working list. The order reflects current priorities. Dates, pricing
 and plan limits are open questions.
 
+## Released · 0.1.0-alpha.5 · Document organization and vector editing
+
+- [x] Add [pages and scene ownership](docs/document.md#pages-and-scene-ownership),
+      independent animation, local navigation and collaborative page edits.
+- [x] Add a [layer tree](docs/editor.md#layers) with selection, search, hierarchy, visibility and locking.
+- [x] Add [nested groups](docs/editor.md#groups), isolation and shared transforms.
+- [x] Add a shared [property inspector](docs/editor.md#properties) for geometry, alignment and animated transforms.
+- [x] Add [document components and linked instances](docs/editor.md#components) across pages.
+- [x] Support [instance overrides](docs/editor.md#instance-overrides) for text, images, paints, effects and visibility.
+- [x] Support [nested components and Instance Swap](docs/editor.md#nested-components-and-instance-swap).
+- [x] Add [component variants](docs/editor.md#variants) with custom properties and selectable instance states.
+- [x] Add [frame constraints](docs/editor.md#constraints) for individual axes and nested frames.
+- [x] Add [auto layout](docs/editor.md#auto-layout) with rows, columns, spacing, alignment and Fixed, Hug and Fill sizing.
+- [x] Add [document styles and variables](docs/editor.md#styles-and-variables) for colors, numbers, typography, effects and light and dark themes.
+- [x] Add [rulers, page guides and frame grids](docs/editor.md#rulers-guides-and-layout-grids) with snapping and local visibility controls.
+- [x] Extend envelope editing to live text, images, frames and mixed groups with shared mesh animation and PNG rasterization.
+- [x] Add six envelope presets with signed intensity and animation independent of manual mesh edits.
+- [x] Add [Blend](docs/editor.md#blend) with step and distance spacing, editable easing, appearance interpolation, editable curves, spine reversal, tangent alignment and rotation offset, Auto Key and vector expansion.
+- [x] Add [Envelope Distort](docs/editor.md#envelope-distort) with adjustable row and column counts, animated points and Bézier handles, and editable curve expansion.
+- [x] Add [live vector effects](docs/editor.md#vector-effects) with animated offsets, stroke outlines, symmetry and repeats.
+- [x] Add [live boolean groups](docs/editor.md#boolean-operations) with nested animated operands, release and flattening.
+- [x] Add [non-destructive alpha masks](docs/editor.md#alpha-masks) with inversion and SVG export.
+- [x] Add a [knife and endpoint tools](docs/editor.md#knife-and-endpoints) for splitting, joining and merging paths.
+- [x] Add [editable corners](docs/editor.md#editable-corners) with per-anchor radii and smoothing.
+- [x] Add [parametric shapes](docs/editor.md#parametric-shapes), animated controls and conversion to paths.
+- [x] Run [browser regressions and large-scene measurements](docs/alpha-5-browser.md).
+- [x] [Verify upgrade and rollback from alpha.4](docs/alpha-5-upgrade.md#rehearsal-results) in Personal and Team.
+
 ## Released · 0.1.0-alpha.4 · Continue work across devices
 
 **Goal** — Open a team document on one computer, find it in **Recent**
@@ -213,7 +241,8 @@ again and recover the last draft without overwriting a newer server copy.
 - [x] Inherit and override access at workspace, project and document levels.
 - [x] Organize documents with [projects, previews, name search, favorites and trash](docs/editor.md#file-manager).
 - [x] Track [recently opened documents](docs/editor.md#file-manager) across devices.
-- [ ] Add pages within a document and shared libraries for colors, type and components.
+- [x] Add [pages within a document](docs/editor.md#pages).
+- [ ] Add shared libraries for colors, type and components.
 
 ## Phase 4 · Storage and lifecycle
 
@@ -257,7 +286,6 @@ again and recover the last draft without overwriting a newer server copy.
 
 ## Later · Extend the editor
 
-- [ ] Add layout constraints, reusable components and instance overrides.
 - [x] Add a document timeline, playback, keyframe editing and easing presets.
 - [x] Record object movement, resizing and rotation on the canvas with Auto Key.
 - [x] Record contour anchors and Bézier handles with Auto Key.

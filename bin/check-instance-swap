@@ -1,0 +1,4 @@
+#!/usr/bin/env ruby
+require_relative "../test/browser/team"
+
+check_browser("instance_swap", mode: "team") { studio_fixture }

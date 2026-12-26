@@ -53,6 +53,59 @@ persistence across launches. See the [scenarios](test/browser/recovery.mjs).
 
 ### Live editing
 
+Run `bin/check-primitives` to verify shape editing, conversion and undo across two editors.
+
+Run `bin/check-corners` to verify independent radii, smoothing, reset and undo across two editors.
+
+Run `bin/check-knife` to verify path cuts, merging and undo across two editors.
+
+Run `bin/check-masks` to verify mask creation, inversion and release across two editors.
+
+Run `bin/check-blend` to verify step and distance modes, easing handles, spine reversal, tangent alignment and rotation offset, expansion and undo in two browser sessions.
+
+Run `bin/check-vector-effects` to verify preset intensity, mesh density, Bézier handle edits,
+nested effects, parameter updates and expansion in a shared document with two editors.
+
+Run `bin/check-booleans` to check live operation changes, operand edits,
+flattening, release and undo in two browser sessions.
+
+Run `bin/check-grids` to test ruler gestures, page guides, frame grids
+and local visibility across two editors.
+
+Run `bin/check-styles` to check document themes, linked colors, effects
+and unlinking across two editors.
+
+Run `bin/check-layout` to test wrapping, direction, alignment and sizing
+across two editors.
+
+Run `bin/check-constraints` to check pin synchronization and frame resizing
+through both property panels in two browsers.
+
+Run `bin/check-variants` to check shared properties, state changes and
+nested variant overrides across two editors.
+
+Run `bin/check-instance-swap` to test local substitutions, reset and
+changes to the default nested instance across two editors.
+
+Run `bin/check-overrides` to test text, paint and image replacement,
+individual resets and asset cleanup in two browser sessions.
+
+Run `bin/check-components` to check cross-page insertion, original navigation
+and detaching a shared instance from a second editor.
+
+Run `bin/check-inspector` to check numeric edits, alignment, distribution,
+undo and animation key persistence in Chrome.
+
+Run `bin/check-groups` to check nested isolation, keyboard commands and
+remote ungrouping while a collaborator is inside a group.
+
+Run `bin/check-layers` to exercise shared layer names, nested frames,
+drag and drop, visibility, locking and timeline selection in two profiles.
+
+Run `bin/check-pages` to verify independent navigation, camera and timeline
+settings, comments, presence, simultaneous drawing, duplication and remote
+page deletion with two browser profiles.
+
 Run `bin/check-collaboration` with the same browser prerequisites. It creates
 an isolated Team server with two temporary accounts and opens a shared drawing
 in separate browser profiles. The [browser checks](test/browser/collaboration.mjs)
@@ -139,8 +192,8 @@ Run `ruby script/workspace_benchmark.rb` for two consecutive image series
 in the same installation. It verifies both histories after restoring the
 backup and checks reuse by additional documents. Add `--browser` to restore
 version 57 in the current editor and open its export offline in the
-`v0.1.0-alpha.2` editor. This requires Chrome, the release tag, Ruby gems
-for both lockfiles and installed JavaScript dependencies. Both checkouts
+`v0.1.0-alpha.4` and `v0.1.0-alpha.2` editors. This requires Chrome, both release
+tags, Ruby gems for the lockfiles and installed JavaScript dependencies. All checkouts
 build their own bundles. The benchmark writes JSON to stdout and browser
 test output to stderr.
 
@@ -156,7 +209,7 @@ samples resident memory of the test browser's renderer processes.
 Run `bin/check-performance --image-opens` to isolate the image import
 measurement. Five fresh Chrome contexts open the same scene of 240
 placements using 24 PNGs. The durations and median are written to
-`tmp/performance-images.json`. See the [alpha.4 results](docs/alpha-4-browser.md).
+`tmp/performance-images.json`. See the [alpha.5 results](docs/alpha-5-browser.md).
 
 Compare results on the same hardware, renderer, viewport and Chrome version.
 The check fails on missing redraws or playback errors. Timing values are
@@ -202,12 +255,12 @@ temporary checkout. Save timings and original sizes describe alpha.2.
 Backup, upload and restore measurements describe the migrated installation.
 
 
-From the repository root with the `v0.1.0-alpha.3` tag available, run
-`ruby test/upgrade_personal.rb --alpha3` with the project gems installed and
-`node test/upgrade.mjs --alpha3` with the Docker prerequisites above. The first
+From the repository root with the `v0.1.0-alpha.4` tag available, run
+`ruby test/upgrade_personal.rb --alpha4` with the project gems installed and
+`node test/upgrade.mjs --alpha4` with the Docker prerequisites above. The first
 check uses isolated local Rails checkouts. The second builds the tagged
 source and current checkout with the same Dockerfile, then tests HTTP
-access, database migration and recovery across three temporary Compose
+access, multi-page saves and recovery across three temporary Compose
 projects. Both scripts remove their own test data on exit. See the
-[upgrade guide](docs/alpha-4-upgrade.md) for the manual procedure.
-Omit the flag for alpha.2 or pass `--alpha1` for the older baseline.
+[upgrade guide](docs/alpha-5-upgrade.md) for the manual procedure.
+Use `--alpha3` for alpha.3, omit the flag for alpha.2 or pass `--alpha1` for alpha.1.

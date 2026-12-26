@@ -140,7 +140,7 @@ export class ServerStorageAdapter implements StorageAdapter<ServerHandle> {
 
   changes(handle:ServerHandle) {
     return this.request<ServerHandle & {content?:string,delta?:DrawingDelta,from_version?:number}>(
-      "/"+handle.id+"?since="+handle.lock_version+"&delta=1")
+      "/"+handle.id+"?since="+handle.lock_version+"&delta=1&pages=1")
   }
 
   patchDrawing(handle:ServerHandle,delta:DrawingDelta) {

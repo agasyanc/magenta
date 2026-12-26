@@ -21,6 +21,10 @@ function textBounds(text:TextObject, typography:Typography) {
 }
 
 function bounds(kit:CanvasKit, items:Item[], typography?:Typography) {
+  // Generated copies can put a stroke or shadow beyond the fitted group.
+  // Reserve extra space here, then crop the rendered alpha as usual.
+  const generated=items.some(i=>i.type==="group" && i.vectorEffect)
+  let margin=0
   let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity
   function include(x:number,y:number) {
     left=Math.min(left,x)
@@ -31,6 +35,7 @@ function bounds(kit:CanvasKit, items:Item[], typography?:Typography) {
   for (const item of items) {
     if (item.type!=="vector") {
       const block = item.type==="text" ? textBounds(item,typography!) : item
+      if (generated && item.type==="text") margin=Math.max(margin,block.width-item.width,block.height-item.height)
       for (const {p} of blockCorners(block)) include(p.x,p.y)
       continue
     }
@@ -41,6 +46,7 @@ function bounds(kit:CanvasKit, items:Item[], typography?:Typography) {
     const path = kit.Path.MakeFromSVGString(d)
     if (!path) continue
     let [l,t,r,b] = path.computeTightBounds()
+    const original=[l,t,r,b]
     path.delete()
     let pad = 1
     for (const layer of visible) if (layer instanceof Stroke) {
@@ -56,15 +62,17 @@ function bounds(kit:CanvasKit, items:Item[], typography?:Typography) {
         b+=Math.max(0,effect.y)
       }
     }
+    if (generated) margin=Math.max(margin,Math.SQRT2*(pad+Math.max(original[0]-l,original[1]-t,r-original[2],b-original[3])))
     include(l-pad,t-pad)
     include(r+pad,b+pad)
   }
-  return {left,top,width:right-left,height:bottom-top}
+  margin=Math.ceil(margin)
+  return {left:left-margin,top:top-margin,width:right-left+2*margin,height:bottom-top+2*margin}
 }
 
 // Tight alpha bounds exclude only empty outer rows and columns. Read in strips
 // to keep the extra memory bounded even for large clipboard selections.
-function crop(kit:CanvasKit, canvas:Canvas, width:number, height:number) {
+export function crop(kit:CanvasKit, canvas:Canvas, width:number, height:number) {
   let l=width,t=height,r=0,b=0
   for (let y=0;y<height;y+=128) {
     const rows = Math.min(128,height-y)

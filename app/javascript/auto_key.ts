@@ -1,3 +1,6 @@
+import { effectOverlay, type EffectGrip } from "./effect_overlay"
+import { effectFields } from "./vector_effects"
+import { basisOf, grips, local, clampParameter, generate } from "./primitives"
 import { movementSnap, type Guides } from "./movement"
 import { motionOverlay, type MotionHost } from "./motion_overlay"
 import { textBoxGesture, type Typography } from "./animated_text"
@@ -80,7 +83,7 @@ export function autoKeyController(kit:CanvasKit, camera:Camera, canvas:HTMLCanva
   let guides:Guides = {}
   let whole = false
   let ownerId: string | undefined
-  let draft: {id:string, changes:Changes, points?:ReturnType<typeof pointGesture>, text?:ReturnType<typeof textBoxGesture>} | undefined
+  let draft: {id:string, changes:Changes, geometry?:Item, points?:ReturnType<typeof pointGesture>, text?:ReturnType<typeof textBoxGesture>} | undefined
   let cancel: (()=>void) | undefined
   const world = (e:PointerEvent) => camera.toWorld(e.clientX,e.clientY)
 
@@ -116,11 +119,36 @@ export function autoKeyController(kit:CanvasKit, camera:Camera, canvas:HTMLCanva
     })
     targets.set(item.id,{item,baseCenter,pose,heading,parent,matrix,axes:textAxes ?? axes,gizmo,handle,clip})
   }
-  type Pick = {target:Target,hit:TransformHit} | {target:Target,knot:Anchor | NonNullable<ReturnType<typeof segmentAt>>}
+  let groups:Map<string|undefined,Item[]>|undefined
+  let meshPoint:{id:string,index:number}|undefined
+  let hiddenMesh:string|undefined
+  function effectHandles(target:Target) {
+    if (target.item.id===hiddenMesh) return
+    return effectOverlay(target.item,groups?.get(target.item.id),camera.zoom,target.matrix,meshPoint?.id===target.item.id ? meshPoint.index : undefined)
+  }
+  function shapeHandles(target:Target) {
+    const {item,matrix}=target
+    if (item.type!=="vector" || !item.primitive || !matrix.isInvertible) return []
+    const basis=basisOf(item)
+    if (!basis || !basis.x.length() || !basis.y.length()) return []
+    const inverse=matrix.inverted()
+    return grips(item.primitive,basis,camera.zoom).map(h=>({
+      key:h.key,point:matrix.transformPoint(h.p),value:(p:Point)=>h.value(local(basis,inverse.transformPoint(p))),
+      basis,source:item
+    }))
+  }
+  type Pick = {target:Target,effect:EffectGrip} | {target:Target,param:ReturnType<typeof shapeHandles>[number]} | {target:Target,hit:TransformHit} | {target:Target,knot:Anchor | NonNullable<ReturnType<typeof segmentAt>>}
   function pick(p:Point, shift:boolean, inspect=false): Pick | undefined {
     if (!selection) return
     const current = targets.get(selection.id)
     const zoom = camera.zoom
+    const overlay=current && !inspect && (!current.clip || current.clip(p)) ? effectHandles(current) : undefined
+    const handle=overlay?.hit(p,false)
+    if (current && handle) return {target:current,effect:handle}
+    if (current && !inspect && !shift && (!current.clip || current.clip(p))) {
+      const param=shapeHandles(current).find(h=>h.point.distance(p)*zoom<=6)
+      if (param) return {target:current,param}
+    }
     // As in Move, a whole-object selection owns its bounding box. Shift
     // reaches the underlying geometry when a grip and a knot coincide.
     if (!inspect && current?.axes.isInvertible && (current.item.type !== "vector" || (whole && !shift))) {
@@ -130,6 +158,8 @@ export function autoKeyController(kit:CanvasKit, camera:Camera, canvas:HTMLCanva
       const hit = gizmo.hitTest({point:axes.inverted().transformPoint(p),tolerance:5/zoom,zoom})
       if (hit && hit.type !== "body") return {target:current,hit}
     }
+    const axis=overlay?.hit(p)
+    if (current && axis) return {target:current,effect:axis}
     for (const target of [...targets.values()].reverse()) {
       if (selection.members && !selection.members.has(target.item.id)) continue
       if (!target.matrix.isInvertible || target.clip && !target.clip(p)) continue
@@ -141,7 +171,7 @@ export function autoKeyController(kit:CanvasKit, camera:Camera, canvas:HTMLCanva
         if (knot) return {target,knot}
         for (const contour of item.paths) {
           const edge = segmentAt(contour,point,4/zoom)
-          if (edge) return {target,knot:edge}
+          if (edge?.a.id && edge.b.id) return {target,knot:edge}
         }
         const path = kit.Path.MakeFromSVGString(pathData(item))
         if (item.evenOdd) path?.setFillType(kit.FillType.EvenOdd)
@@ -155,6 +185,8 @@ export function autoKeyController(kit:CanvasKit, camera:Camera, canvas:HTMLCanva
 
   function draw(ctx:Canvas, paint:Paint) {
     drawSelection(ctx,paint)
+    const selectedTarget=selection && targets.get(selection.id)
+    if (selectedTarget) effectHandles(selectedTarget)?.draw(kit,ctx,paint)
     const target = selection?.motion && targets.get(selection.id)
     overlay = target?.item.tracks && selection ? motionOverlay(target.item.tracks,selection.time,
       target.parent.translate(target.baseCenter.x,target.baseCenter.y),camera.zoom) : undefined
@@ -170,6 +202,15 @@ export function autoKeyController(kit:CanvasKit, camera:Camera, canvas:HTMLCanva
       if (entry.item.type !== "vector" || (entry.item.parentId && entry !== target)) continue
       drawPoints(kit,ctx,paint,entry.item,entry.matrix,camera.zoom,
         entry === target ? draft?.points?.group ?? selected : empty)
+    }
+    if (target) for (const {point} of shapeHandles(target)) {
+      paint.setStyle(kit.PaintStyle.Fill)
+      paint.setColor(kit.Color(237,0,124))
+      ctx.drawCircle(point.x,point.y,5/camera.zoom,paint)
+      paint.setStyle(kit.PaintStyle.Stroke)
+      paint.setStrokeWidth(1.5/camera.zoom)
+      paint.setColor(kit.WHITE)
+      ctx.drawCircle(point.x,point.y,5/camera.zoom,paint)
     }
     if (!target || !target.axes.isInvertible || (target.item.type === "vector" && !showFrame)) return
     const {axes,gizmo,handle} = target
@@ -212,6 +253,11 @@ export function autoKeyController(kit:CanvasKit, camera:Camera, canvas:HTMLCanva
       refresh()
       return false
     }
+    const effect="effect" in picked ? picked.effect : undefined
+    if (effect?.index!==undefined) meshPoint={id:picked.target.item.id,index:effect.index}
+    let effectChanges:RecordedChange[]=[]
+    const param="param" in picked ? picked.param : undefined
+    let parameterChange:RecordedChange|undefined
     const {target} = picked
     const {time,select} = selection
     const {id} = target.item
@@ -221,7 +267,7 @@ export function autoKeyController(kit:CanvasKit, camera:Camera, canvas:HTMLCanva
     const text = typography && target.item.type==="text" && "hit" in picked &&
       (picked.hit.type==="side" || picked.hit.type==="corner" && target.item.fixedHeight!==undefined) ?
       textBoxGesture(typography,{...target.item},target.matrix,start,picked.hit.axis,target.baseCenter) : undefined
-    const movement = "hit" in picked && picked.hit.type==="rotate" ? undefined : movementSnap(
+    const movement = effect || "hit" in picked && picked.hit.type==="rotate" ? undefined : movementSnap(
       [...targets.values()].map(entry=>entry.item),[target.item],new Set(),
       camera.visibleRect(canvas.clientWidth,canvas.clientHeight),
       (item,p)=>targets.get(item.id)!.matrix.transformPoint(p),points?.sources
@@ -252,6 +298,26 @@ export function autoKeyController(kit:CanvasKit, camera:Camera, canvas:HTMLCanva
       const point = world(event)
       if (point.equals(last)) return
       last = point
+      if (effect && target.item.type==="group" && target.item.vectorEffect) {
+        const original=target.item.vectorEffect
+        const value=effect.move(point,event.shiftKey,event.altKey)
+        draft.geometry={...target.item,vectorEffect:value}
+        effectChanges=effectFields(original).flatMap(key=>original[key]===value[key] ? [] :
+          [{path:["vectorEffect",key],initial:original[key] ?? 0,value:value[key] ?? 0}])
+        refresh()
+        return
+      }
+      if (param) {
+        const {key,source,basis}=param
+        const original=source.primitive!
+        const value=clampParameter(key,param.value(point))
+        if (!Number.isFinite(value)) return
+        const spec={...original,[key]:value}
+        draft.geometry={...source,primitive:spec,paths:generate(spec,basis,source.paths)}
+        parameterChange=value===original[key] ? undefined : {path:["primitive",key],initial:original[key]!,value}
+        refresh()
+        return
+      }
       if (points || text) {
         points?.move(point,event,align)
         text?.move(point,event,snap)
@@ -282,7 +348,15 @@ export function autoKeyController(kit:CanvasKit, camera:Camera, canvas:HTMLCanva
       finish()
       ownerId = id
       whole = !points
-      if (text) {
+      if (effect) {
+        selected.clear()
+        if (effectChanges.length) commit(id,time,effectChanges)
+        select(id,effectChanges[0]?.path)
+      } else if (param) {
+        selected.clear()
+        if (parameterChange) commit(id,time,[parameterChange])
+        select(id,["primitive",param.key])
+      } else if (text) {
         const result = text.changes()
         if (result.length) commit(id,time,result)
         select(id,result[0]?.path)
@@ -320,7 +394,7 @@ export function autoKeyController(kit:CanvasKit, camera:Camera, canvas:HTMLCanva
     }
     const picked = pick(world(e),e.shiftKey)
     const hit = picked && ("hit" in picked ? picked.hit : {type:"body"} as const)
-    const cursor = !hit ? "grab" : hit.type === "body" ? "move" : hit.type === "rotate" ? "crosshair" :
+    const cursor = picked && "effect" in picked ? picked.effect.cursor : !hit ? "grab" : hit.type === "body" ? "move" : hit.type === "rotate" ? "crosshair" :
       hit.axis === "n" || hit.axis === "s" ? "ns-resize" : hit.axis === "e" || hit.axis === "w" ? "ew-resize" :
       hit.axis === "nw" || hit.axis === "se" ? "nwse-resize" : "nesw-resize"
     canvas.style.setProperty?.("--auto-cursor",cursor)
@@ -339,7 +413,7 @@ export function autoKeyController(kit:CanvasKit, camera:Camera, canvas:HTMLCanva
     active:()=>!!selection,
     selection:()=>selection,
     matrix:()=>selection && targets.get(selection.id)?.matrix,
-    begin:()=>{targets.clear(); overlay=undefined},
-    preview:(item:Item)=>draft?.id === item.id ? draft.points?.shape ?? draft.text?.item ?? item : item,
+    begin:(children?:Map<string|undefined,Item[]>,hidden?:string)=>{hiddenMesh=hidden;groups=children;targets.clear(); overlay=undefined},
+    preview:(item:Item)=>draft?.id === item.id ? draft.geometry ?? draft.points?.shape ?? draft.text?.item ?? item : item,
     changes:(id:string)=>draft?.id === id ? draft.changes : undefined }
 }

@@ -19,7 +19,7 @@ export function bindTimeline(editor: ReturnType<typeof createEditor>, refresh: (
   const button = (id: string, onClick: () => void) =>
     new Button({ element: get<HTMLButtonElement>("#tl-" + id), onClick })
 
-  let session = editor.fileSession()
+  let session = editor.fileSession(), page = editor.pageId()
   let revision = animation.revision()
   let timing = animation.timing()
   let scope = ""
@@ -133,8 +133,13 @@ export function bindTimeline(editor: ReturnType<typeof createEditor>, refresh: (
     time: () => time, stop: pause, show: t => display(t),
     snap: t => snapTime(t,timing), sync
   })
+  animation.focusLayer = id=>{
+    if (!members.has(id)) chooseTimeline(animation.timelines().ownerClock.get(id) ?? "")
+    keys.selectObject(id)
+    refresh()
+  }
   function sync(initial = false, switched = false) {
-    const changed = session !== editor.fileSession()
+    const changed = session !== editor.fileSession() || page !== editor.pageId()
     let tree = animation.timelines(scope)
     if (changed || !tree.scopes.has(scope)) {
       keys.cancel()
@@ -172,6 +177,7 @@ export function bindTimeline(editor: ReturnType<typeof createEditor>, refresh: (
     }
     revision = animation.revision()
     session = editor.fileSession()
+    page = editor.pageId()
     timing = next
     loop.pressed = timing.loop
     duration.sync(timing.duration)

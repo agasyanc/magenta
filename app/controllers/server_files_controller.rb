@@ -101,7 +101,9 @@ class ServerFilesController < WorkspaceController
     data["role"] = @access.file(file) if @access
     unless unchanged
       delta = file.snapshots.changes_since(number) if number && @access && params[:delta] == "1"
-      if delta
+      # A v12 client would ignore the page table and flatten the incoming
+      # objects. Deliver the versioned snapshot so its format guard runs.
+      if delta && (!delta.key?("pages") || params[:pages] == "1")
         data.merge!(delta: delta, from_version: number)
       else
         data["content"] = file.snapshots.read

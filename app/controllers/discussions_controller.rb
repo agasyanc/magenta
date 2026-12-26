@@ -10,7 +10,7 @@ class DiscussionsController < WorkspaceController
   end
 
   def create
-    anchor = params.expect(anchor: %i[kind x y target u v a b originId axisId sideId]).to_h
+    anchor = params.expect(anchor: %i[kind pageId x y target u v a b originId axisId sideId]).to_h
     thread = @file.discussions.build(anchor: anchor)
     thread.comments.build(user: @account, body: message)
     thread.save!

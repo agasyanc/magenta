@@ -1,4 +1,4 @@
-// Run from the checkout root with a local Docker Engine and the alpha.2 tag. Pass --alpha1 or --alpha3 for other baselines.
+// Run from the checkout root with a local Docker Engine and the alpha.2 tag. Pass --alpha1, --alpha3 or --alpha4 for other baselines.
 import assert from "node:assert/strict"
 import {execFileSync} from "node:child_process"
 import {createHash,randomBytes} from "node:crypto"
@@ -8,18 +8,20 @@ import {join} from "node:path"
 import {setTimeout as sleep} from "node:timers/promises"
 
 const legacy = process.argv.includes("--alpha1")
-const compact = process.argv.includes("--alpha3")
-const source = legacy ? "alpha.1" : compact ? "alpha.3" : "alpha.2"
+const fromFour = process.argv.includes("--alpha4")
+const compact = fromFour || process.argv.includes("--alpha3")
+const source = fromFour ? "alpha.4" : legacy ? "alpha.1" : compact ? "alpha.3" : "alpha.2"
 const tag = "v0.1.0-"+source
-const schema = legacy ? "20261223000007" : compact ? "20261223000013" : "20261223000009"
+const schema = fromFour ? "20261224000015" : legacy ? "20261223000007" : compact ? "20261223000013" : "20261223000009"
 const root = process.cwd()
 const project = "magenta-upgrade-"+randomBytes(6).toString("hex")
 const rollback = project+"-rollback"
 const recovery = project+"-recovery"
+execFileSync("docker",["compose","version"],{stdio:"ignore"})
 const cwd = mkdtempSync(join(tmpdir(),project))
 const old = join(cwd,source)
 const previous = project+"-app:"+source
-const candidate = project+"-app:alpha4"
+const candidate = project+"-app:alpha5"
 const env = {...process.env}
 for (const key of Object.keys(env)) if (/^(MAGENTA_|SMTP_|COMPOSE_|SECRET_KEY_BASE)/.test(key)) delete env[key]
 Object.assign(env,{COMPOSE_PROJECT_NAME:project,MAGENTA_PORT:"0"})
@@ -114,7 +116,8 @@ function snapshot(includeNew=false) {
       ignored = {"users" => %w[session_version suspended_at activation_pending],
         "instance_settings" => %w[setup_digest setup_expires_at]}.fetch(table, [])
       ignored = [] unless ${legacy}
-      ignored << "legacy_sessions_closed" if table == "users"
+      ignored << "legacy_sessions_closed" if table == "users" && !${fromFour}
+      ignored << "last_active_at" if table == "login_sessions"
       rows.each do |row|
         next unless row["portable_digest"]
         if table == "server_files"
@@ -160,7 +163,7 @@ try {
     assert.equal(compose("port","web","3000"),address)
     assert.equal(sql("SELECT max(version) FROM schema_migrations"),upgraded?"20261224000015":schema)
     assert.equal(sql("SELECT count(*) FROM sqlite_master WHERE name='admin_events'"),upgraded || !legacy?"1":"0")
-    assert.equal(sql("SELECT count(*) FROM sqlite_master WHERE name IN ('recent_documents','login_sessions')"),upgraded?"2":"0")
+    assert.equal(sql("SELECT count(*) FROM sqlite_master WHERE name IN ('recent_documents','login_sessions')"),upgraded || fromFour ? "2":"0")
     assert.equal(sql("PRAGMA integrity_check; PRAGMA foreign_key_check"),"ok")
     await request("owner","/")
     assert.equal((await request("owner","/account")).user.role,"owner")
@@ -209,7 +212,7 @@ try {
   assert.deepEqual(snapshot(),baseline)
   for (let i=0;i<30 && !jobDone();i++) await sleep(1000)
   assert.ok(jobDone())
-  console.log("alpha.4 preserved all original rows, sessions, guest storage, grants, versions, upload and job")
+  console.log("alpha.5 preserved all original rows, sessions, guest storage, grants, versions, upload and job")
   const resources = action=>exec("bin/rails","magenta:resources:"+action)
   if (!compact) {
     assert.match(resources("check"),/pending=6\b/)
@@ -224,7 +227,13 @@ try {
   assert.equal(runner("puts VersionRetention.current.enabled?"),"false")
   console.log("Verified all portable history after migration, including trash and three isolated originals")
   await request("user","/")
-  await request("user",files+file,"PATCH",{name:"Only in alpha.4",lock_version:drawing.lock_version,content:bloom},200,key)
+  const book=JSON.parse(bloom)
+  book.version=13
+  book.pages=[{id:"original",name:"Original",timeline:book.timeline},{id:"new",name:"New"}]
+  delete book.timeline
+  for (const item of book.objects) item.pageId="original"
+  const content=JSON.stringify(book)
+  await request("user",files+file,"PATCH",{name:"Only in alpha.5",lock_version:drawing.lock_version,content},200,key)
   assert.equal((await request("user",files+file+"/versions","GET",undefined,200,key)).length,3)
   await request("owner","/admin/users","POST",{name:"New",email:"new@example.test"},201)
   assert.equal(sql("SELECT count(*) FROM users"),"3")
@@ -256,19 +265,19 @@ try {
   await request("other","/account/sessions/current","GET",undefined,401)
   assert.equal((await request("user","/account/sessions")).length,1)
   const recovered=await request("user",files+file,"GET",undefined,200,key)
-  assert.equal(recovered.content,bloom)
-  assert.equal(recovered.name,"Only in alpha.4")
+  assert.equal(recovered.content,content)
+  assert.equal(recovered.name,"Only in alpha.5")
   await request("user",files+hidden,"GET",undefined,404,key)
   await request("user","/")
   await request("user",files+file,"PATCH",{name:"After recovery",lock_version:recovered.lock_version,content:bloom},200,key)
   assert.equal((await request("user",files+file+"/versions","GET",undefined,200,key)).length,4)
-  console.log("Fresh alpha.4 restore preserved new changes, original bytes, access and writes")
+  console.log("Fresh alpha.5 restore preserved new changes, original bytes, access and writes")
   compose("down")
 
   // Preserve the upgraded storage while the old service runs on a different volume.
   env.COMPOSE_PROJECT_NAME=rollback
   selectImage(previous)
-  if (!legacy) {
+  if (!legacy && !fromFour) {
     assert.throws(()=>execFileSync("bin/restore",["--verify",after],{cwd,env,stdio:"pipe"}),
       /Database requires a newer Magenta release/)
     console.log(source+" refused the newer archive before restore")
@@ -284,7 +293,7 @@ try {
   await request("user",files+file,"PATCH",{name:"After rollback",lock_version:restored.lock_version,content:bloom},200,key)
   assert.equal((await request("user",files+file,"GET",undefined,200,key)).name,"After rollback")
   if (compact) {
-    // Alpha.3 has no record of revocations made after its backup.
+    // The old snapshot has no record of revocations made after its backup.
     cookies.set("other",new Map(originalCookies))
     assert.equal((await request("other","/account")).user.email,"user@example.test")
     runner('puts User.where(local_profile: false).update_all("session_version = session_version + 1")')

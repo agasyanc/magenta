@@ -1,4 +1,4 @@
-import { parseDocument, pruneImages, snapshotContent, type ImageAsset } from "../document"
+import { firstPage, parseDocument, pruneImages, snapshotContent, type ImageAsset } from "../document"
 
 export type Drawing = {content:string,assets:ImageAsset[]}
 type RecordValue = Record<string,unknown>
@@ -66,7 +66,41 @@ function merge(base:unknown,local:unknown,incoming:unknown,undo:boolean):unknown
 
 export function mergeDrawing(base:Drawing,local:Drawing,incoming:Drawing,undo=false):Drawing {
   const read = (d:Drawing)=>({...JSON.parse(d.content),assets:d.assets})
-  const merged = merge(read(base),read(local),read(incoming),undo) as RecordValue
+  const values = [base,local,incoming].map(read)
+  // Promote the implicit first page on all sides. Group by scene before
+  // merging so reordering pages never competes with an object reorder.
+  const paged = values.some(value=>value.pages)
+  if (paged) for (const value of values) {
+    value.pages ??= [{id:firstPage,name:"Page 1",...(value.timeline ? {timeline:value.timeline} : {})}]
+    value.version = Math.max(13,...values.map(v=>v.version))
+    delete value.timeline
+    const index = new Map<string,RecordValue[]>()
+    for (const page of value.pages) index.set(page.id,page.objects=[])
+    for (const item of value.objects) {
+      const {pageId,...content} = item
+      if (content.instanceOf) content.overrides=(content.overrides ?? []).map((o:RecordValue)=>({...o,id:JSON.stringify([o.target,o.path])}))
+      index.get(pageId ?? firstPage)!.push(content)
+    }
+    delete value.objects
+  }
+  const merged = merge(values[0],values[1],values[2],undo) as RecordValue
+  if (paged) {
+    const objects:RecordValue[] = []
+    for (const page of merged.pages as RecordValue[]) {
+      for (const item of page.objects as RecordValue[]) {
+        if (Array.isArray(item.overrides)) {
+          if (item.overrides.length) item.overrides=item.overrides.map(({id,...change})=>change)
+          else delete item.overrides
+        }
+        objects.push({...item,pageId:page.id})
+      }
+      delete page.objects
+    }
+    merged.objects = objects
+  }
+  // An inverse edit can remove the first library while retaining the
+  // collaborator's scene edits. The codec picks the minimal scene version.
+  if (merged.version===20 && !merged.library) merged.version=19
   const assets = merged.assets as ImageAsset[]
   merged.assets = []
   const doc = parseDocument(JSON.stringify(merged),assets)

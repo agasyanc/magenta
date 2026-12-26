@@ -5,7 +5,8 @@ require "open3"
 require "tmpdir"
 
 legacy = ARGV.include?("--alpha1")
-tag = "v0.1.0-" + (legacy ? "alpha.1" : ARGV.include?("--alpha3") ? "alpha.3" : "alpha.2")
+from_four = ARGV.include?("--alpha4")
+tag = "v0.1.0-" + (from_four ? "alpha.4" : legacy ? "alpha.1" : ARGV.include?("--alpha3") ? "alpha.3" : "alpha.2")
 Dir.mktmpdir("magenta-personal-") do |dir|
   old, current, rollback = %w[original candidate rollback].map { |name| File.join(dir, name) }
   archive = File.join(dir, "source.tar")
@@ -87,7 +88,13 @@ Dir.mktmpdir("magenta-personal-") do |dir|
       rails(target, "runner", <<~'CODE')
         raise unless WorkspaceResource.sole.revision_assets.count == 2
         raise unless User.sole.session_version.zero? && AdminEvent.count.zero?
-        ServerFile.sole.update!(name: "Only in alpha.4")
+        file = ServerFile.sole
+        book = JSON.parse(file.snapshots.read)
+        book["version"] = 13
+        book["pages"] = [ { "id" => "original", "name" => "Original" }, { "id" => "new", "name" => "New" } ]
+        book["pages"].first["timeline"] = book.delete("timeline") if book.key?("timeline")
+        book["objects"].each { |item| item["pageId"] = "original" }
+        file.update!(name: "Only in alpha.5", content: book.to_json)
         raise unless ServerFile.sole.versions.count == 3
       CODE
       backup = rails(target, "runner", <<~'CODE')
@@ -100,18 +107,19 @@ Dir.mktmpdir("magenta-personal-") do |dir|
       rails(target, "runner", <<~'CODE')
         file = ServerFile.sole
         raise unless RecentDocument.sole.server_file_id == file.id
-        raise unless file.name == "Only in alpha.4" && file.versions.count == 3 && WorkspaceResource.count.zero?
+        raise unless file.name == "Only in alpha.5" && file.versions.count == 3 && WorkspaceResource.count.zero?
+        raise unless JSON.parse(file.snapshots.read).fetch("pages").size == 2
         file.versions.each do |revision|
           raise unless JSON.parse(file.snapshots.read_version(revision)).dig("assets", 0, "data") == "AQID"
         end
         file.snapshots.restore!(file.versions.first)
         raise unless file.reload.versions.count == 4 && WorkspaceResource.count == 1
       CODE
-      puts "Personal alpha.4 · upgraded, restored standalone backup and saved an older version"
+      puts "Personal alpha.5 · upgraded, restored standalone backup and saved an older version"
     else
-      rails(target, "runner", <<~'CODE')
-        raise if ActiveRecord::Base.connection.table_exists?(:login_sessions)
-        raise if ActiveRecord::Base.connection.table_exists?(:recent_documents)
+      rails(target, "runner", <<~CODE)
+        raise unless ActiveRecord::Base.connection.table_exists?(:login_sessions) == #{from_four}
+        raise unless ActiveRecord::Base.connection.table_exists?(:recent_documents) == #{from_four}
         raise unless WorkspaceResource.sole.revision_assets.count == 2 if defined?(WorkspaceResource)
         ServerFile.sole.update!(name: "After rollback")
         raise unless ServerFile.sole.versions.count == 3

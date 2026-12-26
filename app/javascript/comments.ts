@@ -1,3 +1,4 @@
+import { firstPage } from "./document"
 import { Button, Dialog, Select, Toggle } from "@agasyanc/palka/ui"
 import { Point } from "@agasyanc/palka/geometry"
 import type { Camera } from "@agasyanc/palka/camera"
@@ -63,14 +64,17 @@ export function bindComments(scene:ReturnType<typeof commentScene>, camera:Camer
       stop()
       return false
     }
+    let page = scene.page()
     function draw() {
       if (!valid()) return
+      if (page!==scene.page()) {render();return}
       for (const [el,pin] of markers) {
         const p = scene.position(pin)
         el.style.transform = "translate("+p.x+"px,"+p.y+"px)"
       }
     }
     function render() {
+      page = scene.page()
       markers.clear()
       pins.replaceChildren()
       const header = line("Comments")
@@ -80,7 +84,7 @@ export function bindComments(scene:ReturnType<typeof commentScene>, camera:Camer
       const list = document.createElement("section")
       panel.append(list)
       threads.forEach((thread,i)=>{
-        if (thread.resolved!==resolved) return
+        if ((thread.anchor.pageId ?? firstPage)!==page || thread.resolved!==resolved) return
         const caption = (i+1)+" · "+thread.comments[0].author+" · "+thread.comments[0].body
         const pin = button(String(i+1),()=>open(thread))
         pin.title = caption

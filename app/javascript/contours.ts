@@ -6,19 +6,19 @@ function endpoint(path: Contour, n: Anchor) {
   return !path.closed && (path.nodes[0] === n || path.nodes.at(-1) === n)
 }
 
-export function connect(shapes: Shape[], selected: Set<Anchor>, merge: boolean, zoom: number) {
+export function connect(shapes: Shape[], selected: Set<Anchor>, merge: boolean, zoom?: number) {
   if (selected.size !== 2) return false
   const [a, b] = selected
-  if (merge && a.p.distance(b.p) * zoom > 6) return false
-  const paths = shapes.filter(s => !s.width).flatMap(s => s.paths)
+  if (merge && zoom!==undefined && a.p.distance(b.p) * zoom > 6) return false
+  const paths = shapes.flatMap(s => s.paths)
   const first = paths.find(p => p.nodes.includes(a))
   const second = paths.find(p => p.nodes.includes(b))
   if (!first || !second) return false
   const ends = endpoint(first, a) && endpoint(second, b)
   const list = first.nodes
+  const destination = shapes.find(s=>s.paths.includes(first))!
   if (first !== second) {
     if (!ends) return false
-    const destination = shapes.find(s=>s.paths.includes(first))!
     const source = shapes.find(s=>s.paths.includes(second))!
     if (list[0] === a) reverse(first,destination)
     if (second.nodes[0] !== b) reverse(second,source)
@@ -43,15 +43,30 @@ export function connect(shapes: Shape[], selected: Set<Anchor>, merge: boolean, 
     list.push(...second.nodes)
     for (const shape of shapes) shape.paths = shape.paths.filter(p => p !== second)
   } else {
-    if (!merge || first.closed && list.length <= 2) return false
+    if (!merge) {
+      if (!ends || list.length<2) return false
+      first.closed=true
+      return true
+    }
+    if (first.closed && list.length <= 2) return false
     const gap = Math.abs(list.indexOf(a) - list.indexOf(b))
     if (gap !== 1 && gap !== list.length - 1) return false
     if (gap !== 1 && ends) first.closed = true
   }
   if (merge) {
     const index = list.indexOf(a)
-    if (list[index+1] === b || first.closed && index === list.length - 1 && list[0] === b) a.right = b.right
-    else a.left = b.left
+    const side=list[index+1]===b || first.closed && index===list.length-1 && list[0]===b ? "right" : "left"
+    a[side]=b[side]
+    if (destination.tracks && a.id && b.id) {
+      const kept=a.id
+      destination.tracks=destination.tracks.flatMap(track=>{
+        const [kind,id,field,...rest]=track.path
+        if (kind!=="node") return [track]
+        if (id===kept && field===side) return []
+        if (id!==b.id) return [track]
+        return field===side ? [{...track,path:[kind,kept,field,...rest]}] : []
+      })
+    }
     list.splice(list.indexOf(b), 1)
     a.free = !(a.left && a.right && a.left.normalize().dot(a.right.normalize()) < -0.995)
     selected.delete(b)
@@ -60,7 +75,7 @@ export function connect(shapes: Shape[], selected: Set<Anchor>, merge: boolean, 
 }
 
 export function breakEdge(shape: Shape, selected: Set<Anchor>) {
-  if (shape.width || selected.size < 2) return false
+  if (selected.size < 2) return false
   const matches = []
   for (const path of shape.paths) {
     for (const [i, a] of path.nodes.entries()) {

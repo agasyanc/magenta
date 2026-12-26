@@ -1,6 +1,17 @@
+import { validGuides, validGrids, type Grid, type Guide } from "./grid"
+import { validateLibrary, type Library } from "./styles"
+import { validLayout, validSizing, type Layout } from "./auto_layout"
+import { modes } from "./constraints"
+import type { Variant } from "./variants"
+import { imageField, type Override } from "./overrides"
+import { validateComponents } from "./components"
+import type { LayerFlags } from "./layers"
 import { axes, type Axis } from "./type_style"
 import { readPlayback, readTimeline, type Timeline, type FramePlayback } from "./timing"
-import { orderFrames } from "./frames"
+import { blendDefaults, validEffect, type VectorEffect } from "./vector_effects"
+import { validEffectSources, operations, isOperand, type PathOperation } from "./path_operations"
+import { validPrimitive } from "./primitives"
+import { childrenOf, fitGroups, orderFrames } from "./frames"
 import { readPaintKey, validateTracks, type Animated } from "./animation"
 import { isTexture } from "./texture"
 import { Appearance } from "@agasyanc/palka/appearance"
@@ -9,7 +20,7 @@ import { Point } from "@agasyanc/palka/geometry"
 import type { Anchor, Contour, Shape } from "./geometry"
 
 // Objects are stored in paint order. Geometry has no dependency on document IDs.
-export type VectorObject = Shape & { id: string, parentId?:string, type: "vector" }
+export type VectorObject = Shape & LayerFlags & { id: string, parentId?:string, type: "vector" }
 export type ImageAsset = Readonly<{ id: string, data: string }>
 export type ImageObject = BlockGeometry & { type: "image", assetId: string }
 export type CharacterStyle = {
@@ -23,21 +34,109 @@ export type TextObject = BlockGeometry & CharacterStyle & {
   type: "text", text: string, runs?: TextRun[], align: "Left" | "Center" | "Right"
   column?: number, fixedHeight?: number, vertical?: "Top" | "Middle" | "Bottom"
 }
-export type FrameObject = BlockGeometry & { type:"frame", timeline?:Timeline, playback?:FramePlayback, remapMuted?:boolean, name:string, color:string, clip:boolean }
-export type Block = ImageObject | TextObject | FrameObject
-type BlockGeometry = Animated & {
+export type FrameObject = BlockGeometry & { type:"frame", grids?:Grid[], layout?:Layout, timeline?:Timeline, playback?:FramePlayback, remapMuted?:boolean, name:string, color:string, clip:boolean }
+export type GroupObject = BlockGeometry & { type:"group", name:string, vectorEffect?:VectorEffect, operation?:PathOperation, maskId?:string, maskInverted?:true, component?:true, instanceOf?:string, overrides?:Override[], variant?:Variant }
+export type Block = ImageObject | TextObject | FrameObject | GroupObject
+type BlockGeometry = Animated & LayerFlags & {
   parentId?:string
   id: string
   center: Point, width: number, height: number, rotation: number, flipY?: boolean, shear?: number
 }
+// Scene roots share one asset table and object ID namespace. Components
+// live on a page and are addressable from every scene in the document.
+export type Scene = {
+  guides?:Guide[]
+  id:string
+  name:string
+  objects:(VectorObject | Block)[]
+  timeline?:Timeline
+}
+export const firstPage = "page-1"
+
 export type MagentaDocument = {
+  library?:Library
+  book?: { pages:Scene[], current:Scene }
   timeline?: Timeline
   format: "magenta"
-  version: 12
+  version: 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34
   id: string
   name: string
   objects: (VectorObject | Block)[]
   assets: ImageAsset[]
+}
+
+export function activePage(doc:MagentaDocument) { return doc.book?.current.id ?? firstPage }
+
+export function scenes(doc:MagentaDocument):Scene[] {
+  return doc.book?.pages ?? [{id:firstPage,name:"Page 1",objects:doc.objects,timeline:doc.timeline}]
+}
+
+function usesSpineOptions(group:GroupObject) {
+  return group.vectorEffect?.kind==="blend" && (group.vectorEffect.reverseSpine!==undefined ||
+    group.vectorEffect.rotationOffset!==undefined ||
+    group.tracks?.some(t=>t.path[0]==="vectorEffect" && (t.path[1]==="reverseSpine" || t.path[1]==="rotationOffset")))
+}
+function usesDistribution(group:GroupObject) {
+  return group.vectorEffect?.kind==="blend" && (Object.keys(group.vectorEffect).some(k=>Object.hasOwn(blendDefaults,k)) ||
+    group.tracks?.some(t=>t.path[0]==="vectorEffect" && Object.hasOwn(blendDefaults,t.path[1])))
+}
+function usesAlignment(group:GroupObject) {
+  return group.vectorEffect?.alignToPath!==undefined ||
+    group.tracks?.some(t=>t.path[0]==="vectorEffect" && t.path[1]==="alignToPath")
+}
+function usesPreset(group:GroupObject) {
+  return group.vectorEffect?.preset!==undefined ||
+    group.tracks?.some(t=>t.path[0]==="vectorEffect" && (t.path[1]==="preset" || t.path[1]==="intensity"))
+}
+function advancedMesh(group:GroupObject) {
+  const mesh=group.vectorEffect
+  return mesh && (mesh.rows!==undefined || Object.keys(mesh).some(k=>/^[xy][LRUD]/.test(k)) ||
+    group.tracks?.some(t=>t.path[0]==="vectorEffect" && /^[xy][LRUD]/.test(t.path[1])))
+}
+function bookVersion(pages:Scene[],library?:Library):Exclude<MagentaDocument["version"],12> {
+  if (pages.some(page=>page.objects.some(i=>i.type==="group" && usesSpineOptions(i)))) return 34
+  if (pages.some(page=>page.objects.some(i=>i.type==="group" && usesDistribution(i)))) return 33
+  if (pages.some(page=>page.objects.some(i=>i.type==="group" && usesAlignment(i)))) return 32
+  if (pages.some(page=>page.objects.some(i=>i.type==="group" && i.vectorEffect?.kind==="blend"))) return 31
+  if (pages.some(page=>page.objects.some(i=>i.type==="group" && usesPreset(i)))) return 30
+  if (pages.some(page=>page.objects.some(i=>i.type==="group" && i.vectorEffect && advancedMesh(i)))) return 29
+  if (pages.some(page=>page.objects.some(i=>i.type==="group" && i.vectorEffect?.kind==="surfaceEnvelope"))) return 28
+  if (pages.some(page=>page.objects.some(i=>i.type==="group" && i.vectorEffect?.kind==="envelope"))) return 27
+  if (pages.some(page=>page.objects.some(i=>i.type==="group" && i.vectorEffect))) return 26
+  if (pages.some(page=>page.objects.some(i=>i.type==="group" && i.operation))) return 25
+  if (pages.some(page=>page.objects.some(i=>i.type==="vector" && i.primitive))) return 24
+  if (pages.some(page=>page.objects.some(hasCorners))) return 23
+  if (pages.some(page=>page.objects.some(i=>i.type==="group" && i.maskId))) return 22
+  if (pages.some(page=>page.guides || page.objects.some(i=>i.type==="frame" && i.grids))) return 21
+  if (library) return 20
+  if (pages.some(page=>page.objects.some(i=>i.sizing || i.type==="frame" && i.layout))) return 19
+  if (pages.some(page=>page.objects.some(i=>i.constraints))) return 18
+  if (pages.some(page=>page.objects.some(i=>i.type==="group" && i.variant))) return 17
+  const inside=new Set<string>()
+  for (const page of pages) for (const item of page.objects) {
+    if (item.parentId && inside.has(item.parentId)) {
+      if (item.type==="group" && item.instanceOf) return 16
+      inside.add(item.id)
+    }
+    if (item.type==="group" && item.component) inside.add(item.id)
+  }
+  if (pages.some(page=>page.objects.some(i=>i.type==="group" && i.overrides?.length))) return 15
+  return pages.some(page=>page.objects.some(i=>i.type==="group" && (i.component || i.instanceOf))) ? 14 : 13
+}
+
+// The editor operates on a single scene. Keep one source of truth when it
+// replaces the object array or changes the root timeline.
+export function pageDocument(doc:Pick<MagentaDocument,"name"|"id"|"assets"|"library">,pages:Scene[],id:string):MagentaDocument {
+  const current = pages.find(page=>page.id===id) ?? pages[0]
+  return {format:"magenta",library:doc.library,get version(){return bookVersion(pages,this.library)},id:doc.id,name:doc.name,assets:doc.assets,book:{pages,current},
+    get objects(){return current.objects},
+    set objects(value){current.objects=value},
+    get timeline(){return current.timeline},
+    set timeline(value){current.timeline=value}}
+}
+
+export function viewPage(doc:MagentaDocument,id:string) {
+  return !doc.book || activePage(doc)===id ? doc : pageDocument(doc,doc.book.pages,id)
 }
 
 export function newId() {
@@ -74,7 +173,7 @@ function check(condition: unknown): asserts condition {
   if (!condition) throw new Error("Invalid Magenta document")
 }
 
-function readStyle(style: CharacterStyle): CharacterStyle {
+export function readStyle(style: CharacterStyle): CharacterStyle {
   const { family, bold, size, leading, tracking } = style
   check(["Inter","NotoSerif"].includes(family) && typeof bold === "boolean")
   check(Number.isFinite(size) && size > 0 && Number.isFinite(leading) && leading > 0)
@@ -99,7 +198,9 @@ function point(p: Point) {
 
 function anchor(n: Anchor): Anchor {
   check(n && (n.free === undefined || typeof n.free === "boolean"))
-  return { id:n.id, p: point(n.p), left: n.left === undefined ? undefined : point(n.left),
+  check(n.radius===undefined || Number.isFinite(n.radius) && n.radius>=0 && n.radius<=1e6)
+  check(n.smoothing===undefined || Number.isFinite(n.smoothing) && n.smoothing>=0 && n.smoothing<=1)
+  return { id:n.id, radius:n.radius,smoothing:n.smoothing,p: point(n.p), left: n.left === undefined ? undefined : point(n.left),
     right: n.right === undefined ? undefined : point(n.right), free: n.free }
 }
 
@@ -118,9 +219,13 @@ export function textureAssets(stack?: Appearance): string[] {
 
 export function pruneImages(doc: MagentaDocument) {
   if (!doc.assets.length) return
-  const used = new Set(doc.objects.flatMap(obj => obj.type === "image" ? [obj.assetId] :
+  const objects = doc.book ? doc.book.pages.flatMap(page=>page.objects) : doc.objects
+  const used = new Set(objects.flatMap(obj => obj.type === "image" ? [obj.assetId] :
     obj.type === "vector" ? textureAssets(obj.appearance) : []))
-  for (const item of doc.objects) for (const track of item.tracks ?? []) {
+  for (const item of objects) if (item.type==="group") {
+    for (const change of item.overrides ?? []) if (imageField(change.path)) used.add(String(change.value))
+  }
+  for (const item of objects) for (const track of item.tracks ?? []) {
     if (track.path[0]==="appearance") {
       for (const key of track.keys) for (const id of textureAssets(readPaintKey(key.value))) used.add(id)
     }
@@ -132,8 +237,29 @@ export function pruneImages(doc: MagentaDocument) {
   if (kept.length !== doc.assets.length) doc.assets = kept
 }
 
+export function hasCorners(item:VectorObject|Block) {
+  return item.type==="vector" && (item.paths.some(path=>path.nodes.some(n=>n.radius!==undefined || n.smoothing!==undefined)) ||
+    item.tracks?.some(t=>t.path[0]==="node" && (t.path[2]==="radius" || t.path[2]==="smoothing")))
+}
+
+export function hasGeometry(item:VectorObject|Block) {
+  return item.type==="vector" && (!!item.primitive || hasCorners(item))
+}
+
 export function serializeDocument(doc: MagentaDocument) {
-  return JSON.stringify(doc, (_, value) => {
+  const pages = doc.book?.pages ?? (doc.library || doc.objects.some(item=>hasGeometry(item) || item.type==="group" || item.hidden || item.locked || item.layerName || item.constraints || item.sizing || item.type==="frame" && (item.layout || item.grids)) ? scenes(doc) : undefined)
+  const wire = pages ? {
+    format:doc.format,version:bookVersion(pages,doc.library),library:doc.library,id:doc.id,name:doc.name,
+    pages:pages.map(({id,name,timeline,guides})=>({id,name,timeline,guides})),
+    objects:pages.flatMap(page=>page.objects.map(item=>{
+      if (item.type!=="group" || item.instanceOf) return {...item,pageId:page.id}
+      // Derived bounds must not conflict when peers move different children.
+      const {center,width,height,...group} = item
+      return {...group,pageId:page.id}
+    })),
+    assets:doc.assets
+  } : doc
+  return JSON.stringify(wire, (_, value) => {
     if (value instanceof Appearance) return encodeAppearance(value)
     if (typeof value === "number") check(Number.isFinite(value))
     return value
@@ -146,12 +272,24 @@ export function snapshotContent(doc: MagentaDocument) {
 }
 
 export function parseDocument(text: string, shared?: ImageAsset[]): MagentaDocument {
-  const doc: Omit<MagentaDocument, "version"> & { version: number } = JSON.parse(text)
+  const doc: Omit<MagentaDocument, "version" | "objects"> & { version:number, pages?:Scene[], objects:(Scene["objects"][number] & {pageId?:string})[] } = JSON.parse(text)
   check(doc?.format === "magenta")
+  check(doc.version>=21 || (doc.version===20 ? !!doc.library : doc.library===undefined))
   const legacy = doc.version === 1
-  if (![1,2,3,4,5,6,7,8,9,10,11,12].includes(doc.version)) throw new Error("Unsupported Magenta document version")
+  if (![1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34].includes(doc.version)) throw new Error("Unsupported Magenta document version")
   check(typeof doc.id === "string" && doc.id && typeof doc.name === "string")
   check(Array.isArray(doc.assets) && (!legacy || !doc.assets.length) && Array.isArray(doc.objects))
+  const pages = new Map<string,Scene>()
+  if (doc.version>=13) {
+    check(Array.isArray(doc.pages) && doc.pages.length && doc.timeline===undefined)
+    for (const page of doc.pages!) {
+      check(page && typeof page.id==="string" && /^[a-zA-Z0-9_-]{1,128}$/.test(page.id) && !pages.has(page.id))
+      check(typeof page.name==="string" && page.name.trim() && page.name.length<=120)
+      if (page.guides!==undefined) check(doc.version>=21 && validGuides(page.guides))
+      pages.set(page.id,{id:page.id,name:page.name,objects:[],guides:page.guides,
+        timeline:page.timeline===undefined ? undefined : readTimeline(page.timeline)})
+    }
+  } else check(doc.pages===undefined)
   const ids = new Set([doc.id])
   const assets = shared ?? doc.assets.map(asset => {
     check(asset && typeof asset.id === "string" && asset.id && !ids.has(asset.id))
@@ -160,11 +298,45 @@ export function parseDocument(text: string, shared?: ImageAsset[]): MagentaDocum
     return { id: asset.id, data: asset.data }
   })
   const resources = new Set(assets.map(a => a.id))
+  if (shared) for (const asset of shared) ids.add(asset.id)
   const objects = doc.objects.map((obj):VectorObject|Block => {
     check(obj && typeof obj.id === "string" && obj.id && !ids.has(obj.id))
     ids.add(obj.id)
     if ("remapMuted" in obj) check(obj.type==="frame" && typeof obj.remapMuted==="boolean")
     if ("playback" in obj) check(obj.type==="frame" && obj.timeline!==undefined)
+    if ("variant" in obj) check(doc.version>=17 && obj.type==="group" && obj.component===true)
+    if ("vectorEffect" in obj) check(doc.version>=26 && obj.type==="group" && obj.vectorEffect && validEffect(obj.vectorEffect) &&
+      (doc.version>=34 || !usesSpineOptions(obj)) &&
+      (doc.version>=33 || !usesDistribution(obj)) &&
+      (doc.version>=32 || !usesAlignment(obj)) &&
+      (doc.version>=31 || obj.vectorEffect.kind!=="blend") &&
+      (doc.version>=30 || !usesPreset(obj)) &&
+      (doc.version>=29 || !advancedMesh(obj)) &&
+      (obj.vectorEffect.kind!=="envelope" || doc.version>=27) &&
+      (obj.vectorEffect.kind!=="surfaceEnvelope" || doc.version>=28) &&
+      !obj.operation && !obj.maskId && !obj.component && !obj.instanceOf)
+    if ("operation" in obj) check(doc.version>=25 && obj.type==="group" && !obj.instanceOf && !obj.maskId &&
+      !obj.component && obj.operation && operations.includes(obj.operation))
+    if ("primitive" in obj) check(doc.version>=24 && obj.type==="vector" && obj.primitive && validPrimitive(obj.primitive))
+    if ("maskId" in obj || "maskInverted" in obj) {
+      check(doc.version>=22 && obj.type==="group" && !obj.instanceOf && typeof obj.maskId==="string" && obj.maskId.trim())
+      check(obj.maskInverted===undefined || obj.maskInverted===true)
+    }
+    if ("overrides" in obj) check(doc.version>=15 && obj.type==="group" && obj.instanceOf && Array.isArray(obj.overrides))
+    if ("component" in obj || "instanceOf" in obj) {
+      check(doc.version>=14 && obj.type==="group")
+      check(obj.component===undefined || obj.component===true)
+      check(obj.instanceOf===undefined || typeof obj.instanceOf==="string" && obj.instanceOf.trim())
+    }
+    if (obj.type==="group") {
+      check(doc.version>=13 && typeof obj.name==="string" && obj.name.trim() && obj.name.length<=120)
+      check(Number.isFinite(obj.rotation) && (obj.shear===undefined || Number.isFinite(obj.shear)))
+      check(obj.flipY===undefined || typeof obj.flipY==="boolean")
+      if (obj.instanceOf) check(!obj.component && Number.isFinite(obj.width) && obj.width>0 && Number.isFinite(obj.height) && obj.height>0)
+      return {id:obj.id,type:"group",name:obj.name,rotation:obj.rotation,shear:obj.shear,flipY:obj.flipY,
+        vectorEffect:obj.vectorEffect,operation:obj.operation,maskId:obj.maskId,maskInverted:obj.maskInverted,component:obj.component,variant:obj.variant,instanceOf:obj.instanceOf,overrides:obj.overrides,
+        ...(obj.instanceOf ? {center:point(obj.center),width:obj.width,height:obj.height} : {center:new Point(),width:1,height:1})}
+    }
     if (obj.type === "image" || obj.type === "text" || obj.type==="frame") {
       check(obj.shear === undefined || Number.isFinite(obj.shear))
       check(obj.flipY === undefined || typeof obj.flipY === "boolean")
@@ -211,12 +383,49 @@ export function parseDocument(text: string, shared?: ImageAsset[]): MagentaDocum
     for (const width of [obj.width, obj.lastWidth]) check(width === undefined || Number.isFinite(width) && width > 0)
     const appearance = obj.appearance === undefined ? undefined : decodeAppearance(obj.appearance)
     for (const id of textureAssets(appearance)) check(resources.has(id))
-    return { type: obj.type, id: obj.id, paths: obj.paths.map(contour), fill: obj.fill,
+    return { type: obj.type, id: obj.id, primitive:obj.primitive, paths: obj.paths.map(contour), fill: obj.fill,
       appearance,
       evenOdd: obj.evenOdd, width: obj.width, lastWidth: obj.lastWidth }
   })
   const assetIds = [...resources]
   objects.forEach((item:VectorObject|Block,i)=>{
+    if (doc.version>=13) {
+      const page = pages.get(doc.objects[i].pageId!)
+      check(page)
+      page.objects.push(item)
+    } else check(doc.objects[i].pageId===undefined)
+    const {hidden,locked,layerName} = doc.objects[i]
+    if (hidden!==undefined || locked!==undefined || layerName!==undefined) {
+      check(doc.version>=13)
+      check(hidden===undefined || typeof hidden==="boolean")
+      check(locked===undefined || typeof locked==="boolean")
+      if (hidden) item.hidden = true
+      if (locked) item.locked = true
+      if (layerName!==undefined) {
+        check(item.type!=="frame" && item.type!=="group" && typeof layerName==="string" && layerName.trim() && layerName.length<=120)
+        item.layerName = layerName
+      }
+    }
+    const raw=doc.objects[i]
+    if (raw.links!==undefined) { check(doc.version>=20);item.links=raw.links }
+    if ("grids" in raw) {
+      check(doc.version>=21 && item.type==="frame" && raw.type==="frame" && raw.grids && validGrids(raw.grids))
+      item.grids=raw.grids
+    }
+    if ("layout" in raw) {
+      check(doc.version>=19 && item.type==="frame" && raw.type==="frame" && raw.layout && validLayout(raw.layout))
+      item.layout=raw.layout
+    }
+    if (raw.sizing!==undefined) {
+      check(doc.version>=19 && validSizing(raw.sizing,item))
+      item.sizing=raw.sizing
+    }
+    const constraints=doc.objects[i].constraints
+    if (constraints!==undefined) {
+      check(doc.version>=18 && constraints && Object.keys(constraints).length===2 &&
+        modes.includes(constraints.x) && modes.includes(constraints.y))
+      item.constraints=constraints
+    }
     const parent = doc.objects[i].parentId
     if (parent!==undefined) {
       check(doc.version>=12 && typeof parent==="string" && parent.length)
@@ -234,6 +443,36 @@ export function parseDocument(text: string, shared?: ImageAsset[]): MagentaDocum
       item.tracks = validateTracks(item,tracks,assetIds)
     }
   })
+  if (doc.version<23) check(!objects.some(hasCorners))
+  if (pages.size) {
+    const result=pageDocument({name:doc.name,id:doc.id,assets,library:doc.library},[...pages.values()],doc.pages![0].id)
+    if (doc.version>=20) validateLibrary(result)
+    for (const page of pages.values()) {
+      page.objects=orderFrames(page.objects)
+      if (doc.version>=26) {
+        const children=childrenOf(page.objects)
+        for (const i of page.objects) if (i.type==="group" && i.vectorEffect)
+          check(validEffectSources(i.vectorEffect,children.get(i.id) ?? []))
+      }
+      if (doc.version>=25) {
+        const owners=new Set(page.objects.flatMap(i=>i.type==="group" && i.operation ? [i.id] : []))
+        const counts=new Map<string,number>()
+        for (const item of page.objects) if (item.parentId && owners.has(item.parentId)) {
+          check(isOperand(item))
+          counts.set(item.parentId,(counts.get(item.parentId) ?? 0)+1)
+        }
+        for (const id of owners) check((counts.get(id) ?? 0)>=2)
+      }
+      if (doc.version>=22) {
+        const parents=new Map(page.objects.map(item=>[item.id,item.parentId]))
+        for (const item of page.objects) if (item.type==="group" && item.maskId) check(parents.get(item.maskId)===item.id)
+      }
+    }
+    if (doc.version>=14) validateComponents(result,undefined,undefined,doc.version)
+    for (const page of pages.values()) page.objects=fitGroups(page.objects)
+    if (doc.version>=14) validateComponents(result,undefined,undefined,doc.version)
+    return result
+  }
   return { format: "magenta", version: 12, id: doc.id, name: doc.name,
     ...(doc.timeline === undefined ? {} : { timeline: readTimeline(doc.timeline) }), objects:orderFrames(objects), assets }
 }

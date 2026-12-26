@@ -1,11 +1,14 @@
-import { parseDocument, snapshotContent, type ImageAsset } from "../document"
+import { parseDocument, snapshotContent, type MagentaDocument, type ImageAsset } from "../document"
 import { same, type Drawing } from "./merge"
 
 type Entry = {id:string}
 type Collection<T extends Entry> = {put?:T[],remove?:string[],order?:string[]}
 export type DrawingDelta = {
+  version?:MagentaDocument["version"]
+  pages?:Collection<Entry>
   objects?:Collection<Entry>
   assets?:Collection<ImageAsset>
+  library?:import("../styles").Library|null
   timeline?:unknown
 }
 
@@ -27,10 +30,14 @@ export function drawingDelta(base:Drawing,next:Drawing):DrawingDelta {
   const before = JSON.parse(base.content), after = JSON.parse(next.content)
   if (before.id!==after.id) throw new Error("Document changed")
   const delta:DrawingDelta = {}
+  if (before.version!==after.version) delta.version=after.version
+  const pages = diff<Entry>(before.pages ?? [],after.pages ?? [])
+  if (pages) delta.pages=pages
   const objects = diff(before.objects,after.objects)
   const assets = diff(base.assets,next.assets)
   if (objects) delta.objects=objects
   if (assets) delta.assets=assets
+  if (!same(before.library,after.library)) delta.library=after.library ?? null
   if (!same(before.timeline,after.timeline)) delta.timeline=after.timeline ?? null
   return delta
 }
@@ -54,7 +61,15 @@ function apply<T extends Entry>(items:T[],change?:Collection<T>) {
 export function applyDelta(base:Drawing,delta:DrawingDelta,name:string):Drawing {
   const data = JSON.parse(base.content)
   data.name=name
+  if (delta.pages) {
+    const pages = apply(data.pages ?? [],delta.pages)
+    if (pages.length) data.pages = pages
+    else delete data.pages
+  }
+  data.version = delta.version ?? data.version
   data.objects=apply(data.objects,delta.objects)
+  if (delta.library===null) delete data.library
+  else if (delta.library!==undefined) data.library=delta.library
   if (delta.timeline===null) delete data.timeline
   else if (delta.timeline!==undefined) data.timeline=delta.timeline
   const assets=apply(base.assets,delta.assets)

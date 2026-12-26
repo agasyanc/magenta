@@ -3,7 +3,7 @@ abort unless File.realpath(".") == ENV.fetch("BENCH_ROOT")
 require File.expand_path("config/environment")
 require "puma"
 
-if ENV.fetch("CHECK_STAGE") == "alpha2"
+if ENV.fetch("CHECK_STAGE") != "current"
   ActiveRecord::Migration.suppress_messages { load Rails.root.join("db/schema.rb") }
 else
   file = User.local_owner.personal_workspace.server_files.find_by!(name: "Magenta • Bloom")

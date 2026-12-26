@@ -1,3 +1,5 @@
+import { rectanglePath, type Primitive } from "./primitives"
+import { roundedPath } from "./corners"
 import type { Animated } from "./animation"
 import { newId, type ImageAsset } from "./document"
 import type { Appearance } from "@agasyanc/palka/appearance"
@@ -7,9 +9,9 @@ import { Point } from "@agasyanc/palka/geometry"
 import { fitCurveSegmentAdaptively, cubicPoint, newtonNearestT, splitCubic, douglasPeucker } from "@agasyanc/palka/bezier"
 import type { CanvasKit } from "canvaskit-wasm"
 
-export type Anchor = { id?: string, p: Point, left?: Point, right?: Point, free?: boolean }
+export type Anchor = { id?: string, p: Point, radius?:number, smoothing?:number, left?: Point, right?: Point, free?: boolean }
 export type Contour = { id?: string, nodes: Anchor[], closed: boolean }
-export type Shape = Animated & { appearance?: Appearance, paths: Contour[], fill?: boolean, evenOdd?: boolean, width?: number, lastWidth?: number }
+export type Shape = Animated & { primitive?:Primitive, appearance?: Appearance, paths: Contour[], fill?: boolean, evenOdd?: boolean, width?: number, lastWidth?: number }
 export const nodes = (shape: Shape) => shape.paths.flatMap(path => path.nodes)
 
 export function box(a: Point, b: Point, ellipse: boolean, equal: boolean, centered: boolean): Contour {
@@ -21,15 +23,20 @@ export function box(a: Point, b: Point, ellipse: boolean, equal: boolean, center
   }
   const corner = centered ? a.subtract(new Point(x, y)) : a
   const end = a.add(new Point(x, y))
+  if (!ellipse) {
+    const path=rectanglePath(end.x-corner.x,end.y-corner.y)
+    for (const n of path.nodes) n.p=corner.add(new Point(n.p.x*Math.sign(x),n.p.y*Math.sign(y)))
+    return path
+  }
   const mid = corner.add(end).multiply(0.5)
   const dx = new Point((end.x - corner.x) * 0.2759575122467553, 0)
   const dy = new Point(0, (end.y - corner.y) * 0.2759575122467553)
-  return { closed: true, nodes: ellipse ? [
+  return { closed: true, nodes: [
     { p: new Point(mid.x, corner.y), left: dx.multiply(-1), right: dx },
     { p: new Point(end.x, mid.y), left: dy.multiply(-1), right: dy },
     { p: new Point(mid.x, end.y), left: dx, right: dx.multiply(-1) },
     { p: new Point(corner.x, mid.y), left: dy, right: dy.multiply(-1) }
-  ] : [corner, new Point(end.x, corner.y), end, new Point(corner.x, end.y)].map(p => ({ p })) }
+  ] }
 }
 
 export function brush(points: Point[], zoom: number): Anchor[] {
@@ -46,7 +53,8 @@ export function brush(points: Point[], zoom: number): Anchor[] {
 
 const xy = (p: Point) => `${p.x} ${p.y}`
 export function pathData(shape: Shape) {
-  return shape.paths.map(({ nodes, closed }) => {
+  return shape.paths.map(path => {
+    const {nodes,closed}=roundedPath(path)
     let d = "M" + xy(nodes[0].p)
     for (let i = 1; i < nodes.length + Number(closed); i++) {
       const a = nodes[i - 1], b = nodes[i % nodes.length]
@@ -63,12 +71,17 @@ export function pathData(shape: Shape) {
 export function decode(kit: CanvasKit, d: string, matrix = new DOMMatrix()): Contour[] {
   const path = kit.Path.MakeFromSVGString(d)
   if (!path) return []
-  const data = path.toCmds()
-  path.delete()
+  try {
+    return decodeCommands(kit,path.toCmds(),matrix)
+  } finally { path.delete() }
+}
+
+export function decodeCommands(kit:CanvasKit,data:Float32Array,matrix?:DOMMatrix) {
   const paths: Contour[] = []
   let i = 0
   function read() {
-    const { x, y } = matrix.transformPoint({ x: data[i++], y: data[i++] })
+    const point={x:data[i++],y:data[i++]}
+    const {x,y}=matrix ? matrix.transformPoint(point) : point
     if (!Number.isFinite(x + y)) throw Error("Invalid path")
     return new Point(x, y)
   }

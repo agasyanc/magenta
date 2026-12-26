@@ -24,11 +24,25 @@ function correction(snap: ResizeSnap, origin: Point, base: Point, span: Point, d
   const guides: Guides = {}
   let adjustment = Point.zero()
   let best = Infinity
+  let lineMatch:{line:NonNullable<Guides["line"]>,offset:Point}|undefined
   const initial = axes.transformPoint(origin.add(base))
   const measures:Partial<Record<"x"|"y",Measure>> = {}
   for (const sign of centered ? [1,-1] : [1]) {
     const point = sign === 1 ? grip : fixed.multiply(2).subtract(grip)
     const result = resolver.snapPoint(point,tolerance)
+    if (result.line) {
+      // A side or proportional resize can reach an oblique grid line
+      // only at the intersection with its permitted direction.
+      const {unit:line}=result.line
+      const normal=new Point(-line.y,line.x)
+      const ray=unit ?? normal
+      const divisor=normal.x*ray.x+normal.y*ray.y
+      if (Math.abs(divisor)>1e-8) {
+        const offset=ray.multiply(sign*(normal.x*result.delta.x+normal.y*result.delta.y)/divisor)
+        if (offset.length()<=tolerance && (!lineMatch || offset.length()<lineMatch.offset.length()))
+          lineMatch={line:result.line,offset}
+      }
+    }
     for (const axis of ["x","y"] as const) {
       const match = result[axis]
       // Only a grip that starts on a world-space bound drives that edge.
@@ -61,7 +75,12 @@ function correction(snap: ResizeSnap, origin: Point, base: Point, span: Point, d
     }
   }
   if (measures.x || measures.y) guides.measures = Object.values(measures).filter((m):m is Measure=>!!m)
-  if (!guides.measures && guides.x === undefined && guides.y === undefined) return
+  const matched=guides.measures || guides.x!==undefined || guides.y!==undefined
+  if (lineMatch && (!matched || lineMatch.offset.length()<adjustment.length())) {
+    snap.show({line:lineMatch.line})
+    return axes.inverted().transformPoint(grip.add(lineMatch.offset)).subtract(origin)
+  }
+  if (!matched) return
   snap.show(guides)
   return axes.inverted().transformPoint(grip.add(adjustment)).subtract(origin)
 }

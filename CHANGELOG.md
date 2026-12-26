@@ -1,5 +1,25 @@
 # Release notes
 
+## 0.1.0-alpha.5 · Document organization and vector editing
+
+- Split work into [pages](docs/editor.md#pages) with independent timelines.
+  Collaborators can edit different pages of the same file. Find, lock, hide,
+  reorder and group layers, then edit their properties in one inspector.
+- Reuse [components](docs/editor.md#components) across pages. Override individual
+  properties, swap nested instances and choose variants without detaching.
+- Combine constraints, auto layout, rulers, guides and grids. Share colors,
+  typography, effects and numbers through styles and light and dark themes.
+- Edit parametric shapes and individual corner radii. Cut and join paths,
+  mask artwork and combine shapes with live boolean operations.
+- Animate [vector effects](docs/editor.md#vector-effects), including repeat,
+  mirror, offset, stroke outlines, envelope distortion and blends along a path.
+
+**Compatibility.** Alpha.5 reads native versions 1–34. Alpha.4 reads through
+version 12. New features may raise the saved version. Back up before upgrading
+and keep the old archive for rollback, even though the database schema is unchanged.
+
+[Upgrade and rollback](docs/alpha-5-upgrade.md) · [Editor guide](docs/editor.md) · [Document format](docs/document.md) · [Browser and performance results](docs/alpha-5-browser.md)
+
 ## 0.1.0-alpha.4 · Continue work across devices
 
 Signed-in users now start in the file manager and can open a blank

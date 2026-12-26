@@ -9,9 +9,9 @@ import { rectangle, snapshot } from "./team.mjs"
 
 const hash=data=>createHash("sha256").update(data).digest("hex")
 const path=process.env.CHECK_EXPORT
-const old=process.env.CHECK_STAGE==="alpha2"
+const old=process.env.CHECK_STAGE!=="current"
 
-test(old?"alpha.2 opens, edits and exports the restored document offline":"restore version 57 and download a portable document",async t=>{
+test(old?process.env.CHECK_STAGE+" opens, edits and exports the restored document offline":"restore version 57 and download a portable document",async t=>{
   const browser=await chromium.launch({channel:"chrome",args:["--enable-unsafe-swiftshader"]})
   const page=await browser.newPage()
   const errors=[]

@@ -18,6 +18,8 @@ const result = await build({
     export * from "./app/javascript/keyframes"
     export * from "./app/javascript/geometry"
     export * from "./app/javascript/document"
+    export { layerState, layerRows, moveLayers } from "./app/javascript/layers"
+    export { changePage } from "./app/javascript/pages"
     export * from "./app/javascript/text"
     export * from "./app/javascript/text_runs"
     export * from "./app/javascript/outlines"
@@ -27,6 +29,7 @@ const result = await build({
     export { DraftManager } from "./app/javascript/files/drafts"
     export * from "./app/javascript/knots"
     export * from "./app/javascript/contours"
+    export * from "./app/javascript/knife"
     export * from "./app/javascript/curves"
     export * from "./app/javascript/selection"
     export * from "./app/javascript/corners"
@@ -37,8 +40,8 @@ const result = await build({
   `, resolveDir: process.cwd() },
   bundle: true, write: false, format: "esm", platform: "node"
 })
-const { pathCache, sceneIndex, around, trimHistory, shareAssets, drawMarkers, distances, drawingDelta, applyDelta, mergeDrawing, EditConflict, commentScene, DraftManager, recordChanges, paintChanges, textChanges, editTracks, offsetKeys, playbackTime, snapTime, frameTimes, timelineScopes, localTime, clipTime, defaultTimeline, sampleObject, animationProperties, validateTracks, pruneTracks, reverse, sharedLayers, decodeAppearance, editorFormats, ServerStorageAdapter, pathData, outlineText, registerFont, replaceText, commonStyle, formatRange, textLayout, textBlock, bindDocumentFiles, newDocument, vector, serializeDocument, parseDocument, removePoints, knots, handle, translation, curvePull, selectedParts, edgeKnots, breakEdge, connect, segmentAt, toggleSmooth, frameHit,
-  createEditor, Camera, binding, Point, box, corners, roundDrag, frame, frameDrag, references, extrude, insertAt, transformNodes, brush } =
+const { layerState, layerRows, moveLayers, changePage, pruneImages, pathCache, sceneIndex, around, trimHistory, shareAssets, drawMarkers, distances, drawingDelta, applyDelta, mergeDrawing, EditConflict, commentScene, DraftManager, recordChanges, paintChanges, textChanges, editTracks, offsetKeys, playbackTime, snapTime, frameTimes, timelineScopes, localTime, clipTime, defaultTimeline, sampleObject, animationProperties, validateTracks, pruneTracks, reverse, sharedLayers, decodeAppearance, editorFormats, ServerStorageAdapter, pathData, outlineText, registerFont, replaceText, commonStyle, formatRange, textLayout, textBlock, bindDocumentFiles, newDocument, vector, serializeDocument, parseDocument, removePoints, knots, handle, translation, curvePull, selectedParts, edgeKnots, breakEdge, connect, segmentAt, toggleSmooth, frameHit,
+  roundedPath, knifeHits, cutPaths, createEditor, Camera, binding, Point, box, corners, roundDrag, frame, frameDrag, references, extrude, insertAt, transformNodes, brush } =
   await import("data:text/javascript;base64," + Buffer.from(result.outputFiles[0].contents).toString("base64"))
 
 const key = (code, mods, tool = "move") => binding({ code, ...mods }, tool)
@@ -3422,4 +3425,3162 @@ test("visible geometry and atlas markers follow a move, undo and viewport resizi
   canvas.clientWidth=800
   draw()
   assert.deepEqual(pixel(150,150),[42,38,51,255])
+})
+
+test("page navigation is local, history restores the edited scene and its clock",t=>{
+  const {editor,key}=scene(t)
+  const read=()=>JSON.parse(editor.exportFile().content)
+  const first=editor.pageId()
+  const session=editor.fileSession()
+  let checkpoint
+  editor.watchDocument(state=>checkpoint=state)
+  assert.equal(read().version,12)
+  editor.animation.setTiming({...defaultTimeline,duration:12})
+  editor.pageAction("add",first)
+  const second=editor.pageId()
+  assert.equal(editor.animation.timing().duration,5)
+  editor.animation.setTiming({...defaultTimeline,fps:24})
+  const saved=checkpoint
+  const content=read()
+  editor.pageAction("open",first)
+  assert.equal(editor.fileSession(),session)
+  assert.equal(checkpoint,saved)
+  assert.deepEqual(read(),content)
+  assert.equal(editor.animation.timing().duration,12)
+  key("KeyZ",{metaKey:true})
+  assert.equal(editor.pageId(),second)
+  assert.equal(editor.animation.timing().fps,30)
+  key("KeyZ",{metaKey:true,shiftKey:true})
+  assert.deepEqual(read(),content)
+  editor.pageAction("up",second)
+  assert.equal(read().pages[0].id,second)
+  editor.pageAction("delete",second)
+  editor.pageAction("delete",first)
+  assert.equal(read().pages.length,1)
+  assert.equal(editor.pageId(),first)
+})
+
+test("duplicate page remaps nested frames, retains playback and shares inactive originals",()=>{
+  const doc=newDocument()
+  const geometry={center:{x:5,y:5},width:100,height:100,rotation:0}
+  const frame={...geometry,type:"frame",name:"Card",color:"#ffffff",clip:true,timeline:defaultTimeline}
+  doc.assets=[{id:"pixel",data:"AQID"}]
+  const image={...geometry,id:"image",type:"image",assetId:"pixel",parentId:"nested"}
+  doc.objects=[{...frame,id:"outer"},{...frame,id:"nested",parentId:"outer",
+    playback:{speed:2,reverse:true,start:1}},image]
+  // Exercise image retention without decoding a bitmap.
+  const source=parseDocument(serializeDocument(doc))
+  const copy=changePage(source,"duplicate","page-1")
+  const empty=changePage(copy,"add",copy.book.current.id)
+  pruneImages(empty)
+  assert.equal(empty.assets.length,1)
+  const value=JSON.parse(serializeDocument(empty))
+  const [a,b,c,x,y,z]=value.objects
+  assert.notEqual(a.id,x.id)
+  assert.equal(y.parentId,x.id)
+  assert.equal(z.parentId,y.id)
+  assert.deepEqual(b.playback,y.playback)
+  assert.equal(z.assetId,c.assetId)
+  assert.equal(parseDocument(JSON.stringify(value)).book.pages.length,3)
+  z.parentId=b.id
+  assert.throws(()=>parseDocument(JSON.stringify(value)))
+  z.parentId=y.id
+  value.pages[1].id=value.pages[0].id
+  assert.throws(()=>parseDocument(JSON.stringify(value)))
+})
+
+test("page deltas and three-way merge preserve concurrent changes and reject delete versus edit",t=>{
+  const {editor}=scene(t)
+  const read=()=>JSON.parse(editor.exportFile().content)
+  const legacy=read()
+  editor.pageAction("duplicate",editor.pageId())
+  const base=read()
+  const delta=drawingDelta(drawing(legacy),drawing(base))
+  assert.deepEqual(JSON.parse(applyDelta(drawing(legacy),delta,base.name).content),base)
+  const a=structuredClone(base), b=structuredClone(base)
+  a.objects[0].paths[0].nodes[0].p.x=41
+  b.objects[1].paths[0].nodes[0].p.x=72
+  const changes=drawingDelta(drawing(base),drawing(a))
+  assert.equal(changes.objects.put.length,1)
+  assert.equal(changes.pages,undefined)
+  const result=JSON.parse(mergeDrawing(drawing(base),drawing(a),drawing(b)).content)
+  assert.deepEqual(result.objects.map(item=>item.paths[0].nodes[0].p.x),[41,72])
+  const old=structuredClone(legacy)
+  legacy.objects[0].paths[0].nodes[0].p.x=88
+  const promoted=JSON.parse(mergeDrawing(drawing(old),drawing(legacy),drawing(base)).content)
+  assert.equal(promoted.pages.length,2)
+  assert.equal(promoted.objects[0].paths[0].nodes[0].p.x,88)
+  editor.pageAction("delete",editor.pageId())
+  assert.throws(()=>mergeDrawing(drawing(base),drawing(read()),drawing(b)),EditConflict)
+})
+
+test("layer selection, hiding and locking respect canvas history and page scope",t=>{
+  const {editor,key,pointer}=scene(t)
+  const read=()=>JSON.parse(editor.exportFile().content)
+  const id=read().objects[0].id
+  editor.selectLayers([id])
+  assert.deepEqual(editor.layerSelection(),[id])
+  editor.updateLayer({action:"rename",id,name:"Icon"})
+  assert.equal(read().version,13)
+  assert.equal(editor.animation.owners()[0].label,"1 · Icon")
+  editor.updateLayer({action:"locked",id})
+  const frozen=read()
+  assert.equal(frozen.objects[0].locked,true)
+  editor.selectLayers([id])
+  assert.deepEqual(editor.layerSelection(),[])
+  key("KeyA",{metaKey:true})
+  key("Delete")
+  pointer("pointerdown",100,100)
+  pointer("pointerup",160,160)
+  assert.deepEqual(read(),frozen)
+  assert.equal(editor.animation.owners().length,0)
+  key("KeyZ",{metaKey:true})
+  assert.equal(read().objects[0].locked,undefined)
+  editor.updateLayer({action:"hidden",id})
+  assert.deepEqual(editor.layerSelection(),[])
+  editor.pageAction("add",editor.pageId())
+  assert.deepEqual(editor.layerItems(),[])
+  editor.pageAction("open","page-1")
+  assert.equal(editor.layerItems()[0].hidden,true)
+  editor.updateLayer({action:"hidden",id})
+  editor.selectLayers([id])
+  key("ArrowRight")
+  assert.equal(read().objects[0].paths[0].nodes[0].p.x,101)
+})
+
+test("layer moves keep paint order, disallow cycles and retain child state",()=>{
+  const outer={id:"a",type:"frame",name:"Outer"}
+  const inner={id:"b",type:"frame",name:"Inner",parentId:"a"}
+  const leaf={id:"c",type:"vector",layerName:"Icon",parentId:"b",locked:true}
+  const sibling={id:"d",type:"vector"}
+  const list=[outer,inner,leaf,sibling]
+  const ids=items=>items.map(item=>item.id)
+  assert.deepEqual(layerRows(list,new Set(["a"]),"").map(r=>r.item.id),["d","a"])
+  assert.deepEqual(layerRows(list,new Set(["a"]),"icon").map(r=>r.item.id),["a","b","c"])
+  assert.equal(moveLayers(list,["a"],"b","inside"),undefined)
+  assert.deepEqual(ids(moveLayers(list,["a","b"],"d","above")),["d","a","b","c"])
+  outer.hidden=true
+  assert.ok(layerState(list).hidden.has("c"))
+  assert.equal(moveLayers(list,["d"],"b","inside"),undefined)
+  delete outer.hidden
+  assert.equal(layerState(list).hidden.size,0)
+  assert.ok(layerState(list).locked.has("c"))
+  const moved=moveLayers(list,["d"],"b","inside")
+  assert.equal(sibling.parentId,"b")
+  assert.deepEqual(ids(moveLayers(moved,["d"],"c","below")),["a","b","d","c"])
+  moveLayers(moved,["d"],"","root")
+  assert.equal(sibling.parentId,undefined)
+})
+
+test("hidden frame contents move with the frame and remain excluded from canvas selection",t=>{
+  const {editor,key,pointer}=scene(t)
+  const read=()=>JSON.parse(editor.exportFile().content)
+  const doc=read()
+  const child=doc.objects[0]
+  child.parentId="frame"
+  doc.objects.unshift({id:"frame",type:"frame",name:"Frame",width:240,height:240,
+    center:{x:175,y:175},rotation:0,color:"#ffffff",clip:true})
+  editor.openFile(JSON.stringify(doc))
+  editor.updateLayer({action:"hidden",id:child.id})
+  editor.selectLayers(["frame"])
+  pointer("pointerdown",170,150)
+  pointer("pointermove",200,170)
+  pointer("pointerup",200,170)
+  const [frame,path]=read().objects
+  assert.equal(frame.center.x,205)
+  assert.equal(path.paths[0].nodes[0].p.x,130)
+  assert.equal(path.hidden,true)
+  editor.updateLayer({action:"locked",id:frame.id})
+  key("KeyA",{metaKey:true})
+  assert.deepEqual(editor.layerSelection(),[])
+})
+
+test("large layer trees only expose matches and enclosing frames when searching",()=>{
+  const items=Array.from({length:5000},(_,i)=>({id:String(i),type:"vector",layerName:"Layer "+i}))
+  assert.equal(layerRows(items,new Set(),"")[0].item.id,"4999")
+  assert.equal(layerRows(items,new Set(),"layer 4027").length,1)
+})
+
+test("mixed group scales around a fixed corner, translates and ungroups without losing IDs",async t=>{
+  const {editor,key,read,insert,drag}=rasterScene(t)
+  await insert()
+  key("KeyA",{ctrlKey:true})
+  const original=read()
+  key("KeyG",{ctrlKey:true})
+  const grouped=read()
+  assert.equal(grouped.version,13)
+  assert.deepEqual(grouped.objects.map(o=>o.type),["group","vector","image"])
+  const id=grouped.objects[0].id
+  assert.deepEqual(editor.layerSelection(),[id])
+  assert.equal(grouped.objects[0].center,undefined)
+  drag(450,325,800,550)
+  const resized=read()
+  assert.equal(resized.objects[2].width,200)
+  assert.deepEqual(resized.objects[2].center,{x:700,y:500})
+  assert.deepEqual(resized.objects[1].paths[0].nodes[0].p,{x:100,y:100})
+  key("ArrowRight")
+  const moved=read()
+  assert.equal(moved.objects[2].center.x,701)
+  assert.equal(moved.objects[1].paths[0].nodes[0].p.x,101)
+  key("KeyG",{metaKey:true,shiftKey:true})
+  assert.deepEqual(read().objects.map(i=>i.id),original.objects.map(i=>i.id))
+  assert.ok(read().objects.every(i=>!i.parentId))
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read(),moved)
+  key("KeyD",{metaKey:true})
+  const copy=read()
+  assert.equal(copy.assets.length,1)
+  assert.equal(copy.objects[4].parentId,copy.objects[3].id)
+  assert.equal(copy.objects[5].parentId,copy.objects[3].id)
+  editor.openFile(JSON.stringify(copy))
+  assert.deepEqual(read(),copy)
+})
+
+test("isolating nested groups limits select all, drawing and deletion to the current level",t=>{
+  const {editor,key,read,drag}=rasterScene(t)
+  key("KeyA",{metaKey:true})
+  key("KeyG",{metaKey:true})
+  key("KeyG",{metaKey:true})
+  const [outer,inner,art]=read().objects
+  key("KeyR")
+  drag(375,170,460,250)
+  const other=read().objects.at(-1)
+  editor.selectLayers([outer.id])
+  key("Enter")
+  assert.equal(editor.isolatedGroup().id,outer.id)
+  key("KeyA",{ctrlKey:true})
+  assert.deepEqual(editor.layerSelection(),[inner.id])
+  key("Enter")
+  key("KeyA",{ctrlKey:true})
+  assert.deepEqual(editor.layerSelection(),[art.id])
+  key("KeyR")
+  drag(180,166,292,244)
+  assert.equal(read().objects.filter(i=>i.parentId===inner.id).length,2)
+  key("KeyV")
+  key("Escape")
+  assert.equal(editor.isolatedGroup().id,outer.id)
+  key("Escape")
+  assert.deepEqual(editor.layerSelection(),[outer.id])
+  editor.selectLayers([art.id])
+  assert.equal(editor.isolatedGroup().id,inner.id)
+  key("KeyA",{metaKey:true})
+  key("Delete")
+  assert.deepEqual(read().objects,[other])
+  assert.equal(editor.isolatedGroup(),undefined)
+  key("KeyZ",{ctrlKey:true})
+  assert.equal(editor.isolatedGroup().id,inner.id)
+})
+
+test("group bounds merge from independent child edits without overlapping geometry patches",t=>{
+  const {editor,key,read,drag}=rasterScene(t)
+  key("KeyR")
+  drag(360,120,420,220)
+  key("KeyA",{metaKey:true})
+  key("KeyG",{metaKey:true})
+  const base=read(),a=structuredClone(base),b=structuredClone(base)
+  a.objects[1].paths[0].nodes[0].p.x=20
+  for (const n of b.objects[2].paths[0].nodes) n.p.x+=30
+  const merged=mergeDrawing(drawing(base),drawing(a),drawing(b))
+  const result=parseDocument(merged.content)
+  assert.equal(result.objects[0].width,430)
+  assert.deepEqual(drawingDelta(drawing(base),drawing(a)).objects.put.map(o=>o.id),[base.objects[1].id])
+  editor.openFile(merged.content)
+  editor.selectLayers([result.objects[0].id])
+  key("KeyR",{shiftKey:true})
+  const rotated=read()
+  assert.ok(Math.abs(rotated.objects[0].rotation)>1)
+  editor.openFile(JSON.stringify(rotated))
+  assert.deepEqual(read(),rotated)
+})
+
+test("groups inherit local time, animate their subtree and paint no background",t=>{
+  const {editor,key,read}=rasterScene(t)
+  key("KeyA",{metaKey:true})
+  key("KeyG",{metaKey:true})
+  const doc=read()
+  const [group,child]=doc.objects
+  group.tracks=[{path:["transform","x"],keys:[{time:0,value:50}]}]
+  const second=structuredClone(child)
+  second.id="second"
+  for (const n of second.paths[0].nodes) n.p.x+=205
+  doc.objects.push(second)
+  editor.openFile(JSON.stringify(doc))
+  assert.equal(editor.animation.timelines().members.has(child.id),true)
+  const surface=skia.MakeSurface(800,600)
+  t.after(()=>surface.dispose())
+  const canvas=surface.getCanvas()
+  canvas.clear(skia.TRANSPARENT)
+  editor.animation.drawFrame(canvas,1,0)
+  // Opening a page document centers the world origin in the 800x600 viewport.
+  const alpha=x=>canvas.readPixels(400+x,300+175,{width:1,height:1,colorType:skia.ColorType.RGBA_8888,
+    alphaType:skia.AlphaType.Unpremul,colorSpace:skia.ColorSpace.SRGB})[3]
+  assert.deepEqual([alpha(120),alpha(280),alpha(320),alpha(370)],[0,255,0,255])
+  const frame={id:"parent",type:"frame",name:"Parent",timeline:{...defaultTimeline,duration:2}}
+  group.parentId=frame.id
+  const items=[frame,group,child]
+  assert.equal(frameTimes(items,3).get(group.id),1)
+  assert.equal(timelineScopes(items,defaultTimeline,frame.id).ownerClock.get(child.id),frame.id)
+})
+
+test("Alt drag and native clipboard copy whole groups without sharing object identities",t=>{
+  const {editor,key,read,drag,host}=rasterScene(t)
+  key("KeyA",{metaKey:true})
+  key("KeyG",{metaKey:true})
+  const original=read()
+  drag(170,170,380,175,{altKey:true})
+  const [a,b,c,d]=read().objects
+  assert.equal(c.type,"group")
+  assert.equal(d.parentId,c.id)
+  assert.notEqual(a.id,c.id)
+  assert.notEqual(b.id,d.id)
+  assert.equal(b.paths[0].nodes[0].p.x,100)
+  assert.equal(d.paths[0].nodes[0].p.x,310)
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read(),original)
+  const data=new Map()
+  const clipboardData={setData:(k,v)=>data.set(k,v),getData:k=>data.get(k) || "",files:[]}
+  for (const type of ["copy","paste"]) host.dispatchEvent(Object.assign(new Event(type,{cancelable:true}),{clipboardData}))
+  const pasted=read().objects
+  assert.equal(pasted.length,4)
+  assert.equal(pasted[3].parentId,pasted[2].id)
+  assert.notEqual(pasted[2].id,a.id)
+  assert.equal(editor.layerSelection()[0],pasted[2].id)
+})
+
+test("property edits transform group contents once and undo as a unit",t=>{
+  const {editor,key,read}=rasterScene(t)
+  key("KeyA",{metaKey:true})
+  key("KeyG",{metaKey:true})
+  editor.changeProperty("x",-20)
+  const moved=read()
+  assert.equal(moved.objects[1].paths[0].nodes[0].p.x,-20)
+  editor.changeProperty("width",300,true)
+  const [,child]=read().objects
+  assert.equal(editor.selectionProperties().values.height,300)
+  assert.equal(Math.max(...child.paths[0].nodes.map(n=>n.p.x)),280)
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read(),moved)
+  editor.changeProperty("rotation",90)
+  assert.equal(read().objects[0].rotation,Math.PI/2)
+  assert.equal(editor.selectionProperties().values.rotation,90)
+})
+
+test("inspector resizes text by reflow and keeps the font intact",t=>{
+  const {editor,create,read}=textScene(t)
+  const text=create("Some words for a long paragraph")
+  editor.selectLayers([text.id])
+  editor.changeProperty("width",150)
+  assert.equal(read().objects[1].column,150)
+  assert.ok(read().objects[1].height>text.height)
+  editor.changeProperty("height",250)
+  const block=read().objects[1]
+  assert.equal(block.fixedHeight,250)
+  assert.equal(block.size,text.size)
+  assert.equal(block.center.x-block.width/2,350)
+})
+
+test("inspector aligns mixed selections and distributes equal edge gaps",async t=>{
+  const {editor,insert,read,key}=rasterScene(t)
+  await insert()
+  await insert()
+  const items=read().objects
+  editor.selectLayers([items[2].id])
+  editor.changeProperty("x",700)
+  editor.selectLayers(items.map(i=>i.id))
+  editor.alignSelection("y",0)
+  assert.equal(read().objects[1].center.y,125)
+  editor.alignSelection("x","distribute")
+  assert.equal(read().objects[1].center.x,475)
+  assert.equal(read().objects[2].center.x,750)
+  key("KeyZ",{metaKey:true})
+  assert.equal(read().objects[1].center.x,400)
+})
+
+test("animated inspector writes transform keys without changing source paths",t=>{
+  const {editor,show,track,read}=autoScene(t)
+  show(2)
+  const before=read().objects[0].paths
+  editor.changeProperty("width",125,true)
+  editor.changeProperty("rotation",45)
+  editor.changeProperty("x",-10)
+  assert.deepEqual(track("scaleX"),[{time:0,value:1},{time:2,value:1.25}])
+  assert.deepEqual(track("scaleY"),track("scaleX"))
+  assert.equal(track("rotation")[1].value,Math.PI/4)
+  assert.equal(track("x")[1].value,-10)
+  assert.deepEqual(read().objects[0].paths,before)
+})
+
+test("inspector follows a point drag and only edits the selected anchor after release",t=>{
+  const {editor,pointer,read}=rasterScene(t)
+  const before=read().objects[0].paths[0].nodes
+  pointer("pointerdown",100,100)
+  pointer("pointermove",120,130)
+  assert.equal(editor.selectionProperties().values.x,120)
+  editor.changeProperty("x",700)
+  assert.equal(editor.selectionProperties().values.x,120)
+  pointer("pointerup",120,130)
+  editor.changeProperty("x",-10)
+  const nodes=read().objects[0].paths[0].nodes
+  assert.deepEqual(nodes[0].p,{x:-10,y:130})
+  assert.deepEqual(nodes.slice(1),before.slice(1))
+})
+
+test("inspector resizes just the frame and translates descendants exactly once",t=>{
+  const {editor,key,drag,read}=rasterScene(t)
+  key("KeyF")
+  drag(60,60,300,300)
+  const [frame,child]=read().objects
+  editor.selectLayers([frame.id,child.id])
+  editor.changeProperty("width",310)
+  assert.deepEqual(read().objects[1],child)
+  editor.changeProperty("x",110)
+  assert.equal(read().objects[1].paths[0].nodes[0].p.x,150)
+})
+
+test("linked instances render source edits, keep their transforms and detach as editable groups",t=>{
+  const {editor,key,read}=rasterScene(t)
+  key("KeyA",{metaKey:true})
+  editor.componentAction("create")
+  const [master,child]=read().objects
+  assert.equal(master.component,true)
+  assert.equal(read().version,14)
+  editor.componentAction("insert",master.id)
+  editor.changeProperty("width",75)
+  const instance=read().objects[2]
+  assert.equal(instance.instanceOf,master.id)
+  assert.equal(instance.width,75)
+  assert.equal(read().objects.length,3)
+  const surface=skia.MakeSurface(800,600)
+  t.after(()=>surface.dispose())
+  const canvas=surface.getCanvas()
+  function pixel() {
+    canvas.clear(skia.TRANSPARENT)
+    editor.animation.drawFrame(canvas,1,0)
+    return canvas.readPixels(320,170,{width:1,height:1,colorType:skia.ColorType.RGBA_8888,
+      alphaType:skia.AlphaType.Unpremul,colorSpace:skia.ColorSpace.SRGB})[3]
+  }
+  assert.equal(pixel(),255)
+  editor.updateLayer({action:"hidden",id:child.id})
+  assert.equal(pixel(),0)
+  assert.deepEqual(read().objects[2],instance)
+  editor.updateLayer({action:"hidden",id:child.id})
+  editor.selectLayers([instance.id])
+  editor.componentAction("detach")
+  const detached=read()
+  assert.equal(detached.objects[2].instanceOf,undefined)
+  assert.equal(detached.objects[3].parentId,instance.id)
+  assert.notEqual(detached.objects[3].id,child.id)
+  assert.equal(pixel(),255)
+  editor.updateLayer({action:"hidden",id:child.id})
+  assert.equal(pixel(),255)
+  key("KeyZ",{metaKey:true})
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read().objects[2],instance)
+})
+
+test("cross-page instances survive reload, source page deletion and undo",t=>{
+  const {editor,key,read}=rasterScene(t)
+  key("KeyA",{metaKey:true})
+  editor.componentAction("create")
+  const [master]=read().objects
+  const page=editor.pageId()
+  editor.pageAction("add",page)
+  editor.componentAction("insert",master.id)
+  const id=editor.pageId()
+  const file=read()
+  editor.openFile(JSON.stringify(file))
+  editor.pageAction("open",id)
+  const instance=editor.layerItems()[0]
+  assert.equal(instance.instanceOf,master.id)
+  editor.pageAction("duplicate",id)
+  assert.equal(editor.layerItems()[0].instanceOf,master.id)
+  editor.pageAction("delete",page)
+  assert.equal(read().version,13)
+  assert.equal(read().objects.length,4)
+  assert.equal(read().objects[0].instanceOf,undefined)
+  key("KeyZ",{metaKey:true})
+  assert.equal(read().version,14)
+  editor.goToComponent(master.id)
+  assert.equal(editor.pageId(),page)
+  assert.deepEqual(editor.layerSelection(),[master.id])
+})
+
+test("instance placement merges with artwork edits and validates references",t=>{
+  const {editor,key,read}=rasterScene(t)
+  key("KeyA",{metaKey:true})
+  key("KeyG",{metaKey:true})
+  const group=read()
+  editor.componentAction("create")
+  const source=read()
+  const [master,child]=source.objects
+  const promotion=drawingDelta(drawing(group),drawing(source))
+  assert.equal(promotion.pages,undefined)
+  assert.equal(JSON.parse(applyDelta(drawing(group),promotion,group.name).content).version,14)
+  editor.componentAction("insert",master.id)
+  const base=read()
+  editor.changeProperty("rotation",30)
+  const placement=read()
+  const incoming=structuredClone(base)
+  incoming.objects[1].hidden=true
+  const result=JSON.parse(mergeDrawing(drawing(base),drawing(placement),drawing(incoming)).content)
+  assert.equal(result.objects[1].hidden,true)
+  assert.equal(result.objects[2].rotation,placement.objects[2].rotation)
+  const invalid=structuredClone(base)
+  invalid.objects[2].instanceOf=child.id
+  assert.throws(()=>parseDocument(JSON.stringify(invalid)))
+  invalid.objects[2].instanceOf=master.id
+  invalid.objects[2].parentId=master.id
+  assert.throws(()=>parseDocument(JSON.stringify(invalid)))
+  editor.selectLayers([master.id])
+  key("Delete")
+  assert.equal(read().objects[0].instanceOf,undefined)
+  assert.equal(read().objects[1].type,"vector")
+})
+
+test("keyboard, Alt drag and clipboard preserve links locally and paste portable artwork elsewhere",t=>{
+  const {editor,key,read,drag,host}=rasterScene(t)
+  key("KeyA",{metaKey:true})
+  key("KeyK",{metaKey:true,altKey:true})
+  const [master]=read().objects
+  assert.equal(master.component,true)
+  drag(175,175,395,175,{altKey:true})
+  assert.equal(read().objects.length,3)
+  assert.equal(read().objects[2].instanceOf,master.id)
+  const data=new Map()
+  const clipboardData={setData:(k,v)=>data.set(k,v),getData:k=>data.get(k) || "",files:[]}
+  const fire=type=>host.dispatchEvent(Object.assign(new Event(type,{cancelable:true}),{clipboardData}))
+  fire("copy")
+  fire("paste")
+  assert.equal(read().objects.length,4)
+  assert.equal(read().objects[3].instanceOf,master.id)
+  key("KeyB",{ctrlKey:true,altKey:true})
+  assert.equal(read().objects.length,5)
+  assert.equal(read().objects[3].instanceOf,undefined)
+  editor.openFile(serializeDocument(newDocument()))
+  fire("paste")
+  assert.equal(read().objects.length,2)
+  assert.equal(read().objects[0].instanceOf,undefined)
+  assert.equal(read().objects[1].type,"vector")
+})
+
+test("component contents animate inside a separately keyed instance",t=>{
+  const {editor,key,read}=rasterScene(t)
+  key("KeyA",{metaKey:true})
+  editor.componentAction("create")
+  const [master,child]=read().objects
+  editor.componentAction("insert",master.id)
+  const instance=read().objects[2]
+  editor.animation.replace(child.id,[{path:["transform","x"],keys:[{time:0,value:0},{time:1,value:80}]}])
+  editor.animation.replace(instance.id,[{path:["transform","y"],keys:[{time:0,value:0},{time:1,value:100}]}])
+  const surface=skia.MakeSurface(800,600)
+  t.after(()=>surface.dispose())
+  const canvas=surface.getCanvas()
+  const alpha=(x,y)=>canvas.readPixels(x,y,{width:1,height:1,colorType:skia.ColorType.RGBA_8888,
+    alphaType:skia.AlphaType.Unpremul,colorSpace:skia.ColorSpace.SRGB})[3]
+  canvas.clear(skia.TRANSPARENT)
+  editor.animation.drawFrame(canvas,1,1)
+  assert.equal(alpha(475,310),255)
+  assert.equal(alpha(300,310),0)
+  assert.equal(alpha(475,150),0)
+  assert.equal(alpha(300,150),255)
+})
+
+test("linked SVG export expands a remote source and detach rebases absolute point keys",async t=>{
+  const {editor,key,read,fonts}=textScene(t)
+  key("KeyA",{metaKey:true})
+  editor.componentAction("create")
+  const [master,child]=read().objects
+  const path=["node",child.paths[0].nodes[0].id,"p","x"]
+  editor.animation.setKey(child.id,path,{time:1,value:115})
+  editor.pageAction("add",editor.pageId())
+  editor.componentAction("insert",master.id)
+  editor.changeProperty("x",700)
+  const file={...editor.exportFile(),pageId:editor.pageId()}
+  const svg=await editorFormats(skia,fonts).write(file,"svg").blob.text()
+  assert.match(svg,/<path /)
+  assert.match(svg,/viewBox="699 /)
+  assert.deepEqual(editor.exportFile().content,file.content)
+  editor.componentAction("detach")
+  const copy=read().objects.at(-1)
+  assert.equal(copy.paths[0].nodes[0].p.x,700)
+  assert.equal(copy.tracks[0].keys[0].value,715)
+  assert.equal(read().objects[1].tracks[0].keys[0].value,115)
+})
+
+test("duplicate page remaps local components and rejects recursive reparenting",t=>{
+  const {editor,key,read}=rasterScene(t)
+  key("KeyA",{metaKey:true})
+  editor.componentAction("create")
+  const [master]=read().objects
+  editor.componentAction("insert",master.id)
+  const before=read()
+  editor.updateLayer({action:"move",ids:[before.objects[2].id],target:master.id,drop:"inside"})
+  assert.deepEqual(read(),before)
+  editor.pageAction("duplicate",editor.pageId())
+  const [original,,first,copy,,second]=read().objects
+  assert.notEqual(copy.id,original.id)
+  assert.equal(first.instanceOf,original.id)
+  assert.equal(second.instanceOf,copy.id)
+})
+
+test("linked text and paint overrides merge independently and follow source changes",async t=>{
+  const {editor,key,read,create,fonts}=textScene(t)
+  registerFont(fonts,Uint8Array.from(readFileSync("app/assets/fonts/Inter-Italic-Variable.ttf")).buffer,"InterItalicVariable")
+  const label=create("Original")
+  key("KeyA",{metaKey:true})
+  editor.componentAction("create")
+  const [master,path]=read().objects
+  editor.componentAction("insert",master.id)
+  const base=read(),instance=base.objects.at(-1)
+  assert.equal(base.version,14)
+  editor.setOverride(label.id,["text"],"Местная подпись")
+  const local=read()
+  assert.equal(local.version,15)
+  assert.deepEqual(drawingDelta(drawing(base),drawing(local)).objects.put.map(i=>i.id),[instance.id])
+  assert.equal(local.objects.find(o=>o.id===label.id).text,"Original")
+  editor.resetOverrides()
+  editor.setOverride(path.id,["layer","fill","color"],"#ff0000")
+  const paint=read()
+  assert.equal(paint.version,15)
+  const merged=mergeDrawing(drawing(base),drawing(local),drawing(paint))
+  assert.equal(JSON.parse(merged.content).objects.at(-1).overrides.length,2)
+  editor.openFile(merged.content)
+  editor.selectLayers([instance.id])
+  editor.setOverride(label.id,["size"],42)
+  editor.setOverride(label.id,["italic"],true)
+  const result=read()
+  const original=result.objects.find(o=>o.id===label.id)
+  original.text="Updated"
+  original.color="#123456"
+  editor.openFile(JSON.stringify(result))
+  editor.selectLayers([instance.id])
+  const svg=await editorFormats(skia,fonts).write(editor.exportFile(),"svg").blob.text()
+  assert.match(svg,/#ff0000/i)
+  editor.componentAction("detach")
+  const detached=read()
+  const child=detached.objects.find(i=>i.parentId===instance.id && i.type==="text")
+  assert.equal(child.text,"Местная подпись")
+  assert.equal(child.color,"#123456")
+  assert.equal(child.size,42)
+  assert.equal(child.italic,true)
+  assert.equal(detached.version,14)
+  key("KeyZ",{metaKey:true})
+  editor.setOverride(label.id,["text"])
+  editor.componentAction("detach")
+  assert.equal(read().objects.find(i=>i.parentId===instance.id && i.type==="text").text,"Updated")
+})
+
+test("image replacements are deduplicated and released after the last reset",async t=>{
+  const {editor,key,read,insert}=rasterScene(t)
+  await insert()
+  const image=read().objects.at(-1)
+  editor.componentAction("create")
+  const master=editor.componentLibrary()[0]
+  editor.componentAction("insert",master.id)
+  const surface=skia.MakeSurface(4,4)
+  surface.getCanvas().clear(skia.BLUE)
+  const bitmap=surface.makeImageSnapshot()
+  const file=new File([bitmap.encodeToBytes()],"blue.png",{type:"image/png"})
+  bitmap.delete()
+  surface.dispose()
+  await editor.replaceInstanceImage(image.id,["assetId"],file)
+  const first=read()
+  assert.equal(first.assets.length,2)
+  assert.notEqual(first.objects.at(-1).overrides[0].value,image.assetId)
+  key("KeyD",{metaKey:true})
+  const duplicate=read().objects.at(-1)
+  editor.resetOverrides()
+  assert.equal(read().assets.length,2)
+  await editor.replaceInstanceImage(image.id,["assetId"],file)
+  assert.equal(read().assets.length,2)
+  editor.resetOverrides()
+  editor.selectLayers([first.objects.at(-1).id])
+  editor.resetOverrides()
+  assert.equal(read().assets.length,1)
+  key("KeyZ",{metaKey:true})
+  assert.equal(read().assets.length,2)
+  assert.equal(read().objects.find(i=>i.id===duplicate.id).overrides,undefined)
+})
+
+test("override targets follow page copies and are pruned on source deletion",t=>{
+  const {editor,key,read}=rasterScene(t)
+  key("KeyA",{metaKey:true})
+  editor.componentAction("create")
+  const [master,child]=read().objects
+  editor.componentAction("insert",master.id)
+  editor.setOverride(child.id,["hidden"],true)
+  const current=read()
+  editor.pageAction("duplicate",editor.pageId())
+  const copy=read().objects
+  assert.equal(copy[5].overrides[0].target,copy[4].id)
+  const bad=structuredClone(current)
+  bad.objects[2].overrides[0].target=master.id
+  assert.throws(()=>parseDocument(JSON.stringify(bad)))
+  bad.objects[2].overrides[0].target=child.id
+  bad.objects[2].overrides[0].value=1
+  assert.throws(()=>parseDocument(JSON.stringify(bad)))
+  editor.openFile(JSON.stringify(current))
+  editor.selectLayers([master.id])
+  key("Delete")
+  const detached=read()
+  assert.equal(detached.version,13)
+  assert.equal(detached.objects[0].overrides,undefined)
+  assert.equal(detached.objects[1].hidden,true)
+})
+
+test("instance gradient stops and opacity render independently and survive animated sampling",t=>{
+  const {editor,key,read}=rasterScene(t)
+  key("KeyG")
+  key("Escape")
+  key("KeyA",{metaKey:true})
+  editor.componentAction("create")
+  const [master,child]=read().objects
+  const layer=child.appearance[0]
+  editor.componentAction("insert",master.id)
+  const [instance]=editor.layerSelection()
+  for (const stop of layer.gradient.stops)
+    editor.setOverride(child.id,["layer",layer.id,"gradient","stop",stop.id,"color"],"#00ff00")
+  editor.setOverride(child.id,["layer",layer.id,"opacity"],0.5)
+  editor.animation.replace(child.id,[tween(["layer",layer.id,"opacity"],0.1,0.7)])
+  const surface=skia.MakeSurface(800,600)
+  t.after(()=>surface.dispose())
+  const canvas=surface.getCanvas()
+  const pixel=x=>Array.from(canvas.readPixels(x,175,{width:1,height:1,colorType:skia.ColorType.RGBA_8888,
+    alphaType:skia.AlphaType.Unpremul,colorSpace:skia.ColorSpace.SRGB}))
+  canvas.clear(skia.TRANSPARENT)
+  editor.animation.drawFrame(canvas,1,1)
+  assert.ok(Math.abs(pixel(175)[3]-102)<=1)
+  assert.deepEqual(pixel(355).slice(0,3),[0,255,0])
+  assert.ok(Math.abs(pixel(355)[3]-128)<=1)
+  editor.selectLayers([instance])
+  editor.setOverride(child.id,["layer",layer.id,"opacity"])
+  canvas.clear(skia.TRANSPARENT)
+  editor.animation.drawFrame(canvas,1,1)
+  assert.ok(Math.abs(pixel(355)[3]-102)<=1)
+})
+
+test("pattern assets and stroke width are local and follow clipboard duplication",async t=>{
+  const {open,editor,key,read,host}=await texturedScene(t)
+  open({kind:"pattern",repeat:"repeat",width:40,height:20},{kind:"stroke",width:12})
+  key("KeyA",{metaKey:true})
+  editor.componentAction("create")
+  const [master,path]=read().objects
+  editor.componentAction("insert",master.id)
+  editor.setOverride(path.id,["layer","bitmap","width"],6)
+  const surface=skia.MakeSurface(4,4)
+  surface.getCanvas().clear(skia.BLUE)
+  const bitmap=surface.makeImageSnapshot()
+  const file=new File([bitmap.encodeToBytes()],"blue.png",{type:"image/png"})
+  bitmap.delete()
+  surface.dispose()
+  await editor.replaceInstanceImage(path.id,["layer","bitmap","texture","asset"],file)
+  const data=new Map()
+  const clipboardData={setData:(k,v)=>data.set(k,v),getData:k=>data.get(k) || "",files:[]}
+  for (const type of ["copy","paste"]) host.dispatchEvent(Object.assign(new Event(type,{cancelable:true}),{clipboardData}))
+  const result=read()
+  assert.equal(result.objects.length,4)
+  assert.deepEqual(result.objects[3].overrides,result.objects[2].overrides)
+  editor.componentAction("detach")
+  const paint=read().objects.at(-1).appearance[0]
+  assert.equal(paint.width,6)
+  assert.equal(paint.texture.asset,result.assets[1].id)
+  assert.equal(path.appearance[0].width,12)
+  assert.equal(path.appearance[0].texture.asset,result.assets[0].id)
+})
+
+test("shadow overrides follow a stable effect ID and disappear when the source removes it",t=>{
+  const {editor,key,read}=rasterScene(t)
+  const file=read()
+  file.objects[0].appearance=[{id:"ink",kind:"fill",visible:true,blendMode:"normal",color:"#123456"},shadow]
+  editor.openFile(JSON.stringify(file))
+  key("KeyA",{metaKey:true})
+  editor.componentAction("create")
+  const [master,shape]=read().objects
+  editor.componentAction("insert",master.id)
+  editor.setOverride(shape.id,["layer","fx","blur"],25)
+  editor.setOverride(shape.id,["layer","fx","color"],"#00ff00")
+  editor.componentAction("detach")
+  const effect=read().objects.at(-1).appearance[1]
+  assert.equal(effect.blur,25)
+  assert.equal(effect.color,"rgba(0, 255, 0, 1)")
+  key("KeyZ",{metaKey:true})
+  editor.layerItems().find(item=>item.id===shape.id).appearance=decodeAppearance(file.objects[0].appearance.slice(0,1))
+  editor.updateLayer({action:"rename",id:shape.id,name:"Flat"})
+  assert.equal(read().objects.at(-1).overrides,undefined)
+  assert.equal(read().version,14)
+})
+
+async function nestedScene(t) {
+  const state=rasterScene(t)
+  const {key,editor,insert,read}=state
+  key("KeyA",{metaKey:true})
+  editor.componentAction("create")
+  const [icon]=read().objects
+  editor.componentAction("insert",icon.id)
+  editor.componentAction("create")
+  const [, ,card,slot]=read().objects
+  await insert()
+  editor.componentAction("create")
+  const photo=read().objects.find(item=>item.component && item.id!==card.id && item.id!==icon.id)
+  editor.selectLayers([card.id])
+  editor.componentAction("insert",card.id)
+  const copy=read().objects.at(-1)
+  return {...state,icon,card,slot,photo,copy}
+}
+
+test("instance swaps change only the selected projection, preserve placement and reset",async t=>{
+  const {editor,icon,slot,photo,copy,key,read}=await nestedScene(t)
+  const before=read()
+  assert.equal(before.version,16)
+  const surface=skia.MakeSurface(800,600)
+  t.after(()=>surface.dispose())
+  const canvas=surface.getCanvas()
+  function pixel(x) {
+    canvas.clear(skia.TRANSPARENT)
+    editor.animation.drawFrame(canvas,1,0)
+    return Array.from(canvas.readPixels(x,175,{width:1,height:1,colorType:skia.ColorType.RGBA_8888,
+      alphaType:skia.AlphaType.Unpremul,colorSpace:skia.ColorSpace.SRGB}))
+  }
+  assert.equal(copy.center.x,539)
+  const old=pixel(539)
+  editor.setOverride(slot.id,["instanceOf"],photo.id)
+  const after=read()
+  assert.deepEqual(pixel(539),[255,0,0,255])
+  assert.deepEqual(pixel(357),old)
+  assert.deepEqual(after.objects.find(i=>i.id===slot.id),slot)
+  assert.deepEqual(drawingDelta(drawing(before),drawing(after)).objects.put.map(i=>i.id),[copy.id])
+  assert.equal(JSON.parse(applyDelta(drawing(before),drawingDelta(drawing(before),drawing(after)),after.name).content).objects.at(-1).overrides[0].value,photo.id)
+  editor.setOverride(slot.id,["instanceOf"],icon.id)
+  assert.deepEqual(read(),before)
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read(),after)
+  editor.componentAction("detach")
+  const nested=read().objects.at(-1)
+  assert.equal(nested.parentId,copy.id)
+  assert.equal(nested.instanceOf,photo.id)
+  assert.deepEqual(nested.center,copy.center)
+  assert.equal(nested.width,slot.width)
+})
+
+test("nested swaps survive page duplication, portable exports and source removal",async t=>{
+  const {editor,card,slot,photo,copy,read,key,host}=await nestedScene(t)
+  editor.setOverride(slot.id,["instanceOf"],photo.id)
+  const file=read()
+  const data=new Map()
+  const clipboardData={setData:(k,v)=>data.set(k,v),getData:k=>data.get(k) || "",files:[]}
+  host.dispatchEvent(Object.assign(new Event("copy",{cancelable:true}),{clipboardData}))
+  const portable=parseDocument(data.get("application/x-magenta-frames"))
+  assert.equal(portable.objects.some(o=>o.instanceOf || o.component),false)
+  assert.equal(portable.objects.at(-1).type,"image")
+  assert.equal(portable.assets.length,1)
+  const svg=await editorFormats(skia).write(editor.exportFile(),"svg").blob.text()
+  assert.equal(svg.match(/<image /g).length,2)
+  editor.pageAction("duplicate",editor.pageId())
+  const cloned=editor.layerItems()
+  const swap=cloned.at(-1).overrides[0]
+  assert.equal(swap.target,cloned[3].id)
+  assert.equal(swap.value,cloned[4].id)
+  assert.notEqual(swap.value,photo.id)
+  editor.openFile(JSON.stringify(file))
+  editor.selectLayers([card.id])
+  key("Delete")
+  const detached=read()
+  assert.equal(detached.objects.find(i=>i.id===copy.id).instanceOf,undefined)
+  assert.equal(detached.objects.at(-1).type,"image")
+  key("KeyZ",{metaKey:true})
+  editor.selectLayers([photo.id])
+  key("Delete")
+  assert.equal(read().objects.at(-1).overrides,undefined)
+})
+
+test("cyclic defaults, recursive substitutions and invalid nested files are rejected",async t=>{
+  const {editor,slot,icon,card,photo,read}=await nestedScene(t)
+  const base=read()
+  editor.setOverride(slot.id,["instanceOf"],card.id)
+  assert.deepEqual(read(),base)
+  editor.selectLayers([slot.id])
+  editor.componentAction("swap",card.id)
+  assert.deepEqual(read(),base)
+  const malformed=structuredClone(base)
+  malformed.version=15
+  assert.throws(()=>parseDocument(JSON.stringify(malformed)))
+  malformed.version=16
+  malformed.objects.at(-1).overrides=[{target:slot.id,path:["instanceOf"],value:photo.id}]
+  malformed.objects.push({...slot,id:"recursive",parentId:photo.id,instanceOf:card.id})
+  assert.throws(()=>parseDocument(JSON.stringify(malformed)))
+  malformed.objects.at(-1).parentId=icon.id
+  assert.throws(()=>parseDocument(JSON.stringify(malformed)))
+})
+
+test("swapping the default keeps the nested layer identity and animation",async t=>{
+  const {editor,slot,photo,read}=await nestedScene(t)
+  editor.selectLayers([slot.id])
+  editor.changeProperty("rotation",35)
+  editor.animation.replace(slot.id,[tween(["transform","y"],0,100)])
+  const before=read().objects.find(o=>o.id===slot.id)
+  editor.componentAction("swap",photo.id)
+  const changed=read().objects.find(o=>o.id===slot.id)
+  assert.deepEqual(changed,{...before,name:photo.name,instanceOf:photo.id})
+})
+
+test("deep swaps distinguish repeated slots on the same component and survive detach",async t=>{
+  const {editor,key,read,slot,photo,copy,card}=await nestedScene(t)
+  editor.componentAction("insert",card.id)
+  const other=read().objects.at(-1)
+  editor.changeProperty("x",700)
+  editor.selectLayers([copy.id,other.id])
+  editor.componentAction("create")
+  const wrapper=editor.componentLibrary().at(-1)
+  editor.componentAction("insert",wrapper.id)
+  const [a,b]=editor.overrideTargets().filter(t=>t.swap)
+  assert.equal(a.swap.target,copy.id)
+  assert.equal(b.swap.target,other.id)
+  assert.deepEqual(a.swap.path,["instanceOf",slot.id])
+  editor.setOverride(a.swap.target,a.swap.path,photo.id)
+  const local=read()
+  assert.equal(local.objects.at(-1).overrides.length,1)
+  assert.equal(local.objects.at(-1).overrides[0].value,photo.id)
+  const svg=await editorFormats(skia).write(editor.exportFile(),"svg").blob.text()
+  assert.equal(svg.match(/<image /g).length,2)
+  editor.componentAction("detach")
+  const [first,second]=read().objects.slice(-2)
+  assert.equal(first.instanceOf,card.id)
+  assert.deepEqual(first.overrides,[{target:slot.id,path:["instanceOf"],value:photo.id}])
+  assert.equal(second.instanceOf,card.id)
+  assert.equal(second.overrides,undefined)
+  key("KeyZ",{metaKey:true})
+  editor.setOverride(copy.id,["instanceOf"],photo.id)
+  assert.deepEqual(read().objects.at(-1).overrides,[{target:copy.id,path:["instanceOf"],value:photo.id}])
+  const bad=structuredClone(local)
+  bad.objects.at(-1).overrides[0].path[1]="missing"
+  assert.throws(()=>parseDocument(JSON.stringify(bad)))
+  bad.objects.at(-1).overrides[0].path[1]=slot.id
+  bad.objects.at(-1).overrides[0].value=wrapper.id
+  assert.throws(()=>parseDocument(JSON.stringify(bad)))
+})
+
+test("a swapped component uses the enclosing frame clock at every projection",async t=>{
+  const {editor,slot,photo,read}=await nestedScene(t)
+  editor.setOverride(slot.id,["instanceOf"],photo.id)
+  editor.groupSelection("wrapFrame")
+  const [frame]=editor.layerSelection()
+  const image=read().objects.find(item=>item.parentId===photo.id)
+  editor.animation.replace(image.id,[tween(["transform","x"],0,100)])
+  editor.animation.setPlayback(frame,{start:1,speed:2,reverse:false})
+  const surface=skia.MakeSurface(800,600)
+  t.after(()=>surface.dispose())
+  const canvas=surface.getCanvas()
+  const pixel=time=>{
+    canvas.clear(skia.TRANSPARENT)
+    editor.animation.drawFrame(canvas,1,time)
+    return Array.from(canvas.readPixels(500,175,{width:1,height:1,colorType:skia.ColorType.RGBA_8888,
+      alphaType:skia.AlphaType.Unpremul,colorSpace:skia.ColorSpace.SRGB}))
+  }
+  assert.deepEqual(pixel(1),[255,0,0,255])
+  assert.deepEqual(pixel(2),[255,255,255,255])
+})
+
+test("component validation bounds repeated expansion without building the projected tree",async t=>{
+  const {read,card,slot}=await nestedScene(t)
+  const file=read()
+  let previous=card.id
+  for (let n=0;n<18;n++) {
+    const id="branch"+n
+    file.objects.push({...card,id})
+    for (const suffix of ["a","b"])
+      file.objects.push({...slot,id:id+suffix,parentId:id,instanceOf:previous})
+    previous=id
+  }
+  assert.throws(()=>parseDocument(JSON.stringify(file)),/too large/)
+})
+
+test("variant switches remap matching overrides and only change one instance",t=>{
+  const {editor,key,read}=rasterScene(t)
+  key("KeyA",{metaKey:true})
+  editor.componentAction("create")
+  editor.variantAction("states")
+  const doc=read()
+  assert.equal(doc.version,17)
+  const [normal,path,hover,hoverPath]=doc.objects
+  assert.deepEqual(doc.objects.filter(i=>i.variant).map(i=>i.variant.properties[0].value),["Default","Hover","Pressed","Disabled"])
+  editor.componentAction("insert",normal.id)
+  editor.componentAction("insert",normal.id)
+  const copy=read().objects.at(-1)
+  editor.setOverride(path.id,["layer","fill","color"],"#ff0000")
+  editor.changeProperty("rotation",35)
+  editor.animation.replace(copy.id,[tween(["transform","y"],0,100)])
+  const before=read()
+  editor.componentAction("swap",hover.id)
+  const after=read(),changed=after.objects.at(-1)
+  assert.deepEqual(drawingDelta(drawing(before),drawing(after)).objects.put.map(i=>i.id),[copy.id])
+  assert.deepEqual(changed,{...before.objects.at(-1),name:hover.name,instanceOf:hover.id,
+    overrides:[{...before.objects.at(-1).overrides[0],target:hoverPath.id}]})
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read(),before)
+  editor.openFile(JSON.stringify(after))
+  editor.pageAction("duplicate",editor.pageId())
+  const cloned=editor.layerItems()
+  assert.notEqual(cloned[0].variant.setId,normal.variant.setId)
+  assert.equal(cloned[0].variant.setId,cloned[2].variant.setId)
+  assert.equal(cloned.at(-1).instanceOf,cloned[2].id)
+  assert.equal(cloned.at(-1).overrides[0].target,cloned[3].id)
+})
+
+test("variant sets share their axes and reject ambiguous combinations",t=>{
+  const {editor,key,read}=rasterScene(t)
+  key("KeyA",{metaKey:true})
+  editor.componentAction("create")
+  editor.variantAction("add")
+  editor.variantAction("leave")
+  const [a,,b]=read().objects
+  editor.selectLayers([a.id])
+  editor.variantAction("leave")
+  editor.selectLayers([a.id,b.id])
+  editor.variantAction("combine")
+  editor.variantAction("name","Button")
+  editor.variantAction("property","Style")
+  editor.variantAction("addProperty")
+  editor.variantAction("value","Large",1)
+  editor.variantAction("value","Hover")
+  const before=read()
+  assert.deepEqual(before.objects.filter(o=>o.variant).map(o=>o.variant.properties.map(p=>p.value)),[["Hover","Large"],["Hover","Default"]])
+  editor.variantAction("removeProperty","",1)
+  assert.deepEqual(read(),before)
+  const bad=structuredClone(before)
+  bad.objects[0].variant.properties[1].value="Default"
+  assert.throws(()=>parseDocument(JSON.stringify(bad)))
+  bad.objects[0].variant.properties[1].value="Large"
+  bad.objects[0].variant.properties[1].name="Other"
+  assert.throws(()=>parseDocument(JSON.stringify(bad)))
+})
+
+test("variant size follows the original only on axes still at their natural size",t=>{
+  const {editor,key,read}=rasterScene(t)
+  key("KeyA",{metaKey:true})
+  editor.componentAction("create")
+  editor.variantAction("add")
+  const [normal,,large]=read().objects
+  editor.variantAction("property","Size")
+  editor.variantAction("value","Large")
+  editor.changeProperty("width",300)
+  editor.changeProperty("height",240)
+  editor.componentAction("insert",normal.id)
+  editor.changeProperty("width",200)
+  const before=read().objects.at(-1)
+  editor.componentAction("swap",large.id)
+  const after=read().objects.at(-1)
+  assert.equal(after.width,200)
+  assert.equal(after.height,240)
+  assert.equal(after.center.x,before.center.x)
+  assert.equal(after.center.y-after.height/2,before.center.y-before.height/2)
+  editor.componentAction("swap",normal.id)
+  assert.deepEqual(read().objects.at(-1),before)
+})
+
+test("variant edits merge with concurrent state changes and reject duplicate combinations",t=>{
+  const {editor,key,read}=rasterScene(t)
+  key("KeyA",{metaKey:true})
+  editor.componentAction("create")
+  editor.variantAction("states")
+  const [normal,,hover]=read().objects
+  editor.componentAction("insert",normal.id)
+  const base=read()
+  editor.componentAction("swap",hover.id)
+  const incoming=structuredClone(base)
+  incoming.objects[2].variant.properties[0].value="Over"
+  const merged=JSON.parse(mergeDrawing(drawing(base),drawing(read()),drawing(incoming)).content)
+  assert.equal(merged.objects[2].variant.properties[0].value,"Over")
+  assert.equal(merged.objects.at(-1).instanceOf,hover.id)
+  const local=structuredClone(base)
+  local.objects[0].variant.properties[0].value="Over"
+  assert.throws(()=>mergeDrawing(drawing(base),drawing(local),drawing(incoming)))
+})
+
+test("frame constraints resize in both directions from the initial pointer geometry",t=>{
+  const {editor,key,drag,pointer,read}=rasterScene(t)
+  key("KeyF")
+  drag(60,60,300,300)
+  const [frame,child]=read().objects
+  editor.selectLayers([child.id])
+  editor.changeConstraint("x","end")
+  editor.changeConstraint("y","stretch")
+  const pinned=read()
+  assert.equal(pinned.version,18)
+  assert.deepEqual(parseDocument(JSON.stringify(pinned)).objects[1].constraints,{x:"end",y:"stretch"})
+  editor.selectLayers([frame.id])
+  pointer("pointerdown",300,300)
+  pointer("pointermove",330,340)
+  pointer("pointermove",400,380)
+  pointer("pointerup",400,380)
+  const points=()=>read().objects[1].paths[0].nodes.map(n=>n.p)
+  assert.deepEqual(points(),child.paths[0].nodes.map(({p})=>({x:p.x+100,y:p.y===100?100:330})))
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read(),pinned)
+  drag(300,300,400,380,{metaKey:true})
+  assert.deepEqual(read().objects[1],pinned.objects[1])
+  key("KeyZ",{metaKey:true})
+  drag(60,60,40,40)
+  assert.deepEqual(points()[0],{x:100,y:80})
+})
+
+test("nested constraints use the resized parent and preserve a stretched child's margins",t=>{
+  const {editor,key,drag,read}=rasterScene(t)
+  key("KeyF")
+  drag(60,60,300,300)
+  key("KeyG",{ctrlKey:true,altKey:true})
+  const [outer,inner,path]=read().objects
+  editor.selectLayers([inner.id])
+  editor.changeConstraint("x","stretch")
+  editor.changeConstraint("y","stretch")
+  editor.selectLayers([path.id])
+  editor.changeConstraint("x","scale")
+  editor.changeConstraint("y","center")
+  editor.selectLayers([outer.id])
+  editor.changeProperty("width",480,true)
+  const [,nested,child]=read().objects
+  assert.equal(nested.width,480)
+  assert.deepEqual(child.paths[0].nodes[0].p,{x:140,y:220})
+  editor.changeProperty("width",240,true)
+  assert.deepEqual(read().objects[2].paths,path.paths)
+  const bad=read()
+  bad.objects[1].constraints.x="other"
+  assert.throws(()=>parseDocument(JSON.stringify(bad)))
+})
+
+test("stretch text reflows lines without scaling type and pins the bottom edge",t=>{
+  const {editor,key,create,read}=textScene(t)
+  const text=create("A longer label that wraps across multiple lines",290)
+  editor.selectLayers([text.id])
+  key("KeyG",{ctrlKey:true,altKey:true})
+  const [frame,before]=read().objects.slice(-2)
+  editor.selectLayers([text.id])
+  editor.changeConstraint("x","stretch")
+  editor.changeConstraint("y","end")
+  editor.selectLayers([frame.id])
+  editor.changeProperty("width",120)
+  const after=read().objects.at(-1)
+  assert.equal(after.size,before.size)
+  assert.equal(after.column,120)
+  assert.ok(after.height>before.height)
+  assert.equal(after.center.y+after.height/2,before.center.y+before.height/2)
+})
+
+test("mixed constraints on images and vectors keep the other axis, even across page copies",async t=>{
+  const {editor,key,insert,read}=rasterScene(t)
+  await insert()
+  key("KeyA",{metaKey:true})
+  key("KeyG",{ctrlKey:true,altKey:true})
+  const [frame,path,image]=read().objects
+  editor.selectLayers([image.id])
+  editor.changeConstraint("x","end")
+  editor.selectLayers([path.id,image.id])
+  assert.equal(editor.constraintSelection().x,undefined)
+  editor.changeConstraint("y","end")
+  editor.selectLayers([frame.id])
+  const base=read()
+  editor.changeProperty("width",frame.width+100)
+  const resized=read()
+  assert.deepEqual(drawingDelta(drawing(base),drawing(resized)).objects.put.map(o=>o.id),[frame.id,image.id])
+  assert.equal(resized.objects[2].center.x,image.center.x+100)
+  editor.pageAction("duplicate",editor.pageId())
+  const [copy,art,photo]=editor.layerItems()
+  assert.deepEqual(art.constraints,{x:"start",y:"end"})
+  assert.deepEqual(photo.constraints,{x:"end",y:"end"})
+  editor.selectLayers([copy.id])
+  editor.changeProperty("height",copy.height+60)
+  assert.equal(photo.center.y,image.center.y+60)
+  assert.equal(art.paths[0].nodes[0].p.y,160)
+})
+
+test("groups pinned inside rotated frames follow the frame's local axes once",t=>{
+  const {editor,key,drag,read}=rasterScene(t)
+  key("KeyA",{metaKey:true})
+  key("KeyG",{metaKey:true})
+  key("KeyF")
+  drag(60,60,300,300)
+  const [frame,group]=read().objects
+  editor.selectLayers([group.id])
+  editor.changeConstraint("x","end")
+  editor.selectLayers([frame.id])
+  editor.changeProperty("rotation",90)
+  const point=()=>read().objects.at(-1).paths[0].nodes[0].p
+  const p=point()
+  editor.changeProperty("width",frame.width+100)
+  assert.ok(Math.abs(point().x-p.x)<1e-6)
+  assert.ok(Math.abs(point().y-p.y-100)<1e-6)
+})
+
+test("auto layout wraps in visual order, hugs asymmetric padding and supports undo",async t=>{
+  const {editor,key,read,insert}=rasterScene(t)
+  await insert()
+  key("KeyA",{metaKey:true})
+  const base=read()
+  key("KeyA",{shiftKey:true})
+  const doc=read()
+  const [frame,path,image]=doc.objects
+  assert.equal(doc.version,19)
+  assert.equal(frame.layout.direction,"horizontal")
+  assert.equal(frame.width,258)
+  assert.equal(frame.height,150)
+  assert.deepEqual(image.center,{x:308,y:125})
+  editor.changeLayout({left:10,right:20,top:15,bottom:25,gap:12,alignY:1})
+  const padded=read()
+  assert.equal(padded.objects[0].width,292)
+  assert.equal(padded.objects[0].height,190)
+  assert.deepEqual(padded.objects[1].paths[0].nodes[0].p,{x:110,y:115})
+  assert.deepEqual(padded.objects[2].center,{x:322,y:240})
+  editor.changeLayout({direction:"vertical",alignX:.5})
+  const vertical=read()
+  assert.equal(vertical.objects[0].height,252)
+  assert.deepEqual(vertical.objects[2].center,{x:185,y:302})
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read(),padded)
+  key("KeyZ",{metaKey:true})
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read().objects.map(({pageId,...item})=>item),base.objects)
+  assert.equal(parseDocument(JSON.stringify(vertical)).objects[0].layout.gap,12)
+  for (const bad of [null,{...frame.layout,left:-1},{...frame.layout,direction:"bad"}]) {
+    const file=structuredClone(doc)
+    file.objects[0].layout=bad
+    assert.throws(()=>parseDocument(JSON.stringify(file)))
+  }
+  assert.equal(path.parentId,frame.id)
+})
+
+test("auto layout divides Fill, updates hidden siblings, removes layout without moving artwork",async t=>{
+  const {editor,key,read,insert}=rasterScene(t)
+  await insert()
+  key("KeyA",{metaKey:true})
+  editor.enableLayout()
+  const [frame,path,image]=read().objects
+  editor.selectLayers([path.id,image.id])
+  editor.changeSizing("x","fill")
+  editor.changeSizing("y","fill")
+  editor.selectLayers([frame.id])
+  editor.changeProperty("width",408)
+  const resized=read()
+  assert.deepEqual(resized.objects[0].sizing,{x:"fixed",y:"fixed"})
+  assert.equal(resized.objects[2].width,200)
+  assert.equal(resized.objects[2].height,150)
+  assert.equal(resized.objects[1].paths[0].nodes[2].p.x,300)
+  editor.updateLayer({action:"hidden",id:path.id})
+  assert.equal(read().objects[2].width,408)
+  editor.updateLayer({action:"hidden",id:path.id})
+  editor.selectLayers([frame.id])
+  editor.changeSizing("x","hug")
+  assert.equal(read().objects[2].sizing.x,"fixed")
+  editor.changeLayout(null)
+  assert.equal(read().objects[0].layout,undefined)
+  assert.equal(read().objects[2].sizing,undefined)
+  assert.equal(read().version,13)
+  assert.deepEqual(read().objects[2].center,resized.objects[2].center)
+})
+
+test("nested Fill width wraps text before outer Hug height is measured",t=>{
+  const {editor,key,create,read}=textScene(t)
+  const text=create("A longer label that wraps across multiple lines",290)
+  editor.selectLayers([text.id])
+  editor.enableLayout()
+  const inner=read().objects.at(-2)
+  editor.changeLayout({left:10,right:10,top:10,bottom:10})
+  editor.selectLayers([text.id])
+  editor.changeSizing("x","fill")
+  editor.selectLayers([inner.id])
+  key("KeyG",{ctrlKey:true,altKey:true})
+  editor.enableLayout()
+  const outer=read().objects.at(-3)
+  editor.changeSizing("y","hug")
+  editor.selectLayers([inner.id])
+  editor.changeSizing("x","fill")
+  editor.selectLayers([outer.id])
+  editor.changeProperty("width",140)
+  const [parent,child,label]=read().objects.slice(-3)
+  assert.equal(child.width,140)
+  assert.equal(label.column,120)
+  assert.equal(label.size,text.size)
+  assert.ok(label.height>text.height)
+  assert.equal(child.height,label.height+20)
+  assert.equal(parent.height,child.height)
+  const file=read()
+  editor.openFile(JSON.stringify(file))
+  assert.deepEqual(read(),file)
+})
+
+test("dragging an image through an auto layout reorders it without losing its frame",async t=>{
+  const {editor,key,read,insert,drag}=rasterScene(t)
+  await insert()
+  key("KeyA",{metaKey:true})
+  editor.enableLayout()
+  const [frame,path,image]=read().objects
+  editor.selectLayers([image.id])
+  drag(308,125,124,125)
+  const moved=read()
+  assert.deepEqual(moved.objects.map(i=>i.id),[frame.id,image.id,path.id])
+  assert.equal(moved.objects[1].parentId,frame.id)
+  assert.equal(moved.objects[1].center.x,150)
+  assert.equal(moved.objects[2].paths[0].nodes[0].p.x,208)
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read().objects.map(i=>i.id),[frame.id,path.id,image.id])
+})
+
+test("linked colors switch across pages and survive deltas, undo and detaching one copy",t=>{
+  const {editor,key,read}=rasterScene(t)
+  key("KeyA",{metaKey:true})
+  const base=read()
+  assert.ok(editor.styleAction({action:"create",field:"Fill 1 color",name:"Accent"}))
+  const first=read()
+  assert.equal(first.version,20)
+  const {id}=first.library.entries[0]
+  assert.equal(first.objects[0].links[0].styleId,id)
+  const delta=drawingDelta(drawing(base),drawing(first))
+  assert.deepEqual(delta.library,first.library)
+  assert.deepEqual(JSON.parse(applyDelta(drawing(base),delta,first.name).content).library,first.library)
+  editor.pageAction("duplicate",editor.pageId())
+  assert.ok(editor.styleAction({action:"value",id,theme:"dark",value:"#ff0066"}))
+  const light=read()
+  assert.ok(editor.styleAction({action:"theme",theme:"dark"}))
+  const dark=read()
+  assert.ok(dark.objects.every(i=>i.appearance[0].color.includes("255")))
+  assert.equal(dark.objects.length,2)
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read(),light)
+  editor.openFile(JSON.stringify(dark))
+  editor.selectLayers([dark.objects[0].id])
+  assert.ok(editor.styleAction({action:"detach",field:"Fill 1 color"}))
+  editor.styleAction({action:"theme",theme:"light"})
+  const split=read()
+  assert.equal(split.objects[0].links,undefined)
+  assert.equal(split.objects[0].appearance[0].color,dark.objects[0].appearance[0].color)
+  assert.equal(split.objects[1].appearance[0].color,light.objects[1].appearance[0].color)
+  editor.styleAction({action:"delete",id})
+  assert.equal(read().objects[1].links,undefined)
+  assert.equal(read().library.entries.length,0)
+  const bad=structuredClone(dark)
+  bad.objects[0].links[0].styleId="missing"
+  assert.throws(()=>parseDocument(JSON.stringify(bad)))
+  bad.objects[0].links[0].styleId=id
+  bad.library.entries[0].dark=4
+  assert.throws(()=>parseDocument(JSON.stringify(bad)))
+})
+
+test("typography and size variables compose and reflow a hugging text frame",t=>{
+  const {editor,create,read}=textScene(t)
+  const text=create("A repeated word repeated word repeated word",200)
+  editor.selectLayers([text.id])
+  editor.enableLayout()
+  editor.selectLayers([text.id])
+  assert.ok(editor.styleAction({action:"create",field:"Typography",name:"Heading"}))
+  const heading=read().library.entries[0]
+  assert.ok(editor.styleAction({action:"value",theme:"dark",id:heading.id,value:{...heading.light,weight:730,size:36}}))
+  assert.ok(editor.styleAction({action:"create",field:"Font size",name:"Label size"}))
+  const size=read().library.entries[1]
+  assert.ok(editor.styleAction({action:"value",theme:"dark",id:size.id,value:16}))
+  assert.ok(editor.styleAction({action:"theme",theme:"dark"}))
+  const [frame,label]=read().objects.slice(-2)
+  assert.equal(label.weight,730)
+  assert.equal(label.size,16)
+  assert.equal(label.links.length,2)
+  assert.equal(frame.height,label.height)
+  assert.ok(label.height<text.height)
+  assert.equal(editor.styleAction({action:"value",theme:"light",id:size.id,value:-1}),false)
+  assert.ok(editor.styleAction({action:"theme",theme:"light"}))
+  assert.equal(read().objects.at(-1).size,text.size)
+})
+
+test("a number drives layout padding and gap while effect styles preserve fills",t=>{
+  const {editor,key,read}=rasterScene(t)
+  key("KeyA",{metaKey:true})
+  editor.enableLayout()
+  const [frame,shape]=read().objects
+  assert.ok(editor.styleAction({action:"create",field:"Gap",name:"Spacing"}))
+  const {id}=read().library.entries[0]
+  assert.ok(editor.styleAction({action:"bind",id,field:"Padding left"}))
+  assert.equal(read().objects[0].width,158)
+  editor.styleAction({action:"value",id,theme:"light",value:20})
+  assert.equal(read().objects[0].width,170)
+  editor.selectLayers([shape.id])
+  assert.equal(editor.styleAction({action:"bind",id,field:"Fill 1 opacity"}),false)
+  assert.ok(editor.styleAction({action:"new",kind:"effects",name:"Elevation"}))
+  const shadow=read().library.entries[1]
+  assert.ok(editor.styleAction({action:"bind",id:shadow.id,field:"Effects"}))
+  const [paint,effect]=read().objects[1].appearance
+  assert.equal(effect.type,"shadow")
+  assert.equal(read().objects[1].links[0].styleId,shadow.id)
+  editor.styleAction({action:"value",id:shadow.id,theme:"dark",value:[{...shadow.light[0],blur:35}]})
+  editor.styleAction({action:"theme",theme:"dark"})
+  const [next,art]=read().objects
+  assert.equal(next.id,frame.id)
+  assert.equal(next.width,158)
+  assert.equal(art.appearance[1].blur,35)
+  assert.equal(art.appearance[1].id,effect.id)
+  assert.deepEqual(art.appearance[0],paint)
+  editor.selectLayers([frame.id])
+  editor.changeLayout({left:11})
+  assert.deepEqual(read().objects[0].links.map(l=>l.path),[["layout","gap"]])
+})
+
+test("editing inactive style values only sends the library and merges with peer renames",t=>{
+  const {editor,key,read}=rasterScene(t)
+  key("KeyA",{metaKey:true})
+  const base=read()
+  editor.styleAction({action:"create",name:"Accent",field:"Fill 1 color"})
+  const initial=read()
+  const {id}=initial.library.entries[0]
+  editor.styleAction({action:"value",id,theme:"dark",value:"#cc0011"})
+  const changed=read()
+  assert.deepEqual(drawingDelta(drawing(initial),drawing(changed)),{library:changed.library})
+  const peer=structuredClone(initial)
+  peer.library.entries[0].name="Primary"
+  const merged=JSON.parse(mergeDrawing(drawing(initial),drawing(changed),drawing(peer)).content)
+  assert.equal(merged.library.entries[0].dark,"#cc0011")
+  assert.equal(merged.library.entries[0].name,"Primary")
+  const moved=structuredClone(initial)
+  moved.objects[0].layerName="Rectangle"
+  const inverse=JSON.parse(mergeDrawing(drawing(initial),drawing(moved),drawing(base),true).content)
+  assert.equal(inverse.objects[0].layerName,"Rectangle")
+  assert.equal(inverse.objects[0].links,undefined)
+  assert.equal(inverse.library,undefined)
+})
+
+test("color variables update linked component art, preserve instance overrides and export portable artwork",async t=>{
+  const {editor,key,read,host}=rasterScene(t)
+  key("KeyA",{metaKey:true})
+  editor.styleAction({action:"create",field:"Fill 1 color",name:"Accent"})
+  const {id}=read().library.entries[0]
+  editor.componentAction("create")
+  const [original,child]=read().objects
+  editor.componentAction("insert",original.id)
+  editor.setOverride(child.id,["layer","fill","color"],"#00ff00")
+  editor.styleAction({action:"value",id,theme:"light",value:"#ff0000"})
+  assert.equal(read().objects.at(-1).overrides[0].value,"#00ff00")
+  const svg=await editorFormats(skia).write(editor.exportFile(),"svg").blob.text()
+  assert.match(svg,/255,\s*0,\s*0|#ff0000/i)
+  assert.match(svg,/0,\s*255,\s*0|#00ff00/i)
+  editor.selectLayers([original.id])
+  const data=new Map()
+  const clipboardData={setData:(k,v)=>data.set(k,v),getData:k=>data.get(k) || "",files:[]}
+  host.dispatchEvent(Object.assign(new Event("copy",{cancelable:true}),{clipboardData}))
+  const portable=parseDocument(data.get("application/x-magenta-frames"))
+  assert.ok(portable.objects.every(i=>!i.links))
+  assert.equal(portable.library,undefined)
+  assert.equal(read().objects[1].links[0].styleId,id)
+})
+
+test("linked gradient stops and opacity stay independent of animation keys",t=>{
+  const {editor,key,read}=rasterScene(t)
+  key("KeyG")
+  key("Escape")
+  key("KeyA",{metaKey:true})
+  const [shape]=read().objects
+  const layer=shape.appearance[0]
+  editor.animation.replace(shape.id,[tween(["layer",layer.id,"opacity"],0.2,0.8)])
+  editor.selectLayers([shape.id])
+  assert.ok(editor.styleAction({action:"create",field:"Fill 1 stop 1",name:"Start"}))
+  assert.ok(editor.styleAction({action:"create",field:"Fill 1 opacity",name:"Opacity"}))
+  const [start,opacity]=read().library.entries
+  editor.styleAction({action:"value",id:start.id,theme:"dark",value:"#ff0000"})
+  editor.styleAction({action:"value",id:opacity.id,theme:"dark",value:0.5})
+  const before=read()
+  editor.styleAction({action:"theme",theme:"dark"})
+  const [result]=read().objects
+  assert.equal(result.appearance[0].opacity,0.5)
+  assert.deepEqual(result.tracks,before.objects[0].tracks)
+  assert.equal(result.links.length,2)
+  assert.deepEqual(result.appearance[0].gradient.stops[1],layer.gradient.stops[1])
+  assert.notDeepEqual(result.appearance[0].gradient.stops[0],layer.gradient.stops[0])
+})
+
+test("page guides snap moves and resizes, support bypass and duplicate independently",t=>{
+  const {editor,key,read,drag}=rasterScene(t)
+  editor.guideVisibility(true,true)
+  editor.changeGuide("x",280)
+  const base=read()
+  assert.equal(base.version,21)
+  const guide=base.pages[0].guides[0]
+  key("KeyA",{metaKey:true})
+  drag(250,175,277,175)
+  assert.equal(read().objects[0].paths[0].nodes[2].p.x,280)
+  key("KeyZ",{metaKey:true})
+  drag(175,175,202,175)
+  assert.equal(read().objects[0].paths[0].nodes[0].p.x,130)
+  key("KeyZ",{metaKey:true})
+  editor.guideVisibility(false,true)
+  drag(175,175,202,175)
+  assert.equal(read().objects[0].paths[0].nodes[0].p.x,127)
+  editor.pageAction("duplicate",editor.pageId())
+  const [copy]=editor.pageGuides()
+  assert.notEqual(copy.id,guide.id)
+  editor.changeGuide("x",-34.5,copy.id)
+  assert.equal(read().pages[0].guides[0].position,280)
+  assert.equal(read().pages[1].guides[0].position,-34.5)
+  editor.changeGuide("x",null,copy.id)
+  assert.equal(read().pages[1].guides,undefined)
+  const bad=structuredClone(base)
+  bad.pages[0].guides[0].axis="z"
+  assert.throws(()=>parseDocument(JSON.stringify(bad)))
+})
+
+test("frame grids snap only direct children and stay out of exported artwork",async t=>{
+  const {editor,key,read,drag}=rasterScene(t)
+  key("KeyF")
+  drag(60,60,360,360)
+  const [frame,child]=read().objects
+  const svg=async()=>editorFormats(skia).write(editor.exportFile(),"svg").blob.text()
+  const original=await svg()
+  editor.changeGrid({kind:"columns",count:3,margin:20,gutter:10})
+  editor.changeGrid({kind:"rows",count:3,margin:20,gutter:10})
+  const grid=read()
+  assert.equal(grid.version,21)
+  assert.equal(await svg(),original)
+  editor.selectLayers([child.id])
+  drag(250,250,247,247)
+  assert.deepEqual(read().objects[1].paths[0].nodes[2].p,{x:250,y:250})
+  editor.selectLayers([frame.id])
+  for (const g of grid.objects[0].grids) editor.changeGrid(null,g.id)
+  editor.changeGrid({kind:"square",size:32})
+  editor.selectLayers([child.id])
+  drag(250,250,282,282)
+  assert.deepEqual(read().objects[1].paths[0].nodes[2].p,{x:284,y:284})
+  const invalid=read()
+  invalid.objects[0].grids[0].size=0
+  assert.throws(()=>parseDocument(JSON.stringify(invalid)))
+})
+
+test("an axis-constrained resize intersects the grid of a rotated parent",t=>{
+  const {editor,key,read,drag}=rasterScene(t)
+  key("KeyF")
+  drag(60,60,360,360)
+  editor.changeGrid({kind:"square",size:32})
+  editor.changeProperty("rotation",45)
+  const [frame,shape]=read().objects
+  editor.selectLayers([shape.id])
+  const right=path=>path.paths[0].nodes.map(n=>n.p).sort((a,b)=>b.x-a.x)[0]
+  const p=right(shape)
+  drag(p.x,p.y,p.x+5,p.y)
+  const q=right(read().objects[1])
+  const x=(q.x-frame.center.x+q.y-frame.center.y)/Math.SQRT2+frame.width/2
+  assert.ok(Math.abs(x-192)<1e-6,String(x))
+  assert.ok(Math.abs(q.y-p.y)<1e-6)
+})
+
+function filledAt(shape,points) {
+  const path=skia.Path.MakeFromSVGString(pathData(shape))
+  if (shape.evenOdd) path.setFillType(skia.FillType.EvenOdd)
+  try {return points.map(([x,y])=>path.contains(x,y))}
+  finally {path.delete()}
+}
+
+test("immediate boolean operations use paint order and return editable native paths in one undo step",t=>{
+  const {editor,key,read,drag}=rasterScene(t)
+  key("KeyR")
+  drag(175,150,325,300)
+  const before=read()
+  const [base,top]=before.objects
+  for (const [action,expected] of Object.entries({
+    Union:[true,true,true],Subtract:[true,false,false],Intersect:[false,true,false],Exclude:[true,false,true]
+  })) {
+    editor.selectLayers([top.id,base.id])
+    assert.equal(editor.pathOperands().length,2)
+    editor.pathOperation(action,true)
+    const result=read()
+    assert.equal(result.objects.length,1,action)
+    const [shape]=result.objects
+    assert.equal(shape.id,base.id)
+    assert.deepEqual(filledAt(shape,[[120,120],[200,200],[300,280]]),expected,action)
+    assert.ok(shape.paths.every(p=>p.closed && p.nodes.every(n=>n.id)))
+    assert.deepEqual(editor.layerSelection(),[base.id])
+    assert.equal(parseDocument(JSON.stringify(result)).objects.length,1)
+    key("KeyZ",{metaKey:true})
+    assert.deepEqual(read(),before)
+  }
+})
+
+test("boolean subtraction keeps curved holes and style links inside a frame",t=>{
+  const {editor,key,read,drag}=rasterScene(t)
+  key("KeyA",{metaKey:true})
+  editor.styleAction({action:"create",field:"Fill 1 color",name:"Ink"})
+  key("KeyL")
+  drag(130,130,220,220)
+  key("KeyA",{metaKey:true})
+  key("KeyG",{ctrlKey:true,altKey:true})
+  const [frame,base,ellipse]=read().objects
+  editor.selectLayers([base.id,ellipse.id])
+  editor.pathOperation("Subtract",true)
+  const result=read()
+  assert.equal(result.objects.length,2)
+  const shape=result.objects[1]
+  assert.equal(shape.parentId,frame.id)
+  assert.deepEqual(shape.links,base.links)
+  assert.equal(shape.paths.length,2)
+  assert.deepEqual(filledAt(parseDocument(JSON.stringify(result)).objects[1],[[110,110],[175,175]]),[true,false])
+  const curve=shape.paths.find(p=>p.nodes.some(n=>n.left && n.right))
+  assert.ok(curve)
+  const {x,y}=curve.nodes[0].p
+  drag(x,y,x+12,y+15,{metaKey:true})
+  assert.notDeepEqual(read().objects[1].paths,shape.paths)
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read(),result)
+})
+
+test("empty intersections leave operands untouched and disjoint union keeps separate contours",t=>{
+  const {editor,key,read,drag}=rasterScene(t)
+  key("KeyR")
+  drag(300,100,400,200)
+  key("KeyA",{metaKey:true})
+  const before=read()
+  editor.pathOperation("Intersect",true)
+  assert.deepEqual(read(),before)
+  editor.pathOperation("Union",true)
+  assert.equal(read().objects[0].paths.length,2)
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read(),before)
+})
+
+test("subtract cuts every upper operand and ignores open paths or mixed parents",t=>{
+  const {editor,key,read,drag}=rasterScene(t)
+  key("KeyR")
+  drag(120,120,160,160)
+  key("KeyR")
+  drag(190,190,230,230)
+  key("KeyA",{metaKey:true})
+  const base=read()
+  editor.pathOperation("Subtract",true)
+  const [cut]=read().objects
+  assert.equal(cut.paths.length,3)
+  assert.deepEqual(filledAt(cut,[[140,140],[210,210],[175,175]]),[false,false,true])
+  base.objects[1].paths[0].closed=false
+  editor.openFile(JSON.stringify(base))
+  key("KeyA",{metaKey:true})
+  assert.equal(editor.pathOperands(),undefined)
+  editor.pathOperation("Union",true)
+  assert.equal(read().objects.length,3)
+  editor.selectLayers([base.objects[2].id])
+  key("KeyG",{ctrlKey:true,altKey:true})
+  editor.selectLayers([base.objects[0].id,base.objects[2].id])
+  assert.equal(editor.pathOperands(),undefined)
+})
+
+test("alpha masks composite, invert, edit and release without changing the source",async t=>{
+  const {editor,key,read,drag}=rasterScene(t)
+  key("KeyL")
+  drag(130,130,220,220)
+  const original=read().objects.map(i=>i.id)
+  key("KeyA",{metaKey:true})
+  key("KeyM",{metaKey:true,altKey:true})
+  const masked=read()
+  assert.equal(masked.version,24)
+  assert.equal(masked.objects[2].primitive.kind,"ellipse")
+  assert.equal(masked.objects[0].maskId,original[1])
+  const surface=skia.MakeSurface(800,600)
+  t.after(()=>surface.dispose())
+  const canvas=surface.getCanvas()
+  function pixels() {
+    canvas.clear(skia.TRANSPARENT)
+    editor.animation.drawFrame(canvas,1,1)
+    return [115,175].map(x=>canvas.readPixels(x,175,{width:1,height:1,colorType:skia.ColorType.RGBA_8888,
+      alphaType:skia.AlphaType.Unpremul,colorSpace:skia.ColorSpace.SRGB})[3]>0)
+  }
+  assert.deepEqual(pixels(),[false,true])
+  const clipboard=pngClipboard(t)
+  key("KeyC",{metaKey:true,shiftKey:true})
+  const png=await clipboard.image()
+  assert.deepEqual([png.width,png.height],[90,90])
+  assert.equal(png.pixel(0,0)[3],0)
+  assert.equal(png.pixel(45,45)[3],255)
+  editor.updateLayer({action:"hidden",id:original[1]})
+  assert.deepEqual(pixels(),[true,true])
+  editor.updateLayer({action:"hidden",id:original[1]})
+  editor.maskAction("invert")
+  assert.deepEqual(pixels(),[true,false])
+  const svg=await editorFormats(skia).write(editor.exportFile(),"svg").blob.text()
+  assert.match(svg,/<mask id="magenta-mask-/)
+  assert.match(svg,/feFuncA/)
+  editor.maskAction("edit")
+  assert.deepEqual(editor.layerSelection(),[original[1]])
+  editor.selectLayers([masked.objects[0].id])
+  editor.maskAction("release")
+  assert.deepEqual(read().objects.map(i=>i.id),original)
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(pixels(),[true,false])
+  for (const patch of [{maskId:"missing"},{maskId:masked.objects[0].id},{maskInverted:1}]) {
+    const bad=structuredClone(masked)
+    Object.assign(bad.objects[0],patch)
+    assert.throws(()=>parseDocument(JSON.stringify(bad)))
+  }
+})
+
+test("mask links stay local on duplication, page copies and component detach",t=>{
+  const {editor,key,read,drag}=rasterScene(t)
+  key("KeyR")
+  drag(130,130,220,220)
+  key("KeyA",{ctrlKey:true})
+  editor.maskAction("create")
+  key("KeyD",{metaKey:true})
+  assert.equal(read().objects.length,6)
+  editor.componentAction("create")
+  const original=read().objects.find(item=>item.component)
+  editor.componentAction("insert",original.id)
+  editor.componentAction("detach")
+  editor.pageAction("duplicate",editor.pageId())
+  const file=read()
+  const groups=file.objects.filter(item=>item.type==="group")
+  assert.equal(groups.length,6)
+  assert.equal(new Set(groups.map(group=>group.maskId)).size,6)
+  for (const group of groups) assert.equal(file.objects.find(item=>item.id===group.maskId)?.parentId,group.id)
+  parseDocument(JSON.stringify(file))
+})
+
+test("masked image hit testing passes through transparent regions and deleting the mask keeps the image",async t=>{
+  const {editor,key,read,drag,insert}=rasterScene(t)
+  await insert()
+  key("KeyR")
+  drag(390,280,420,320)
+  const [,image,source]=read().objects
+  editor.selectLayers([image.id,source.id])
+  editor.maskAction("create")
+  const group=editor.selectedMask()
+  editor.selectLayers([])
+  drag(365,300,365,300)
+  assert.deepEqual(editor.layerSelection(),[])
+  drag(400,300,400,300)
+  assert.deepEqual(editor.layerSelection(),[group.id])
+  editor.maskAction("edit")
+  key("Delete")
+  const file=read()
+  assert.equal(file.objects.find(item=>item.id===group.id)?.maskId,undefined)
+  assert.equal(file.objects.find(item=>item.id===image.id).assetId,image.assetId)
+  parseDocument(JSON.stringify(file))
+})
+
+test("knife clicks open a path, select both ends and support merge, join and undo",t=>{
+  const {key,drag,editor,read}=rasterScene(t)
+  const original=read()
+  key("KeyK")
+  drag(175,100,175,100)
+  const cut=read().objects[0].paths[0]
+  assert.equal(cut.closed,false)
+  assert.equal(cut.nodes.length,6)
+  assert.deepEqual(cut.nodes[0].p,cut.nodes.at(-1).p)
+  assert.notEqual(cut.nodes[0].id,cut.nodes.at(-1).id)
+  assert.equal(editor.pointActions().ends,true)
+  key("KeyJ",{ctrlKey:true,shiftKey:true})
+  const merged=read().objects[0].paths[0]
+  assert.equal(merged.closed,true)
+  assert.equal(merged.nodes.length,5)
+  key("KeyZ",{metaKey:true})
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read(),original)
+  key("KeyK")
+  drag(175,100,175,100)
+  key("ArrowUp")
+  key("KeyJ",{metaKey:true})
+  assert.equal(read().objects[0].paths[0].closed,true)
+})
+
+test("knife uses the final release, ignores tangencies and cancels a preview",t=>{
+  const {key,pointer,read,drag}=rasterScene(t)
+  const original=read()
+  key("KeyK")
+  drag(75,100,275,100)
+  assert.deepEqual(read(),original)
+  pointer("pointerdown",175,60)
+  pointer("pointermove",175,280)
+  key("Escape")
+  pointer("pointerup",175,280)
+  assert.deepEqual(read(),original)
+  key("KeyK")
+  pointer("pointerdown",175,60)
+  pointer("pointerup",175,280,{},true)
+  const result=read()
+  assert.equal(result.objects[0].id,original.objects[0].id)
+  assert.deepEqual(result.objects[0].paths.map(path=>[path.closed,path.nodes.length]),[[false,4],[false,4]])
+  parseDocument(JSON.stringify(result))
+})
+
+test("a single blade splits one cubic three times without flattening its handles",()=>{
+  const shape=vector({width:8,paths:[{closed:false,nodes:[
+    {p:new Point(0,-8),right:new Point(100,22)},
+    {p:new Point(300,8),left:new Point(-100,-22)}
+  ]}]})
+  const hits=knifeHits([shape],new Point(-1,0),new Point(301,0),1,()=>true)
+  assert.deepEqual(hits.map(hit=>Math.round(hit.p.x)),[60,150,240])
+  assert.equal(cutPaths(hits).length,6)
+  assert.equal(shape.paths.length,4)
+  for (const {nodes:[a,b]} of shape.paths) {
+    assert.ok(a.right && b.left)
+    assert.equal(a.left,undefined)
+    assert.equal(b.right,undefined)
+    for (const t of [.2,.5,.8]) {
+      const u=1-t
+      const p=a.p.multiply(u**3).add(a.p.add(a.right).multiply(3*u*u*t))
+        .add(b.p.add(b.left).multiply(3*u*t*t)).add(b.p.multiply(t**3))
+      const x=p.x/300
+      assert.ok(Math.abs(p.y-100*(x-.2)*(x-.5)*(x-.8))<1e-8)
+    }
+  }
+})
+
+test("the first drag after cutting separates coincident endpoints",t=>{
+  const {key,drag,read}=rasterScene(t)
+  key("KeyK")
+  drag(175,100,175,100)
+  drag(175,100,175,60)
+  const {nodes}=read().objects[0].paths[0]
+  assert.deepEqual([nodes[0].p.y,nodes.at(-1).p.y].sort((a,b)=>a-b),[60,100])
+})
+
+test("cutting and welding a keyed anchor preserves both handle tracks",()=>{
+  const shape=vector({paths:[circle()]})
+  const a=shape.paths[0].nodes[0]
+  shape.tracks=["p","right","left"].map(side=>tween(["node",a.id,side,"x"],0,12))
+  const hits=knifeHits([shape],a.p,a.p,1,()=>true)
+  const ends=new Set(cutPaths(hits))
+  assert.equal(ends.size,2)
+  assert.equal(shape.tracks.length,4)
+  assert.ok(connect([shape],ends,true))
+  assert.deepEqual(shape.tracks.map(track=>track.path),["p","right","left"].map(side=>["node",a.id,side,"x"]))
+})
+
+test("live corner edits preserve anchors through SVG, PNG, undo, duplication and reload",async t=>{
+  const {editor,key,read,drag}=rasterScene(t)
+  key("KeyA",{metaKey:true})
+  const original=read().objects[0].paths[0].nodes
+  drag(114,114,130,130,{metaKey:true,shiftKey:true})
+  const first=read()
+  assert.equal(first.version,23)
+  assert.deepEqual(first.objects[0].paths[0].nodes.map(n=>n.radius),[30,undefined,undefined,undefined])
+  editor.changeCorner("smoothing",0,()=>.6)
+  editor.changeCorner("radius",2,()=>15)
+  const file=read()
+  const path=file.objects[0].paths[0]
+  assert.deepEqual(path.nodes.map(n=>n.id),original.map(n=>n.id))
+  const svg=await editorFormats(skia).write(editor.exportFile(),"svg").blob.text()
+  assert.match(svg,/C/)
+  const clipboard=pngClipboard(t)
+  key("KeyC",{metaKey:true,shiftKey:true})
+  const png=await clipboard.image()
+  assert.equal(png.pixel(1,1)[3],0)
+  assert.equal(png.pixel(148,1)[3],255)
+  editor.resetCorners()
+  assert.deepEqual(read().objects[0].paths[0].nodes,original)
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read(),file)
+  key("KeyD",{metaKey:true})
+  assert.equal(read().objects[1].paths[0].nodes[0].smoothing,.6)
+  editor.openFile(JSON.stringify(file))
+  assert.deepEqual(read().objects[0].paths[0],path)
+  for (const patch of [{radius:-1},{smoothing:1.1},{radius:"4"}]) {
+    const bad=structuredClone(file)
+    Object.assign(bad.objects[0].paths[0].nodes[0],patch)
+    assert.throws(()=>parseDocument(JSON.stringify(bad)))
+  }
+})
+
+test("live radii share a short edge, recover on resize and keep the original cubics",()=>{
+  const path=rectangle()
+  const [a,b,c,d]=path.nodes
+  a.radius=40
+  d.radius=60
+  const resolved=roundedPath(path)
+  assert.ok(resolved.nodes[0].p.distance(new Point(0,20))<1e-6)
+  assert.equal(a.radius,40)
+  d.p=new Point(0,150)
+  c.p=new Point(100,150)
+  assert.ok(roundedPath(path).nodes[0].p.distance(new Point(0,40))<1e-6)
+  for (const smoothing of [0,.5,1]) {
+    a.smoothing=smoothing
+    const list=roundedPath(path).nodes
+    assert.ok(list.every(n=>Number.isFinite(n.p.x+n.p.y)))
+    assert.ok(list[0].p.distance(new Point(0,40*(1+smoothing)))<1e-5)
+    assert.ok(list[0].right.y<0)
+  }
+  b.free=true
+  b.left=new Point(-20,10)
+  b.radius=10
+  const before=JSON.stringify(path)
+  assert.ok(roundedPath(path).nodes.some(n=>n.left && n.right))
+  assert.equal(JSON.stringify(path),before)
+})
+
+test("corner parameters survive native clipboard and animate without changing source points",t=>{
+  const {editor,read,host}=rasterScene(t)
+  assert.equal(editor.cornerSelection().length,4)
+  editor.changeCorner("radius",-1,()=>12)
+  editor.changeCorner("smoothing",1,()=>.4)
+  const data=new Map()
+  const clipboardData={setData:(k,v)=>data.set(k,v),getData:k=>data.get(k) || "",files:[]}
+  for (const type of ["copy","paste"]) host.dispatchEvent(Object.assign(new Event(type,{cancelable:true}),{clipboardData}))
+  const doc=read()
+  assert.equal(doc.objects.length,2)
+  const shape=doc.objects[1], node=shape.paths[0].nodes[1]
+  assert.equal(node.smoothing,.4)
+  assert.equal(node.radius,12)
+  shape.tracks=[tween(["node",node.id,"radius"],0,40),tween(["node",node.id,"smoothing"],0,1)]
+  const source=parseDocument(JSON.stringify(doc)).objects[1]
+  const sampled=sampleObject(source,1).item
+  assert.equal(sampled.paths[0].nodes[1].radius,20)
+  assert.equal(sampled.paths[0].nodes[1].smoothing,.5)
+  assert.notEqual(pathData(sampled),pathData(source))
+  assert.equal(source.paths[0].nodes[1].radius,12)
+})
+
+test("ellipse sectors, rings and their affine placement survive resizing, editing, export and undo",async t=>{
+  const {editor,key,read,drag}=rasterScene(t)
+  key("KeyL")
+  drag(300,100,500,260)
+  const id=read().objects[1].id
+  editor.changePrimitive("inner",50)
+  const ring=read()
+  assert.equal(ring.objects[1].paths.length,2)
+  assert.deepEqual(filledAt(parseDocument(JSON.stringify(ring)).objects[1],[[400,180],[475,180]]),[false,true])
+  editor.changePrimitive("sweep",90)
+  const sector=read().objects[1]
+  assert.equal(sector.paths.length,1)
+  assert.deepEqual(filledAt(parseDocument(JSON.stringify(read())).objects[1],[[450,140],[350,140],[400,180]]),[true,false,false])
+  editor.changePrimitive("start",0)
+  assert.deepEqual(filledAt(parseDocument(JSON.stringify(read())).objects[1],[[450,220],[450,140]]),[true,false])
+  editor.changePrimitive("sweep",360)
+  editor.changePrimitive("inner",0)
+  editor.selectLayers([id])
+  editor.changeProperty("width",300)
+  editor.changePrimitive("inner",42)
+  assert.equal(read().objects[1].primitive.inner,42)
+  const before=read()
+  const svg=async()=>editorFormats(skia).write(editor.exportFile(),"svg").blob.text()
+  const original=await svg()
+  key("KeyO",{metaKey:true,shiftKey:true})
+  assert.equal(read().objects[1].primitive,undefined)
+  assert.equal(await svg(),original)
+  key("KeyZ",{ctrlKey:true})
+  assert.deepEqual(read(),before)
+})
+
+test("polygon, star, line and arrow support parameter changes and native clipboard",t=>{
+  const {editor,key,read,drag,host}=rasterScene(t)
+  key("KeyY")
+  drag(300,100,500,300)
+  editor.changePrimitive("sides",9)
+  assert.equal(read().objects[1].paths[0].nodes.length,9)
+  key("KeyS")
+  drag(300,350,500,550)
+  drag(400,334,430,334)
+  assert.equal(read().objects[2].primitive.sides,8)
+  editor.changePrimitive("inner",60)
+  assert.equal(read().objects[2].paths[0].nodes.length,16)
+  key("KeyN")
+  drag(300,60,500,60,{ctrlKey:true})
+  editor.changePrimitive("length",90)
+  editor.changePrimitive("angle",90)
+  const line=read().objects[3]
+  assert.equal(line.primitive.kind,"line")
+  assert.equal(line.paths[0].closed,false)
+  assert.deepEqual(line.paths[0].nodes[1].p,{x:300,y:150})
+  key("KeyN",{shiftKey:true})
+  drag(530,250,730,250)
+  editor.changePrimitive("head",40)
+  editor.changePrimitive("shaft",50)
+  const arrow=read().objects[4]
+  assert.deepEqual(arrow.primitive,{kind:"arrow",head:40,shaft:50})
+  assert.equal(arrow.paths[0].nodes[3].p.x,730)
+  const data=new Map()
+  const clipboardData={setData:(k,v)=>data.set(k,v),getData:k=>data.get(k) || "",files:[]}
+  for (const type of ["copy","paste"]) host.dispatchEvent(Object.assign(new Event(type,{cancelable:true}),{clipboardData}))
+  assert.deepEqual(read().objects[5].primitive,arrow.primitive)
+  editor.changePrimitive("shaft",25)
+  assert.equal(read().objects[5].primitive.shaft,25)
+  const bad=read()
+  bad.objects[1].primitive.sides=10000
+  assert.throws(()=>parseDocument(JSON.stringify(bad)))
+})
+
+test("shape Auto Key samples point count and inner radius without changing the source",t=>{
+  const {editor,key,read,drag}=rasterScene(t)
+  key("KeyS")
+  drag(300,100,500,300)
+  const source=read().objects[1]
+  const animation=editor.animation
+  animation.startPreview()
+  animation.autoKey({id:source.id,time:2,select(){}})
+  editor.changePrimitive("sides",9)
+  editor.changePrimitive("inner",75)
+  const shape=parseDocument(JSON.stringify(read())).objects[1]
+  assert.deepEqual(shape.primitive,source.primitive)
+  assert.equal(shape.tracks.length,2)
+  const half=sampleObject(shape,1).item
+  assert.equal(half.primitive.inner,60)
+  assert.equal(half.paths[0].nodes.length,14)
+  assert.equal(shape.paths[0].nodes.length,10)
+})
+
+test("rectangle expansion bakes live corners into selectable Bézier points",t=>{
+  const {editor,key,read}=rasterScene(t)
+  editor.changeCorner("radius",0,()=>25)
+  editor.changeCorner("smoothing",0,()=>.5)
+  const before=read()
+  key("KeyO",{ctrlKey:true,shiftKey:true})
+  const shape=read().objects[0]
+  assert.ok(shape.paths[0].nodes.length>4)
+  assert.ok(shape.paths[0].nodes.every(n=>n.id && !n.radius))
+  assert.equal(editor.primitiveSelection(),undefined)
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read(),before)
+})
+
+test("dragging a polygon control in Animate commits one key and keeps base anchors",t=>{
+  const {editor,key,read,drag}=rasterScene(t)
+  key("KeyY")
+  drag(300,100,500,300)
+  const source=read().objects[1]
+  const animation=editor.animation
+  const surface=skia.MakeSurface(800,600)
+  t.after(()=>surface.dispose())
+  animation.startPreview()
+  animation.autoKey({id:source.id,time:2,select(){}})
+  animation.drawFrame(surface.getCanvas(),1,2)
+  drag(400,84,430,84,{isPrimary:true})
+  const result=read().objects[1]
+  assert.deepEqual(result.paths,source.paths)
+  assert.deepEqual(result.tracks,[{path:["primitive","sides"],keys:[{time:0,value:6},{time:2,value:9}]}])
+  animation.drawFrame(surface.getCanvas(),1,2)
+})
+
+test("direct point edits detach irregular stars and undo restores parameters",t=>{
+  const {editor,key,read,drag}=rasterScene(t)
+  key("KeyS")
+  drag(300,100,500,300)
+  const source=read().objects[1]
+  drag(400,100,420,70)
+  assert.equal(read().objects[1].primitive,undefined)
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read().objects[1],source)
+  editor.selectLayers([source.id])
+  editor.changeProperty("rotation",27)
+  editor.changePrimitive("sides",11)
+  assert.equal(read().objects[1].paths[0].nodes.length,22)
+})
+
+test("live booleans preserve editable operands, switch modes, flatten and release",async t=>{
+  const {editor,key,read,drag}=rasterScene(t)
+  key("KeyR")
+  drag(175,150,325,300)
+  key("KeyA",{metaKey:true})
+  const original=read()
+  const surface=skia.MakeSurface(800,600)
+  t.after(()=>surface.dispose())
+  const canvas=surface.getCanvas()
+  const pixels=()=>{
+    canvas.clear(skia.TRANSPARENT)
+    editor.animation.drawFrame(canvas,1,0)
+    return [[120,120],[200,200],[300,280]].map(([x,y])=>canvas.readPixels(x,y,{width:1,height:1,
+      colorType:skia.ColorType.RGBA_8888,alphaType:skia.AlphaType.Unpremul,colorSpace:skia.ColorSpace.SRGB})[3]>0)
+  }
+  for (const [action,expected] of Object.entries({
+    Union:[true,true,true],Subtract:[true,false,false],Intersect:[false,true,false],Exclude:[true,false,true]
+  })) {
+    editor.pathOperation(action)
+    const result=read()
+    assert.equal(result.version,25)
+    const [group,...layers]=result.objects
+    assert.equal(group.operation,action)
+    assert.equal(layers.length,2)
+    assert.deepEqual(layers.map(n=>n.id),original.objects.map(n=>n.id))
+    assert.ok(layers.every(n=>n.parentId===group.id))
+    assert.deepEqual(pixels(),expected)
+    assert.equal(parseDocument(JSON.stringify(result)).objects.length,3)
+  }
+  const group=editor.selectedBoolean().id
+  const svg=await editorFormats(skia).write(editor.exportFile(),"svg").blob.text()
+  assert.equal(svg.match(/<path /g).length,1)
+  editor.booleanAction("edit")
+  assert.equal(editor.isolatedGroup().id,group)
+  editor.selectLayers([original.objects[1].id])
+  editor.changeProperty("x",280)
+  assert.deepEqual(pixels(),[true,true,true])
+  editor.exitGroup()
+  editor.pathOperation("Intersect")
+  assert.deepEqual(pixels(),[false,false,false])
+  editor.booleanAction("flatten")
+  assert.equal(read().objects.length,3)
+  editor.pathOperation("Union")
+  const before=read()
+  key("KeyO",{ctrlKey:true,shiftKey:true})
+  assert.equal(read().objects.length,1)
+  assert.equal(read().objects[0].id,group)
+  assert.equal(read().objects[0].paths.length,2)
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read(),before)
+  editor.booleanAction("release")
+  assert.deepEqual(read().objects.map(n=>n.id),original.objects.map(n=>n.id))
+  assert.ok(read().objects.every(n=>!n.parentId))
+})
+
+test("boolean subtraction samples animated primitives and preserves their tracks through component copies",async t=>{
+  const {editor,key,read,drag}=rasterScene(t)
+  key("KeyL")
+  drag(130,130,220,220)
+  const input=read()
+  const ellipse=input.objects[1]
+  ellipse.tracks=[tween(["transform","x"],0,180),tween(["primitive","inner"],0,50)]
+  editor.openFile(JSON.stringify(input))
+  key("KeyA",{ctrlKey:true})
+  editor.pathOperation("Subtract")
+  const snapshot=read()
+  assert.equal(snapshot.objects[2].primitive.kind,"ellipse")
+  const surface=skia.MakeSurface(800,600)
+  t.after(()=>surface.dispose())
+  const canvas=surface.getCanvas()
+  function pixels(time) {
+    canvas.clear(skia.TRANSPARENT)
+    editor.animation.drawFrame(canvas,1,time)
+    return [175,220].map(x=>canvas.readPixels(x+400,475,{width:1,height:1,colorType:skia.ColorType.RGBA_8888,
+      alphaType:skia.AlphaType.Unpremul,colorSpace:skia.ColorSpace.SRGB})[3]>0)
+  }
+  assert.deepEqual(pixels(0),[false,true])
+  assert.deepEqual(pixels(.5),[true,true])
+  assert.deepEqual(pixels(2),[true,true])
+  assert.deepEqual(read(),snapshot)
+  const clipboard=pngClipboard(t)
+  key("KeyC",{metaKey:true,shiftKey:true})
+  const image=await clipboard.image()
+  assert.equal(image.pixel(75,75)[3],0)
+  assert.equal(image.pixel(10,10)[3],255)
+  editor.componentAction("create")
+  const component=read().objects[0]
+  editor.componentAction("insert",component.id)
+  editor.componentAction("detach")
+  const detached=read()
+  assert.equal(detached.objects.filter(n=>n.operation==="Subtract").length,2)
+  assert.equal(detached.objects.filter(n=>n.primitive?.kind==="ellipse" && n.tracks?.length===2).length,2)
+  parseDocument(JSON.stringify(detached))
+})
+
+test("nested live booleans validate children and resolve in layer order",t=>{
+  const {editor,key,read,drag}=rasterScene(t)
+  key("KeyR")
+  drag(120,120,160,160)
+  key("KeyA",{ctrlKey:true})
+  editor.pathOperation("Subtract")
+  key("KeyR")
+  drag(190,190,230,230)
+  key("KeyA",{ctrlKey:true})
+  editor.pathOperation("Exclude")
+  const source=read()
+  assert.deepEqual(source.objects.slice(0,2).map(i=>i.operation),["Exclude","Subtract"])
+  for (const patch of [{operation:"Other"},{component:true},{maskId:source.objects[1].id}]) {
+    const bad=structuredClone(source)
+    Object.assign(bad.objects[0],patch)
+    assert.throws(()=>parseDocument(JSON.stringify(bad)))
+  }
+  editor.booleanAction("flatten")
+  const [cut]=read().objects
+  assert.deepEqual(filledAt(cut,[[140,140],[210,210],[175,175]]),[false,false,true])
+})
+
+test("live offset and outline keep the source and expand to editable contours",async t=>{
+  const {editor,key,read}=rasterScene(t)
+  const source=read().objects[0]
+  editor.applyEffect("offset")
+  const doc=read()
+  assert.equal(doc.version,26)
+  assert.equal(doc.objects[1].id,source.id)
+  assert.equal(parseDocument(JSON.stringify(doc)).objects[0].vectorEffect.distance,10)
+  editor.effectAction("expand")
+  assert.deepEqual(filledAt(parseDocument(JSON.stringify(read())).objects[0],[[95,175],[80,175]]),[true,false])
+  key("KeyZ",{metaKey:true})
+  editor.changeEffect("distance",-15)
+  editor.effectAction("expand")
+  assert.deepEqual(filledAt(parseDocument(JSON.stringify(read())).objects[0],[[110,175],[120,175]]),[false,true])
+  key("KeyZ",{metaKey:true})
+  editor.effectAction("release")
+  assert.equal(read().objects[0].id,source.id)
+  key("KeyA",{metaKey:true})
+  editor.applyEffect("outline")
+  editor.changeEffect("width",20)
+  editor.effectAction("expand")
+  assert.deepEqual(filledAt(parseDocument(JSON.stringify(read())).objects[0],[[95,175],[105,175],[175,175]]),[true,true,false])
+})
+
+for (const kind of ["mirror","repeat","radial"]) test(kind+" uses one live source and expands to independent layers",async t=>{
+  const {editor,key,read}=rasterScene(t)
+  key("KeyA",{metaKey:true})
+  editor.applyEffect(kind)
+  if (kind!=="mirror") editor.changeEffect("count",2)
+  const doc=read()
+  assert.equal(doc.objects.length,2)
+  assert.equal(doc.objects[0].vectorEffect.kind,kind)
+  assert.equal(parseDocument(JSON.stringify(doc)).objects.length,2)
+  const svg=await editorFormats(skia).write(editor.exportFile(),"svg").blob.text()
+  assert.match(svg,/<use href="#magenta-copies-/)
+  const surface=skia.MakeSurface(800,600)
+  t.after(()=>surface.dispose())
+  const canvas=surface.getCanvas()
+  const pixels=()=>{
+    canvas.clear(skia.TRANSPARENT)
+    editor.animation.drawFrame(canvas,1,0)
+    return [[175,175],[345,175],[175,515]].map(([x,y])=>canvas.readPixels(x,y,{width:1,height:1,
+      colorType:skia.ColorType.RGBA_8888,alphaType:skia.AlphaType.Unpremul,colorSpace:skia.ColorSpace.SRGB})[3]>0)
+  }
+  const expected=[true,kind!=="radial",kind==="radial"]
+  assert.deepEqual(pixels(),expected)
+  editor.effectAction("expand")
+  assert.equal(read().objects.length,3)
+  assert.deepEqual(pixels(),expected)
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read(),doc)
+})
+
+test("repeat animation samples the step and count without changing the source",t=>{
+  const {editor,read}=rasterScene(t)
+  editor.applyEffect("repeat")
+  const [group,source]=read().objects
+  const animation=editor.animation
+  animation.startPreview()
+  animation.autoKey({id:group.id,time:2,select(){}})
+  editor.changeEffect("count",7)
+  editor.changeEffect("x",230)
+  const result=parseDocument(JSON.stringify(read())).objects[0]
+  assert.deepEqual(result.vectorEffect,group.vectorEffect)
+  assert.deepEqual(sampleObject(result,1).item.vectorEffect,{kind:"repeat",x:200,y:0,count:6})
+  assert.deepEqual(read().objects[1],source)
+  const surface=skia.MakeSurface(800,600)
+  t.after(()=>surface.dispose())
+  const canvas=surface.getCanvas()
+  canvas.clear(skia.TRANSPARENT)
+  animation.drawFrame(canvas,1,2)
+  assert.equal(canvas.readPixels(465,175,{width:1,height:1,colorType:skia.ColorType.RGBA_8888,
+    alphaType:skia.AlphaType.Unpremul,colorSpace:skia.ColorSpace.SRGB})[3],255)
+})
+
+test("repeated images reuse assets and select the editable source",async t=>{
+  const {editor,read,insert}=rasterScene(t)
+  await insert()
+  editor.applyEffect("repeat")
+  editor.changeEffect("count",3)
+  const image=read().objects.find(i=>i.type==="image")
+  assert.equal(read().assets.length,1)
+  editor.effectAction("edit")
+  assert.equal(editor.isolatedGroup().vectorEffect.kind,"repeat")
+  editor.exitGroup()
+  editor.selectLayers([image.parentId])
+  editor.effectAction("expand")
+  const result=read()
+  assert.equal(result.assets.length,1)
+  assert.deepEqual(result.objects.filter(i=>i.type==="image").map(i=>i.assetId),Array(3).fill(image.assetId))
+})
+
+test("outline follows the source dash cycle and cap on an open path",t=>{
+  const {draw,shape,editor}=strokeScene(t)
+  shape.paths=[{closed:false,nodes:[{p:{x:100,y:100}},{p:{x:250,y:100}}]}]
+  draw({cap:"butt",dash:[20,10,5,10]})
+  editor.selectLayers([shape.id])
+  editor.applyEffect("offset")
+  assert.equal(editor.effectSelection().effect,undefined)
+  editor.applyEffect("outline")
+  editor.effectAction("expand")
+  const result=parseDocument(editor.exportFile().content).objects[0]
+  assert.deepEqual(filledAt(result,[[105,95],[125,95],[132,95],[140,95]]),[true,false,true,false])
+})
+
+test("resizing a repeat scales its step and copies the full selection as PNG",async t=>{
+  const {editor,key,read}=rasterScene(t)
+  editor.applyEffect("repeat")
+  editor.changeEffect("count",2)
+  editor.changeProperty("width",640,true)
+  assert.equal(read().objects[0].vectorEffect.x,340)
+  const clipboard=pngClipboard(t)
+  key("KeyC",{metaKey:true,shiftKey:true})
+  const image=await clipboard.image()
+  assert.equal(image.width,640)
+  assert.equal(image.pixel(320,150)[3],0)
+  assert.equal(image.pixel(600,150)[3],255)
+})
+
+test("mirror axis and rotation use the source center, cancel and undo as separate gestures",t=>{
+  const {editor,read,drag,key,pointer}=rasterScene(t)
+  editor.applyEffect("mirror")
+  const [group,source]=read().objects
+  const effect=()=>read().objects[0].vectorEffect
+  drag(260,145,280,155)
+  assert.equal(effect().axis,105)
+  assert.deepEqual(read().objects[1],source)
+  pointer("pointerdown",280,175)
+  pointer("pointermove",330,175)
+  pointer("pointercancel",330,175)
+  assert.equal(effect().axis,105)
+  drag(280,60,290,280,{shiftKey:true})
+  assert.equal(effect().angle,180)
+  key("KeyZ",{metaKey:true})
+  assert.equal(effect().angle,90)
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read().objects[0],group)
+})
+
+test("radial pivot and repeat handles accept constrained motion and the final pointer position",t=>{
+  const {editor,read,drag,pointer}=rasterScene(t)
+  editor.applyEffect("radial")
+  drag(175,345,200,395,{shiftKey:true})
+  assert.deepEqual(read().objects[0].vectorEffect,{kind:"radial",x:0,y:220,count:6,sweep:360})
+  editor.effectAction("release")
+  editor.applyEffect("repeat")
+  pointer("pointerdown",348,177)
+  pointer("pointerup",378,197,{},true)
+  assert.deepEqual(read().objects[0].vectorEffect,{kind:"repeat",x:200,y:20,count:4})
+})
+
+test("offset passes through zero and outline width follows the outer edge",t=>{
+  const {editor,read,drag}=rasterScene(t)
+  editor.applyEffect("offset")
+  drag(260,137.5,235,137.5)
+  assert.equal(read().objects[0].vectorEffect.distance,-15)
+  editor.effectAction("release")
+  editor.applyEffect("outline")
+  drag(252,137.5,260,137.5)
+  assert.equal(read().objects[0].vectorEffect.width,20)
+})
+
+test("animated repeat grip records a single two-axis edit and discards cancelled previews",t=>{
+  const {editor,read,drag,pointer}=rasterScene(t)
+  editor.applyEffect("repeat")
+  const [group,source]=read().objects
+  const animation=editor.animation
+  const surface=skia.MakeSurface(800,600)
+  t.after(()=>surface.dispose())
+  const draw=()=>animation.drawFrame(surface.getCanvas(),1,2)
+  animation.startPreview()
+  animation.autoKey({id:group.id,time:2,select(){}})
+  draw()
+  pointer("pointerdown",345,175,{isPrimary:true})
+  pointer("pointermove",370,205)
+  draw()
+  pointer("pointercancel",370,205)
+  assert.deepEqual(read().objects,[group,source])
+  draw()
+  drag(345,175,385,155,{isPrimary:true})
+  const [result,original]=read().objects
+  assert.deepEqual(original,source)
+  assert.deepEqual(result.vectorEffect,group.vectorEffect)
+  assert.deepEqual(result.tracks,[
+    {path:["vectorEffect","x"],keys:[{time:0,value:170},{time:2,value:210}]},
+    {path:["vectorEffect","y"],keys:[{time:0,value:0},{time:2,value:-20}]}
+  ])
+})
+
+test("mirror line leaves the top resize grip available and Escape restores a drag",t=>{
+  const {editor,read,drag,pointer,key}=rasterScene(t)
+  editor.applyEffect("mirror")
+  const before=read()
+  pointer("pointerdown",260,175)
+  pointer("pointermove",280,175)
+  key("Escape")
+  assert.deepEqual(read(),before)
+  drag(260,100,260,70)
+  const [group,source]=read().objects
+  assert.deepEqual(group.vectorEffect,before.objects[0].vectorEffect)
+  assert.equal(Math.min(...source.paths[0].nodes.map(n=>n.p.y)),70)
+})
+
+test("rotated repeat maps a screen drag back to local axes",t=>{
+  const {editor,read,drag}=rasterScene(t)
+  editor.applyEffect("repeat")
+  editor.changeEffect("count",2)
+  editor.changeProperty("rotation",90)
+  const [group,source]=read().objects
+  const p=source.paths[0].nodes.map(n=>n.p)
+  const x=p.reduce((sum,n)=>sum+n.x,0)/p.length
+  const y=p.reduce((sum,n)=>sum+n.y,0)/p.length+170
+  drag(x,y,x+25,y+40)
+  const [result,original]=read().objects
+  assert.equal(result.rotation,group.rotation)
+  assert.equal(result.vectorEffect.x,210)
+  assert.ok(Math.abs(result.vectorEffect.y+25)<1e-8)
+  assert.deepEqual(original,source)
+})
+
+test("envelope bends straight edges, keeps source geometry and expands to editable cubics",async t=>{
+  const {editor,key,read,drag}=rasterScene(t)
+  const original=read().objects[0]
+  editor.applyEffect("envelope")
+  const base=read()
+  assert.equal(base.version,27)
+  assert.equal(base.objects[0].vectorEffect.kind,"envelope")
+  const surface=skia.MakeSurface(800,600)
+  t.after(()=>surface.dispose())
+  const canvas=surface.getCanvas()
+  editor.draw(canvas,1)
+  drag(175,100,184,60,{shiftKey:true})
+  const file=read()
+  assert.equal(file.objects[0].vectorEffect.y1,-40)
+  assert.equal(file.objects[0].vectorEffect.x1,0)
+  assert.deepEqual(file.objects[1].paths,original.paths)
+  assert.throws(()=>parseDocument(JSON.stringify({...file,version:26})))
+  const bad=structuredClone(file)
+  delete bad.objects[0].vectorEffect.y8
+  assert.throws(()=>parseDocument(JSON.stringify(bad)))
+  const sample=()=>{
+    canvas.clear(skia.TRANSPARENT)
+    editor.animation.drawFrame(canvas,1,0)
+    return [[175,70],[106,70],[175,52]].map(([x,y])=>canvas.readPixels(x,y,{width:1,height:1,
+      colorType:skia.ColorType.RGBA_8888,alphaType:skia.AlphaType.Unpremul,colorSpace:skia.ColorSpace.SRGB})[3]>0)
+  }
+  assert.deepEqual(sample(),[true,false,false])
+  const svg=await editorFormats(skia).write(editor.exportFile(),"svg").blob.text()
+  assert.match(svg,/<path [^>]*d="M[^"]*C/)
+  const clipboard=pngClipboard(t)
+  key("KeyC",{metaKey:true,shiftKey:true})
+  const image=await clipboard.image()
+  assert.equal(image.height,190)
+  editor.resetMesh()
+  assert.deepEqual(read(),base)
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read(),file)
+  editor.effectAction("expand")
+  const [expanded]=parseDocument(editor.exportFile().content).objects
+  assert.equal(expanded.type,"vector")
+  assert.equal(expanded.paths[0].nodes.length,4)
+  assert.ok(expanded.paths[0].nodes.some(n=>n.right))
+  assert.deepEqual(sample(),[true,false,false])
+  key("KeyZ",{metaKey:true})
+  editor.effectAction("release")
+  assert.equal(read().objects[0].id,original.id)
+  assert.deepEqual(read().objects[0].paths,original.paths)
+})
+
+test("envelope keyframes animate individual mesh points and reset in one edit",t=>{
+  const {editor,read,drag}=rasterScene(t)
+  editor.applyEffect("envelope")
+  const [group,source]=read().objects
+  const surface=skia.MakeSurface(800,600)
+  t.after(()=>surface.dispose())
+  const animation=editor.animation
+  animation.startPreview()
+  animation.autoKey({id:group.id,time:2,select(){}})
+  animation.drawFrame(surface.getCanvas(),1,2)
+  drag(175,175,205,135,{isPrimary:true})
+  const result=parseDocument(editor.exportFile().content).objects[0]
+  assert.deepEqual(result.vectorEffect,group.vectorEffect)
+  assert.deepEqual(result.tracks.map(t=>t.path),[["vectorEffect","x4"],["vectorEffect","y4"]])
+  const mid=sampleObject(result,1).item.vectorEffect
+  assert.equal(mid.x4,15)
+  assert.equal(mid.y4,-20)
+  animation.autoKey({id:group.id,time:3,select(){}})
+  editor.resetMesh()
+  assert.deepEqual(read().objects[0].tracks.map(t=>t.keys.at(-1)),[{time:3,value:0},{time:3,value:0}])
+  assert.deepEqual(read().objects[1],source)
+})
+
+test("a hidden envelope grid lets the group move and scales local deltas with the selection",t=>{
+  const {editor,read,drag,pointer}=rasterScene(t)
+  editor.applyEffect("envelope")
+  const base=read()
+  pointer("pointerdown",100,100)
+  pointer("pointermove",90,85)
+  pointer("pointercancel",90,85)
+  assert.deepEqual(read(),base)
+  drag(100,100,90,85)
+  editor.toggleMesh()
+  const changed=read()
+  drag(175,175,200,195)
+  assert.deepEqual(read().objects[0].vectorEffect,changed.objects[0].vectorEffect)
+  assert.notDeepEqual(read().objects[1].paths,base.objects[1].paths)
+  const group=parseDocument(editor.exportFile().content).objects[0]
+  editor.changeProperty("width",group.width*2,true)
+  const effect=read().objects[0].vectorEffect
+  assert.equal(effect.x0,-20)
+  assert.equal(effect.y0,-30)
+})
+
+test("an open line uses the middle row of the mesh and stays open",t=>{
+  const {draw,shape,editor}=strokeScene(t)
+  shape.paths=[{closed:false,nodes:[{p:{x:100,y:100}},{p:{x:250,y:100}}]}]
+  draw({cap:"butt"})
+  editor.selectLayers([shape.id])
+  editor.applyEffect("envelope")
+  editor.changeEffect("y4",50)
+  editor.effectAction("expand")
+  const [result]=parseDocument(editor.exportFile().content).objects
+  assert.equal(result.paths[0].closed,false)
+  assert.equal(result.paths[0].nodes.length,2)
+  assert.ok(Math.abs(result.paths[0].nodes[0].right.y-200/3)<1e-6)
+})
+
+test("the middle mesh point moves a curved cutout inside a live boolean",t=>{
+  const {editor,key,read,drag}=rasterScene(t)
+  key("KeyL")
+  drag(155,155,195,195)
+  key("KeyA",{ctrlKey:true})
+  editor.pathOperation("Subtract")
+  editor.applyEffect("envelope")
+  drag(175,175,215,175)
+  const deformed=read()
+  assert.equal(deformed.objects[1].operation,"Subtract")
+  assert.equal(deformed.objects[3].primitive.kind,"ellipse")
+  const parsed=parseDocument(editor.exportFile().content)
+  assert.equal(parsed.objects[0].vectorEffect.x4,40)
+  key("KeyO",{metaKey:true,shiftKey:true})
+  const [result]=parseDocument(editor.exportFile().content).objects
+  assert.equal(result.paths.length,2)
+  assert.deepEqual(filledAt(result,[[175,175],[215,175],[245,175],[260,175]]),[true,false,true,false])
+  assert.ok(result.paths.some(c=>c.nodes.length>=4 && c.nodes.every(n=>n.left && n.right)))
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read(),deformed)
+})
+
+test("surface envelope bends image pixels, exports PNG and rasterizes with undo",async t=>{
+  const {editor,key,read,insert,drag}=rasterScene(t)
+  await insert()
+  const original=read()
+  editor.applyEffect("envelope")
+  const group=read().objects[1]
+  assert.equal(group.vectorEffect.kind,"surfaceEnvelope")
+  assert.equal(read().version,28)
+  drag(400,275,400,240)
+  const file=read()
+  assert.equal(file.objects[1].vectorEffect.y1,-35)
+  assert.deepEqual(file.assets,original.assets)
+  assert.equal(parseDocument(editor.exportFile().content).objects[2].id,original.objects[1].id)
+  assert.throws(()=>parseDocument(JSON.stringify({...file,version:27})))
+  const surface=skia.MakeSurface(800,600)
+  t.after(()=>surface.dispose())
+  const canvas=surface.getCanvas()
+  const pixels=()=>{
+    canvas.clear(skia.TRANSPARENT)
+    editor.animation.drawFrame(canvas,1,0)
+    return [[400,250],[353,250],[400,300]].map(([x,y])=>[...canvas.readPixels(x,y,{width:1,height:1,
+      colorType:skia.ColorType.RGBA_8888,alphaType:skia.AlphaType.Unpremul,colorSpace:skia.ColorSpace.SRGB})])
+  }
+  const expected=[[255,0,0,255],[0,0,0,0],[255,0,0,255]]
+  assert.deepEqual(pixels(),expected)
+  const svg=await editorFormats(skia).write(editor.exportFile(),"svg").blob.text()
+  assert.match(svg,/<image .*href="data:image\/png;base64,/)
+  const clipboard=pngClipboard(t)
+  key("KeyC",{metaKey:true,shiftKey:true})
+  const image=await clipboard.image()
+  assert.ok(image.height>=84 && image.height<=87)
+  editor.effectAction("expand")
+  assert.equal(read().objects[1].type,"image")
+  assert.equal(read().objects.length,2)
+  assert.deepEqual(pixels(),expected)
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read(),file)
+  editor.effectAction("release")
+  assert.equal(read().objects[1].id,original.objects[1].id)
+})
+
+test("surface envelope keeps text editable and applies again after source editing",async t=>{
+  const {create,editor,key,read,write,fonts}=textScene(t)
+  const text=create("Magenta")
+  editor.applyEffect("envelope")
+  editor.changeEffect("y4",18)
+  const group=read().objects[1]
+  editor.effectAction("edit")
+  key("Enter")
+  write("Новый текст")
+  editor.exitGroup()
+  const file=read()
+  assert.equal(file.objects[2].id,text.id)
+  assert.equal(file.objects[2].text,"Новый текст")
+  assert.deepEqual(file.objects[1].vectorEffect,group.vectorEffect)
+  const svg=await editorFormats(skia,fonts).write(editor.exportFile(),"svg").blob.text()
+  assert.match(svg,/<image .*href="data:image\/png;base64,/)
+})
+
+test("one surface envelope warps a mixed selection and nests in repeats",async t=>{
+  const {editor,key,read,insert}=rasterScene(t)
+  await insert()
+  key("KeyA",{metaKey:true})
+  editor.applyEffect("envelope")
+  editor.changeEffect("x4",40)
+  const file=read()
+  assert.equal(file.objects.length,3)
+  assert.ok(file.objects.slice(1).every(item=>item.parentId===file.objects[0].id))
+  editor.applyEffect("repeat")
+  editor.changeEffect("count",2)
+  const svg=await editorFormats(skia).write(editor.exportFile(),"svg").blob.text()
+  assert.equal((svg.match(/<image /g) ?? []).length,1)
+  assert.match(svg,/<use href=/)
+  editor.effectAction("release")
+  editor.selectLayers([file.objects[0].id])
+  editor.effectAction("release")
+  assert.deepEqual(read().objects.map(i=>i.type),["vector","image"])
+})
+
+test("Auto Key samples a live image mesh without changing its base or asset",async t=>{
+  const {editor,insert,read,drag}=rasterScene(t)
+  await insert()
+  editor.applyEffect("envelope")
+  const [base,group,image]=read().objects
+  const surface=skia.MakeSurface(800,600)
+  t.after(()=>surface.dispose())
+  const canvas=surface.getCanvas()
+  const animation=editor.animation
+  animation.startPreview()
+  animation.autoKey({id:group.id,time:2,select(){}})
+  animation.drawFrame(canvas,1,2)
+  drag(400,275,400,235,{isPrimary:true})
+  const file=read()
+  assert.deepEqual(file.objects[1].tracks,[{path:["vectorEffect","y1"],keys:[{time:0,value:0},{time:2,value:-40}]}])
+  assert.deepEqual(file.objects[1].vectorEffect,group.vectorEffect)
+  assert.deepEqual(file.objects[0],base)
+  assert.deepEqual(file.objects[2],image)
+  assert.equal(file.assets.length,1)
+  animation.autoKey(undefined)
+  const pixel=time=>{
+    canvas.clear(skia.TRANSPARENT)
+    animation.drawFrame(canvas,1,time)
+    return canvas.readPixels(400,248,{width:1,height:1,colorType:skia.ColorType.RGBA_8888,
+      alphaType:skia.AlphaType.Unpremul,colorSpace:skia.ColorSpace.SRGB})[3]
+  }
+  assert.deepEqual([pixel(0),pixel(1),pixel(2)],[0,0,255])
+})
+
+test("custom envelope density resamples existing curvature, resets and survives undo",t=>{
+  const {editor,read,key}=rasterScene(t)
+  editor.applyEffect("envelope")
+  editor.changeEffect("y1",-40)
+  const base=read()
+  editor.changeMeshSize("columns",5)
+  const file=read()
+  assert.equal(file.version,29)
+  const mesh=file.objects[0].vectorEffect
+  assert.equal(mesh.rows,3)
+  assert.equal(mesh.columns,5)
+  assert.ok(Math.abs(mesh.y1+30)<1e-8)
+  assert.equal(mesh.y2,-40)
+  assert.deepEqual(parseDocument(editor.exportFile().content).objects[0].vectorEffect,mesh)
+  for (const bad of [{rows:10},{columns:2.5},{xL0:3},{yD14:4},{x14:undefined}]) {
+    const invalid=structuredClone(file)
+    Object.assign(invalid.objects[0].vectorEffect,bad)
+    assert.throws(()=>parseDocument(JSON.stringify(invalid)))
+  }
+  assert.throws(()=>parseDocument(JSON.stringify({...file,version:28})))
+  editor.resetMesh()
+  assert.equal(read().objects[0].vectorEffect.columns,5)
+  assert.equal(read().objects[0].vectorEffect.y2,0)
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read(),file)
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read(),base)
+})
+
+test("mesh tangent handles bend both sides, Alt splits a pair and reset preserves the knots",t=>{
+  const {editor,read,drag,pointer,key}=rasterScene(t)
+  editor.applyEffect("envelope")
+  const base=read()
+  pointer("pointerdown",175,100)
+  pointer("pointerup",175,100)
+  drag(200,100,200,70)
+  const linked=read()
+  assert.equal(linked.version,29)
+  assert.equal(linked.objects[0].vectorEffect.yR1,-30)
+  assert.equal(linked.objects[0].vectorEffect.yL1,30)
+  drag(200,70,200,60,{altKey:true})
+  const split=read()
+  assert.equal(split.objects[0].vectorEffect.yR1,-40)
+  assert.equal(split.objects[0].vectorEffect.yL1,30)
+  editor.effectAction("expand")
+  const [result]=parseDocument(editor.exportFile().content).objects
+  assert.deepEqual(filledAt(result,[[140,105],[205,90],[205,70]]),[false,true,false])
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read(),split)
+  editor.resetMesh(true)
+  assert.deepEqual(read(),base)
+})
+
+test("surface mesh supports non-square density and animated Bézier handles",async t=>{
+  const {editor,read,insert,pointer,drag}=rasterScene(t)
+  await insert()
+  editor.applyEffect("envelope")
+  editor.changeMeshSize("columns",2)
+  const [base,group,image]=read().objects
+  assert.equal(group.vectorEffect.columns,2)
+  const surface=skia.MakeSurface(800,600)
+  t.after(()=>surface.dispose())
+  const canvas=surface.getCanvas()
+  const animation=editor.animation
+  animation.startPreview()
+  animation.autoKey({id:group.id,time:2,select(){}})
+  const draw=()=>animation.drawFrame(canvas,1,2)
+  draw()
+  pointer("pointerdown",350,275,{isPrimary:true})
+  pointer("pointerup",350,275,{isPrimary:true})
+  draw()
+  drag(383,275,383,230,{isPrimary:true})
+  const result=read()
+  assert.deepEqual(result.objects[1].tracks,[{path:["vectorEffect","yR0"],keys:[{time:0,value:0},{time:2,value:-45}]}])
+  assert.deepEqual(result.objects[1].vectorEffect,group.vectorEffect)
+  assert.deepEqual(result.objects[0],base)
+  assert.deepEqual(result.objects[2],image)
+  assert.equal(sampleObject(parseDocument(editor.exportFile().content).objects[1],1).item.vectorEffect.yR0,-22.5)
+  animation.endPreview()
+  editor.changeMeshSize("columns",5)
+  assert.deepEqual(read(),result)
+  animation.startPreview()
+  animation.autoKey(undefined)
+  canvas.clear(skia.TRANSPARENT)
+  draw()
+  assert.equal(canvas.readPixels(383,264,{width:1,height:1,colorType:skia.ColorType.RGBA_8888,
+    alphaType:skia.AlphaType.Unpremul,colorSpace:skia.ColorSpace.SRGB})[3],255)
+})
+
+test("a single Bézier handle on a dense mesh bends only the intended edge segment",t=>{
+  const {editor}=rasterScene(t)
+  editor.applyEffect("envelope")
+  editor.changeMeshSize("columns",9)
+  editor.changeEffect("yR0",-45)
+  editor.effectAction("expand")
+  const [result]=parseDocument(editor.exportFile().content).objects
+  assert.deepEqual(filledAt(result,[[106,90],[106,76],[124,90],[175,90]]),[true,false,false,false])
+})
+
+test("all six presets deform even a 2×2 envelope and survive density changes and expansion",async t=>{
+  const {editor,read,key}=rasterScene(t)
+  editor.applyEffect("envelope")
+  editor.changeMeshSize("columns",2)
+  editor.changeMeshSize("rows",2)
+  const original=read()
+  const svg=async()=>editorFormats(skia).write(editor.exportFile(),"svg").blob.text()
+  const plain=await svg()
+  const shapes=new Set()
+  for (const [preset,point] of Object.entries({
+    Arc:[175,50],Bulge:[80,175],Wave:[132,60],Flag:[245,78],Fish:[137,85],Perspective:[65,235]
+  })) {
+    editor.changePreset(preset,100)
+    const file=read()
+    assert.equal(file.version,30)
+    assert.equal(file.objects[0].vectorEffect.preset,preset)
+    if (preset==="Wave") {
+      const height=parseDocument(editor.exportFile().content).objects[0].height
+      assert.ok(height>=258 && height<261)
+    }
+    assert.deepEqual(file.objects[1],original.objects[1])
+    const markup=await svg()
+    assert.notEqual(markup,plain)
+    shapes.add(markup)
+    editor.changeMeshSize("columns",6)
+    editor.changeMeshSize("rows",4)
+    assert.equal(read().objects[0].vectorEffect.intensity,100)
+    editor.effectAction("expand")
+    const [shape]=parseDocument(editor.exportFile().content).objects
+    assert.deepEqual(filledAt(shape,[point]),[true],preset)
+    for (let i=0;i<3;i++) key("KeyZ",{metaKey:true})
+    assert.deepEqual(read(),file)
+  }
+  assert.equal(shapes.size,6)
+  editor.changePreset("None")
+  assert.deepEqual(read(),original)
+})
+
+test("preset strength and reset preserve manual mesh edits until reset grid",async t=>{
+  const {editor,read,key}=rasterScene(t)
+  editor.applyEffect("envelope")
+  editor.changeEffect("y1",-15)
+  editor.changeEffect("yR0",20)
+  const manual=read()
+  const svg=async()=>editorFormats(skia).write(editor.exportFile(),"svg").blob.text()
+  const initial=await svg()
+  editor.changePreset("Arc",150)
+  assert.equal(read().objects[0].vectorEffect.intensity,100)
+  editor.changePreset("Arc",0)
+  assert.equal(await svg(),initial)
+  editor.changePreset("Perspective",-85)
+  editor.changePreset("Fish")
+  assert.equal(read().objects[0].vectorEffect.intensity,-85)
+  assert.equal(read().objects[0].vectorEffect.yR0,20)
+  const file=read()
+  assert.throws(()=>parseDocument(JSON.stringify({...file,version:29})))
+  for (const patch of [{preset:"bad"},{intensity:-101},{intensity:undefined}]) {
+    const bad=structuredClone(file)
+    Object.assign(bad.objects[0].vectorEffect,patch)
+    assert.throws(()=>parseDocument(JSON.stringify(bad)))
+  }
+  editor.changePreset("None")
+  assert.deepEqual(read(),manual)
+  key("KeyZ",{metaKey:true})
+  editor.resetMesh()
+  assert.equal(read().objects[0].vectorEffect.preset,undefined)
+  assert.equal(read().objects[0].vectorEffect.y1,0)
+})
+
+test("surface preset auto keys strength from zero and leaves the image asset unchanged",async t=>{
+  const {editor,read,insert}=rasterScene(t)
+  await insert()
+  editor.applyEffect("envelope")
+  const original=read()
+  const group=original.objects[1]
+  const animation=editor.animation
+  animation.startPreview()
+  animation.autoKey({id:group.id,time:2,select(){}})
+  editor.changePreset("Arc",100)
+  const file=read()
+  assert.equal(file.version,30)
+  assert.deepEqual(file.objects[1].vectorEffect,group.vectorEffect)
+  assert.deepEqual(file.assets,original.assets)
+  const result=parseDocument(editor.exportFile().content).objects[1]
+  const mid=sampleObject(result,1).item.vectorEffect
+  assert.equal(mid.preset,"Arc")
+  assert.equal(mid.intensity,50)
+  animation.autoKey({id:group.id,time:4,select(){}})
+  editor.changePreset("Wave",-100)
+  const next=parseDocument(editor.exportFile().content).objects[1]
+  assert.equal(sampleObject(next,3).item.vectorEffect.intensity,0)
+  assert.equal(sampleObject(next,4).item.vectorEffect.preset,"Wave")
+  animation.autoKey(undefined)
+  const surface=skia.MakeSurface(800,600)
+  t.after(()=>surface.dispose())
+  const canvas=surface.getCanvas()
+  const pixel=time=>{
+    canvas.clear(skia.TRANSPARENT)
+    animation.drawFrame(canvas,1,time)
+    return canvas.readPixels(400,254,{width:1,height:1,colorType:skia.ColorType.RGBA_8888,
+      alphaType:skia.AlphaType.Unpremul,colorSpace:skia.ColorSpace.SRGB})[3]
+  }
+  assert.deepEqual([pixel(0),pixel(1),pixel(2)],[0,0,255])
+})
+
+test("blend interpolates paint and stroke, bends on canvas, exports and expands without losing originals",async t=>{
+  const {editor,key,read,drag}=rasterScene(t)
+  key("KeyR")
+  drag(400,100,550,250)
+  const input=read()
+  input.objects.forEach((shape,i)=>{
+    const paint={visible:true,blendMode:"normal",color:i ? "#0000ff" : "#ff0000"}
+    shape.appearance=[{...paint,id:"f",kind:"fill"},{...paint,id:"s",kind:"stroke",width:i ? 10 : 2}]
+  })
+  editor.openFile(JSON.stringify(input))
+  key("KeyA",{metaKey:true})
+  editor.applyEffect("blend")
+  editor.changeEffect("steps",1)
+  const surface=skia.MakeSurface(800,600)
+  t.after(()=>surface.dispose())
+  const canvas=surface.getCanvas()
+  editor.draw(canvas,1)
+  drag(275,175,280,75,{shiftKey:true})
+  drag(375,175,375,75)
+  const file=read()
+  assert.equal(file.version,31)
+  assert.deepEqual(file.objects[0].vectorEffect,{kind:"blend",steps:1,x1:0,y1:-100,x2:0,y2:-100})
+  assert.throws(()=>parseDocument(JSON.stringify({...file,version:30})))
+  for (const steps of [0,1.5,129]) {
+    const bad=structuredClone(file)
+    bad.objects[0].vectorEffect.steps=steps
+    assert.throws(()=>parseDocument(JSON.stringify(bad)))
+  }
+  canvas.clear(skia.TRANSPARENT)
+  editor.animation.drawFrame(canvas,1,0)
+  const pixel=canvas.readPixels(325,100,{width:1,height:1,colorType:skia.ColorType.RGBA_8888,
+    alphaType:skia.AlphaType.Unpremul,colorSpace:skia.ColorSpace.SRGB})
+  assert.deepEqual(Array.from(pixel),[128,0,128,255])
+  const svg=await editorFormats(skia).write(editor.exportFile(),"svg").blob.text()
+  assert.match(svg,/128, 0, 128|#800080/)
+  editor.effectAction("expand")
+  const expanded=read()
+  assert.equal(expanded.objects.length,4)
+  assert.equal(expanded.objects[0].vectorEffect,undefined)
+  const mid=expanded.objects[2]
+  assert.equal(mid.appearance[1].width,6)
+  assert.equal(mid.appearance[0].color,"rgba(128, 0, 128, 1)")
+  assert.deepEqual(filledAt(parseDocument(editor.exportFile().content).objects[2],[[325,100],[325,200]]),[true,false])
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read(),file)
+  editor.effectAction("release")
+  assert.deepEqual(read().objects.map(i=>i.paths),input.objects.map(i=>i.paths))
+})
+
+test("blend follows a multi-segment guide by length and matches different closed knot counts",t=>{
+  const {editor,key,read,drag}=rasterScene(t)
+  key("KeyR")
+  drag(400,100,550,250)
+  key("KeyR")
+  drag(200,350,400,410)
+  const file=read()
+  file.objects[1].paths[0].nodes.pop()
+  file.objects[1].paths[0].nodes.reverse()
+  file.objects[2].paths=[{closed:false,nodes:[{p:{x:100,y:100}},{p:{x:100,y:200}},{p:{x:400,y:200}}]}]
+  editor.openFile(JSON.stringify(file))
+  key("KeyA",{metaKey:true})
+  editor.applyEffect("blend")
+  editor.changeEffect("steps",1)
+  assert.equal(parseDocument(editor.exportFile().content).objects.length,4)
+  editor.effectAction("expand")
+  const shapes=parseDocument(editor.exportFile().content).objects.slice(1)
+  assert.equal(shapes.length,3)
+  assert.ok(shapes[1].paths[0].nodes.length>4)
+  assert.deepEqual(filledAt(shapes[1],[[200,200],[325,175]]),[true,false])
+  assert.deepEqual(filledAt(shapes[0],[[100,100],[200,200]]),[true,false])
+})
+
+test("blend auto keys steps and spine handles independently",t=>{
+  const {editor,key,read,drag}=rasterScene(t)
+  key("KeyR")
+  drag(400,100,550,250)
+  key("KeyA",{metaKey:true})
+  editor.applyEffect("blend")
+  const [group]=read().objects
+  const surface=skia.MakeSurface(800,600)
+  t.after(()=>surface.dispose())
+  editor.animation.startPreview()
+  editor.animation.autoKey({id:group.id,time:2,select(){}})
+  editor.changeEffect("steps",10)
+  editor.animation.drawFrame(surface.getCanvas(),1,2)
+  drag(275,175,275,95,{isPrimary:true})
+  const result=parseDocument(editor.exportFile().content).objects[0]
+  assert.deepEqual(result.vectorEffect,group.vectorEffect)
+  const mid=sampleObject(result,1).item.vectorEffect
+  assert.equal(mid.steps,8)
+  assert.equal(mid.y1,-40)
+})
+
+test("blend aligns reversed open paths and mixes gradient stops and axes",t=>{
+  const {editor,key,read,drag}=rasterScene(t)
+  key("KeyR")
+  drag(400,100,550,250)
+  const file=read()
+  file.objects.forEach((shape,i)=>{
+    const y=100+200*i
+    const nodes=[{p:{x:100,y}},{p:{x:400,y}}]
+    shape.paths=[{closed:false,nodes:i ? nodes.reverse() : nodes}]
+    shape.fill=false
+    shape.appearance=[{id:"s",kind:"stroke",visible:true,blendMode:"normal",width:4,
+      gradient:{kind:"linear",start:{x:0,y:0},end:{x:1-i,y:i},
+        stops:[{id:"a",offset:0,color:i ? "#ffffff" : "#000000"},{id:"b",offset:1,color:"#ff0000"}]}}]
+  })
+  editor.openFile(JSON.stringify(file))
+  key("KeyA",{metaKey:true})
+  editor.applyEffect("blend")
+  editor.changeEffect("steps",1)
+  editor.effectAction("expand")
+  const middle=read().objects[2]
+  assert.deepEqual(middle.paths[0].nodes.map(n=>n.p),[{x:100,y:200},{x:400,y:200}])
+  assert.deepEqual(middle.appearance[0].gradient.end,{x:.5,y:.5})
+  assert.equal(middle.appearance[0].gradient.stops[0].color,"rgba(128, 128, 128, 1)")
+  assert.equal(parseDocument(editor.exportFile().content).objects.length,4)
+})
+
+test("blend alignment rotates endpoints and intermediate paths by the local tangent and keeps sources",async t=>{
+  const {editor,key,read,drag}=rasterScene(t)
+  key("KeyR")
+  drag(400,100,550,250)
+  key("KeyA",{metaKey:true})
+  editor.applyEffect("blend")
+  editor.changeEffect("steps",1)
+  editor.changeEffect("y1",-100)
+  editor.changeEffect("y2",-100)
+  const base=read()
+  editor.alignBlend(true)
+  const aligned=read()
+  assert.equal(aligned.version,32)
+  assert.deepEqual(aligned.objects.slice(1),base.objects.slice(1))
+  assert.throws(()=>parseDocument(JSON.stringify({...aligned,version:31})))
+  const bad=structuredClone(aligned)
+  bad.objects[0].vectorEffect.alignToPath=1
+  assert.throws(()=>parseDocument(JSON.stringify(bad)))
+  const svg=await editorFormats(skia).write(editor.exportFile(),"svg").blob.text()
+  editor.effectAction("expand")
+  const shapes=parseDocument(editor.exportFile().content).objects.slice(1)
+  for (const [i,shape] of shapes.entries()) {
+    const [a,b]=shape.paths[0].nodes
+    const direction=b.p.subtract(a.p)
+    assert.ok(Math.abs(direction.x+(i-1)*direction.y)<1e-6)
+    assert.ok(svg.includes(pathData(shape)))
+  }
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read(),aligned)
+  editor.alignBlend(false)
+  assert.deepEqual(read(),base)
+})
+
+test("blend alignment keys switch on without changing the base effect",t=>{
+  const {editor,key,read,drag}=rasterScene(t)
+  key("KeyR")
+  drag(100,400,250,550)
+  key("KeyA",{metaKey:true})
+  editor.applyEffect("blend")
+  const [group]=read().objects
+  editor.animation.startPreview()
+  editor.animation.autoKey({id:group.id,time:2,select(){}})
+  editor.alignBlend(true)
+  const doc=read()
+  assert.equal(doc.version,32)
+  const result=parseDocument(editor.exportFile().content).objects[0]
+  assert.deepEqual(result.vectorEffect,group.vectorEffect)
+  assert.equal(sampleObject(result,1).item.vectorEffect.alignToPath,false)
+  assert.equal(sampleObject(result,2).item.vectorEffect.alignToPath,true)
+})
+
+test("blend rotates curved handles and selection bounds on a vertical custom guide",t=>{
+  const {editor,key,read,drag}=rasterScene(t)
+  key("KeyR")
+  drag(400,100,550,250)
+  key("KeyR")
+  drag(50,350,400,410)
+  const file=read()
+  for (const shape of file.objects.slice(0,2)) {
+    shape.paths=[{closed:true,nodes:[{p:{x:0,y:0},right:{x:30,y:0}},{p:{x:120,y:0}},
+      {p:{x:120,y:40}},{p:{x:0,y:40}}]}]
+  }
+  file.objects[2].paths=[{closed:false,nodes:[{p:{x:300,y:150}},{p:{x:300,y:450}}]}]
+  editor.openFile(JSON.stringify(file))
+  key("KeyA",{metaKey:true})
+  editor.applyEffect("blend")
+  editor.changeEffect("steps",1)
+  editor.alignBlend(true)
+  const group=parseDocument(editor.exportFile().content).objects[0]
+  assert.ok(Math.abs(group.width-40)<1e-6)
+  assert.ok(Math.abs(group.height-420)<1e-6)
+  const surface=skia.MakeSurface(800,600)
+  t.after(()=>surface.dispose())
+  const canvas=surface.getCanvas()
+  canvas.clear(skia.TRANSPARENT)
+  editor.animation.drawFrame(canvas,1,0)
+  const alpha=(x,y)=>canvas.readPixels(x,y,{width:1,height:1,colorType:skia.ColorType.RGBA_8888,
+    alphaType:skia.AlphaType.Unpremul,colorSpace:skia.ColorSpace.SRGB})[3]
+  assert.equal(alpha(300,345),255)
+  assert.equal(alpha(345,300),0)
+  editor.effectAction("expand")
+  const [first,mid,last]=parseDocument(editor.exportFile().content).objects.slice(1)
+  for (const shape of [first,last]) {
+    const handle=shape.paths[0].nodes[0].right
+    assert.ok(Math.abs(handle.x)<1e-6)
+    assert.equal(handle.y,30)
+  }
+  assert.deepEqual(filledAt(mid,[[300,345],[345,300]]),[true,false])
+})
+
+test("blend distance follows arc length, preserves step mode and exports the eased distribution",async t=>{
+  const {editor,key,read,drag}=rasterScene(t)
+  key("KeyR")
+  drag(400,100,550,250)
+  key("KeyA",{metaKey:true})
+  editor.applyEffect("blend")
+  editor.changeEffect("steps",4)
+  const base=read()
+  editor.distributeBlend({byDistance:true,spacing:150,easeX1:1/3,easeY1:0,easeX2:2/3,easeY2:0})
+  const file=read()
+  assert.equal(file.version,33)
+  assert.equal(file.objects[0].vectorEffect.steps,4)
+  assert.throws(()=>parseDocument(JSON.stringify({...file,version:32})))
+  for (const patch of [{spacing:0},{easeX2:1.1},{easeY1:-1},{byDistance:"false"}]) {
+    const bad=structuredClone(file)
+    Object.assign(bad.objects[0].vectorEffect,patch)
+    assert.throws(()=>parseDocument(JSON.stringify(bad)))
+  }
+  const svg=await editorFormats(skia).write(editor.exportFile(),"svg").blob.text()
+  editor.effectAction("expand")
+  const shapes=parseDocument(editor.exportFile().content).objects.slice(1)
+  assert.equal(shapes.length,3)
+  const xs=shapes[1].paths[0].nodes.map(n=>n.p.x)
+  assert.ok(Math.abs((Math.min(...xs)+Math.max(...xs))/2-212.5)<.001)
+  assert.ok(svg.includes(pathData(shapes[1])))
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read(),file)
+  editor.distributeBlend({byDistance:false,spacing:50,easeY1:1/3,easeY2:2/3})
+  assert.deepEqual(read(),base)
+  editor.distributeBlend({byDistance:true,spacing:100})
+  editor.changeEffect("y1",-300)
+  editor.changeEffect("y2",-300)
+  editor.effectAction("expand")
+  assert.equal(read().objects.length,8)
+})
+
+test("blend spacing and easing key independently with a discrete mode switch",t=>{
+  const {editor,key,read,drag}=rasterScene(t)
+  key("KeyR")
+  drag(400,100,550,250)
+  key("KeyA",{metaKey:true})
+  editor.applyEffect("blend")
+  const [group]=read().objects
+  editor.animation.startPreview()
+  editor.animation.autoKey({id:group.id,time:2,select(){}})
+  editor.distributeBlend({byDistance:true,spacing:90,easeX1:1,easeY2:0})
+  const file=read()
+  assert.equal(file.version,33)
+  assert.throws(()=>parseDocument(JSON.stringify({...file,version:32})))
+  const result=parseDocument(editor.exportFile().content).objects[0]
+  assert.deepEqual(result.vectorEffect,group.vectorEffect)
+  const middle=sampleObject(result,1).item.vectorEffect
+  assert.equal(middle.byDistance,false)
+  assert.equal(middle.spacing,70)
+  assert.ok(Math.abs(middle.easeX1-2/3)<1e-6)
+  assert.ok(Math.abs(middle.easeY2-1/3)<1e-6)
+  assert.equal(sampleObject(result,2).item.vectorEffect.byDistance,true)
+})
+
+test("reverse spine mirrors eased placements without changing the source order or path",async t=>{
+  const {editor,key,read,drag}=rasterScene(t)
+  key("KeyR")
+  drag(400,100,550,250)
+  key("KeyA",{metaKey:true})
+  editor.applyEffect("blend")
+  editor.distributeBlend({byDistance:true,spacing:150,easeY1:0,easeY2:0})
+  const base=read()
+  editor.distributeBlend({reverseSpine:true})
+  const reversed=read()
+  assert.equal(reversed.version,34)
+  assert.deepEqual(reversed.objects.slice(1),base.objects.slice(1))
+  assert.throws(()=>parseDocument(JSON.stringify({...reversed,version:33})))
+  for (const patch of [{reverseSpine:1},{rotationOffset:-361}]) {
+    const bad=structuredClone(reversed)
+    Object.assign(bad.objects[0].vectorEffect,patch)
+    assert.throws(()=>parseDocument(JSON.stringify(bad)))
+  }
+  const svg=await editorFormats(skia).write(editor.exportFile(),"svg").blob.text()
+  editor.effectAction("expand")
+  const shapes=parseDocument(editor.exportFile().content).objects.slice(1)
+  assert.equal(shapes.length,3)
+  for (const [i,center] of [475,437.5,175].entries()) {
+    const xs=shapes[i].paths[0].nodes.map(n=>n.p.x)
+    assert.ok(Math.abs((Math.min(...xs)+Math.max(...xs))/2-center)<.001)
+    assert.ok(svg.includes(pathData(shapes[i])))
+  }
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read(),reversed)
+  editor.distributeBlend({reverseSpine:false})
+  assert.deepEqual(read(),base)
+})
+
+test("reversed custom spine follows each segment and adds the offset to its tangent",t=>{
+  const {editor,key,read,drag}=rasterScene(t)
+  key("KeyR")
+  drag(400,100,550,250)
+  key("KeyR")
+  drag(200,350,400,410)
+  const input=read()
+  input.objects[2].paths=[{closed:false,nodes:[{p:{x:100,y:100}},{p:{x:100,y:200}},{p:{x:400,y:200}}]}]
+  editor.openFile(JSON.stringify(input))
+  key("KeyA",{metaKey:true})
+  editor.applyEffect("blend")
+  editor.changeEffect("steps",1)
+  editor.alignBlend(true)
+  editor.distributeBlend({reverseSpine:true,rotationOffset:90})
+  editor.alignBlend(false)
+  assert.equal(read().objects[0].vectorEffect.rotationOffset,90)
+  editor.alignBlend(true)
+  editor.effectAction("expand")
+  const shapes=parseDocument(editor.exportFile().content).objects.slice(1)
+  for (const [i,[x,y,dx,dy]] of [[400,200,150,0],[200,200,150,0],[100,100,0,150]].entries()) {
+    const [a,b]=shapes[i].paths[0].nodes
+    assert.ok(Math.abs(b.p.x-a.p.x-dx)<1e-6 && Math.abs(b.p.y-a.p.y-dy)<1e-6)
+    assert.deepEqual(filledAt(shapes[i],[[x,y]]),[true])
+  }
+})
+
+test("blend reverse uses hold keys and rotation offset interpolates in degrees",t=>{
+  const {editor,key,read,drag}=rasterScene(t)
+  key("KeyR")
+  drag(400,100,550,250)
+  key("KeyA",{metaKey:true})
+  editor.applyEffect("blend")
+  editor.alignBlend(true)
+  const [group]=read().objects
+  editor.animation.startPreview()
+  editor.animation.autoKey({id:group.id,time:2,select(){}})
+  editor.distributeBlend({reverseSpine:true,rotationOffset:-90})
+  assert.equal(read().version,34)
+  assert.throws(()=>parseDocument(JSON.stringify({...read(),version:33})))
+  const result=parseDocument(editor.exportFile().content).objects[0]
+  assert.deepEqual(result.vectorEffect,group.vectorEffect)
+  const mid=sampleObject(result,1).item.vectorEffect
+  assert.equal(mid.reverseSpine,false)
+  assert.equal(mid.rotationOffset,-45)
+  assert.equal(sampleObject(result,2).item.vectorEffect.reverseSpine,true)
 })

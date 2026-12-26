@@ -1,3 +1,4 @@
+import { pathEffect } from "./vector_effects"
 import { Stroke } from "@agasyanc/palka/appearance"
 import { Point, Rectangle, SpatialIndex } from "@agasyanc/palka/geometry"
 import type { CanvasKit, Path } from "canvaskit-wasm"
@@ -29,7 +30,7 @@ export function pathCache(kit:CanvasKit) {
   }
   function retain(items:Item[]) {
     if (!paths.size) return
-    const live=new Set(items.filter(item=>item.type==="vector").map(item=>item.id))
+    const live=new Set(items.filter(item=>item.type==="vector" || item.type==="group" && (item.operation || pathEffect(item.vectorEffect))).map(item=>item.id))
     for (const [id,entry] of paths) if (!live.has(id)) {
       entry.path.delete()
       paths.delete(id)

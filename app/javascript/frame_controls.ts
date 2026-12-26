@@ -6,7 +6,7 @@ import type { FrameObject } from "./document"
 import { blockCorners } from "./images"
 import { visibleAt, type Item } from "./frames"
 
-export function frameControls(camera:Camera,commit:(update:()=>void)=>void,refresh:()=>void) {
+export function frameControls(camera:Camera,commit:(update:()=>void)=>void,refresh:()=>void,resize:(axis:"width"|"height",value:number)=>void) {
   const panel = document.getElementById?.("frame-panel")
   const labels = document.getElementById?.("frame-labels")
   if (!panel || !labels) return
@@ -23,11 +23,9 @@ export function frameControls(camera:Camera,commit:(update:()=>void)=>void,refre
   const dimensions = document.createElement("div")
   function dimension(key:"width"|"height") {
     const field = new NumberInput({label:key==="width"?"Width":"Height",unit:"px",
-      onCommit:change=>edit(item=>{
-        const anchor = blockCorners(item)[0].p
-        item[key] = Math.max(1,applyNumberChange(item[key],change) ?? item[key])
-        item.center = item.center.add(anchor.subtract(blockCorners(item)[0].p))
-      })})
+      onCommit:change=>{
+        if (current) resize(key,Math.max(1,applyNumberChange(current[key],change) ?? current[key]))
+      }})
     dimensions.append(field.root)
     return field
   }

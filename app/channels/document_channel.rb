@@ -36,6 +36,9 @@ class DocumentChannel < ActionCable::Channel::Base
     cursor = data["cursor"]
     return unless cursor.nil? || (cursor.is_a?(Array) && cursor.size == 2 && cursor.all? { |n| n.is_a?(Numeric) && n.abs <= 1e12 })
 
+    page = data.fetch("pageId", "page-1")
+    return unless page.is_a?(String) && page.match?(/\A[a-zA-Z0-9_-]{1,128}\z/)
+
     selection = data["selection"]
     return unless selection.is_a?(Array) && selection.size <= 100
     return unless selection.all? { |ids| ids.is_a?(Array) && ids.size.between?(1, 101) }
@@ -49,7 +52,7 @@ class DocumentChannel < ActionCable::Channel::Base
     hello = data["hello"] == true && !@joined
     @joined = true
     self.class.publish(@file_id, type: "presence", peer: @peer, sequence: sequence, user: current_user.id, name: current_user.name,
-      cursor: cursor, selection: selection, paths: @writable ? paths : [], hello: hello)
+      pageId: page, cursor: cursor, selection: selection, paths: @writable ? paths : [], hello: hello)
   end
 
   def unsubscribed

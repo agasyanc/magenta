@@ -518,7 +518,7 @@ export function keyControls(animation: Animation, host: Host) {
     inspector()
   }
   function selectObject(next: string, channel?: string[]) {
-    choose(next,channel ? pathId(channel) : path,!!document.activeElement?.closest("#appearance, #text-panel"))
+    choose(next,channel ? pathId(channel) : path,!!document.activeElement?.closest("#appearance, #text-panel, #inspector"))
   }
   return { render, pointer, shortcut, update, selectObject, ownerId:()=>id, progress:graph.progress, cancel() { graph.cancel(); cancelDrag?.() } }
 }

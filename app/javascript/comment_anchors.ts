@@ -1,3 +1,4 @@
+import { firstPage } from "./document"
 import type { Canvas, CanvasKit } from "canvaskit-wasm"
 import { Point } from "@agasyanc/palka/geometry"
 import type { Camera } from "@agasyanc/palka/camera"
@@ -5,7 +6,7 @@ import { extent, type Item } from "./frames"
 import { pathData, segmentAt } from "./geometry"
 
 type Coordinates = { x:number, y:number }
-export type Pin = Coordinates & ({kind:"canvas"} | {
+export type Pin = Coordinates & {pageId?:string} & ({kind:"canvas"} | {
   kind:"object"|"frame", target:string, u:number, v:number, a:number, b:number, originId?:string, axisId?:string, sideId?:string
 })
 
@@ -69,10 +70,10 @@ function projection(matrix:number[],ratio:number) {
   }
 }
 
-export function commentScene(kit:CanvasKit,camera:Camera) {
+export function commentScene(kit:CanvasKit,camera:Camera,page:()=>string=()=>firstPage) {
   const rendered = new Map<string,{item:Item, transform:NonNullable<ReturnType<typeof projection>>}>()
   return {
-    enabled:false,
+    page, enabled:false,
     highlighted:new Set<string>(),
     outline(id:string,points:string[]) {
       const entry = rendered.get(id)
@@ -123,10 +124,11 @@ export function commentScene(kit:CanvasKit,camera:Camera) {
           continue
         }
         const kind = item.type==="frame" ? "frame" : "object"
-        const label = item.type==="frame" ? item.name : item.type[0].toUpperCase()+item.type.slice(1)
+        const label = item.type==="frame" || item.type==="group" ? item.name : item.type[0].toUpperCase()+item.type.slice(1)
         options.unshift({label, pin:{x,y,kind,target:item.id,...coords}})
       }
       options.push({label:"Canvas",pin:{kind:"canvas",x,y}})
+      if (page()!==firstPage) for (const {pin} of options) pin.pageId = page()
       return options
     }
   }

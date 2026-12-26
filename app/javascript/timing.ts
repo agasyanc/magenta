@@ -65,8 +65,10 @@ export function timelineScopes(items:SceneItem[], root:Timeline, active="") {
   const members = new Set<string>()
   const ownerClock = new Map<string,string>()
   const open = new Set([active])
+  const enclosing = new Map<string,string>()
   for (const item of items) {
-    const parent = item.parentId ?? ""
+    const parent = enclosing.get(item.parentId ?? "") ?? item.parentId ?? ""
+    if (item.type==="group") enclosing.set(item.id,parent)
     if (open.has(parent)) members.add(item.id)
     const outer = scopes.get(parent)!
     ownerClock.set(item.id,outer.independent ? parent : ownerClock.get(parent)!)
@@ -93,7 +95,7 @@ export function frameTimes(items:SceneItem[],time:number,view?:TimelineView,draf
   const times = new Map([["",view?.frozen.get("") ?? time]])
   const live = new Set([view?.id ?? ""])
   for (const item of items) {
-    if (item.type!=="frame") continue
+    if (item.type!=="frame" && item.type!=="group") continue
     const parent = item.parentId ?? ""
     if (item.id===view?.id) {
       times.set(item.id,time)

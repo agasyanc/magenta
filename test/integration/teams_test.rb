@@ -217,6 +217,24 @@ class TeamsTest < ActionDispatch::IntegrationTest
     assert_not Workspace.exists?(id)
   end
 
+  test "legacy clients receive a versioned file when pages are introduced" do
+    @key = @owner_key
+    url = "#{@base}/#{@file.id}"
+    pages = [ { id: "page-1", name: "Cover" } ]
+    patch url, params: { lock_version: 0, delta: { version: 13, pages: { put: pages } } }, headers: headers, as: :json
+    assert_response :ok
+
+    get url, params: { since: 0, delta: 1 }, headers: headers
+    assert_response :ok
+    assert_equal 13, JSON.parse(response.parsed_body.fetch("content")).fetch("version")
+    assert_not response.parsed_body.key?("delta")
+
+    get url, params: { since: 0, delta: 1, pages: 1 }, headers: headers
+    assert_response :ok
+    assert_equal pages.as_json, response.parsed_body.dig("delta", "pages", "put")
+    assert_not response.parsed_body.key?("content")
+  end
+
   test "team deltas transfer changed objects and reuse assets across missed revisions" do
     @key = @owner_key
     url = "#{@base}/#{@file.id}"

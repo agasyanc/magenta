@@ -8,10 +8,14 @@ editor without an account and keep editable files on your own device.
 
 [Editor guide](docs/editor.md) · [Roadmap](ROADMAP.md) · [Architecture](docs/architecture.md) · [Document format](docs/document.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
 
-**0.1.0-alpha.4 preview** · [Release notes](CHANGELOG.md) · [Upgrade and rollback](docs/alpha-4-upgrade.md)
+**0.1.0-alpha.5 preview** · [Release notes](CHANGELOG.md) · [Upgrade and rollback](docs/alpha-5-upgrade.md)
 
 Keep a separate copy of important work. Before updating an existing
 installation, follow the [backup and upgrade steps](docs/editor.md#upgrading-an-existing-installation).
+
+Organize a document with [pages](docs/editor.md#pages), [components](docs/editor.md#components)
+and [auto layout](docs/editor.md#auto-layout). Edit [vector effects](docs/editor.md#vector-effects)
+on the canvas and animate their parameters with Auto Key.
 
 Try [two local users](docs/teams.md#test-with-two-users-locally) to draw together with live cursors, selections and comments.
 

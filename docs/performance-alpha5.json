@@ -1,0 +1,582 @@
+{
+  "base": "a69258b+working",
+  "environment": {
+    "chrome": "159.0.8154.113",
+    "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version)",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "os": "darwin x64",
+    "cpu": "Intel(R) Core(TM) i5-8259U CPU @ 2.30GHz",
+    "ramMiB": 8192
+  },
+  "browser_passes": {
+    "pages": 1,
+    "layers": 1,
+    "groups": 1,
+    "inspector": 1,
+    "components": 1,
+    "overrides": 1,
+    "instance-swap": 1,
+    "variants": 1,
+    "constraints": 1,
+    "layout": 1,
+    "styles": 1,
+    "grids": 1,
+    "primitives": 1,
+    "corners": 1,
+    "knife": 1,
+    "masks": 1,
+    "booleans": 1,
+    "vector-effects": 1,
+    "blend": 1,
+    "collaboration": 7,
+    "recovery": 6,
+    "access": 3,
+    "recent": 1,
+    "sessions": 3,
+    "library": 3,
+    "admin": 1,
+    "accounts": 5,
+    "approval": 2,
+    "setup": 1,
+    "personal": 1,
+    "smtp": 1,
+    "https": 1,
+    "portable": 3
+  },
+  "first": [
+    {
+      "name": "empty",
+      "baseline": {
+        "js": 5,
+        "buffers": 9.3,
+        "rendererRSS": 275.2
+      },
+      "open": 13.1,
+      "pan": {
+        "fps": 60,
+        "p95": 17.6,
+        "frames": 133
+      },
+      "zoom": {
+        "fps": 60,
+        "p95": 18.4,
+        "frames": 133
+      },
+      "active": {
+        "js": 5.7,
+        "buffers": 9.3,
+        "rendererRSS": 284.5
+      }
+    },
+    {
+      "name": "small",
+      "baseline": {
+        "js": 5,
+        "buffers": 9.3,
+        "rendererRSS": 274.5
+      },
+      "open": 58.6,
+      "pan": {
+        "fps": 60,
+        "p95": 17.5,
+        "frames": 133
+      },
+      "zoom": {
+        "fps": 60,
+        "p95": 18.2,
+        "frames": 133
+      },
+      "active": {
+        "js": 6.4,
+        "buffers": 9.3,
+        "rendererRSS": 289.7
+      }
+    },
+    {
+      "name": "medium",
+      "baseline": {
+        "js": 5,
+        "buffers": 9.3,
+        "rendererRSS": 270
+      },
+      "open": 98.8,
+      "pan": {
+        "fps": 60,
+        "p95": 18.2,
+        "frames": 134
+      },
+      "zoom": {
+        "fps": 52.8,
+        "p95": 19.9,
+        "frames": 117
+      },
+      "active": {
+        "js": 8.3,
+        "buffers": 9.3,
+        "rendererRSS": 292.9
+      },
+      "hand": {
+        "fps": 59.9,
+        "p95": 20.9,
+        "frames": 133
+      }
+    },
+    {
+      "name": "large",
+      "baseline": {
+        "js": 5,
+        "buffers": 9.3,
+        "rendererRSS": 272.1
+      },
+      "open": 248.8,
+      "pan": {
+        "fps": 60.1,
+        "p95": 17.3,
+        "frames": 134
+      },
+      "zoom": {
+        "fps": 60,
+        "p95": 18.1,
+        "frames": 133
+      },
+      "active": {
+        "js": 13.1,
+        "buffers": 9.3,
+        "rendererRSS": 303.9
+      },
+      "hand": {
+        "fps": 59.5,
+        "p95": 17.7,
+        "frames": 132
+      },
+      "afterBlank": {
+        "js": 8.5,
+        "buffers": 9.3,
+        "rendererRSS": 302.2
+      }
+    },
+    {
+      "name": "images",
+      "baseline": {
+        "js": 5,
+        "buffers": 9.3,
+        "rendererRSS": 275.3
+      },
+      "open": 1725.3,
+      "pan": {
+        "fps": 60,
+        "p95": 19,
+        "frames": 133
+      },
+      "zoom": {
+        "fps": 60.1,
+        "p95": 19,
+        "frames": 133
+      },
+      "active": {
+        "js": 6.6,
+        "buffers": 40.9,
+        "rendererRSS": 443.6
+      },
+      "afterBlank": {
+        "js": 6,
+        "buffers": 40.9,
+        "rendererRSS": 442.9
+      },
+      "repeat": [
+        {
+          "js": 6.1,
+          "buffers": 40.9,
+          "rendererRSS": 348.4
+        },
+        {
+          "js": 6.2,
+          "buffers": 40.9,
+          "rendererRSS": 346.3
+        },
+        {
+          "js": 6.3,
+          "buffers": 40.9,
+          "rendererRSS": 347.5
+        }
+      ]
+    },
+    {
+      "name": "animated",
+      "baseline": {
+        "js": 5,
+        "buffers": 9.3,
+        "rendererRSS": 273.7
+      },
+      "open": 144.6,
+      "pan": {
+        "fps": 60,
+        "p95": 17.6,
+        "frames": 133
+      },
+      "zoom": {
+        "fps": 59.9,
+        "p95": 18.3,
+        "frames": 133
+      },
+      "play": {
+        "fps": 30,
+        "p95": 34.4,
+        "frames": 67
+      },
+      "active": {
+        "js": 16.6,
+        "buffers": 9.3,
+        "rendererRSS": 341.4
+      }
+    },
+    {
+      "name": "curves",
+      "baseline": {
+        "js": 5,
+        "buffers": 9.3,
+        "rendererRSS": 273.8
+      },
+      "open": 242.7,
+      "pan": {
+        "fps": 60,
+        "p95": 18.1,
+        "frames": 133
+      },
+      "zoom": {
+        "fps": 60,
+        "p95": 20.2,
+        "frames": 133
+      },
+      "active": {
+        "js": 14.6,
+        "buffers": 9.3,
+        "rendererRSS": 313.3
+      },
+      "hand": {
+        "fps": 60,
+        "p95": 19.6,
+        "frames": 133
+      },
+      "afterBlank": {
+        "js": 9.6,
+        "buffers": 9.3,
+        "rendererRSS": 304.9
+      }
+    },
+    {
+      "name": "dense",
+      "baseline": {
+        "js": 5,
+        "buffers": 9.3,
+        "rendererRSS": 271.4
+      },
+      "open": 1007.2,
+      "pan": {
+        "fps": 27.8,
+        "p95": 44.3,
+        "frames": 63
+      },
+      "zoom": {
+        "fps": 29,
+        "p95": 40.1,
+        "frames": 64
+      },
+      "active": {
+        "js": 27.1,
+        "buffers": 9.3,
+        "rendererRSS": 340.2
+      },
+      "hand": {
+        "fps": 49.1,
+        "p95": 29.5,
+        "frames": 109
+      },
+      "afterBlank": {
+        "js": 20.4,
+        "buffers": 9.3,
+        "rendererRSS": 294.3
+      }
+    }
+  ],
+  "second": [
+    {
+      "name": "empty",
+      "baseline": {
+        "js": 5,
+        "buffers": 9.3,
+        "rendererRSS": 275.9
+      },
+      "open": 25.9,
+      "pan": {
+        "fps": 60,
+        "p95": 17.6,
+        "frames": 133
+      },
+      "zoom": {
+        "fps": 59.9,
+        "p95": 18.4,
+        "frames": 133
+      },
+      "active": {
+        "js": 5.7,
+        "buffers": 9.3,
+        "rendererRSS": 285.2
+      }
+    },
+    {
+      "name": "small",
+      "baseline": {
+        "js": 5,
+        "buffers": 9.3,
+        "rendererRSS": 271
+      },
+      "open": 56.8,
+      "pan": {
+        "fps": 60,
+        "p95": 17.5,
+        "frames": 133
+      },
+      "zoom": {
+        "fps": 60,
+        "p95": 18.5,
+        "frames": 133
+      },
+      "active": {
+        "js": 6.7,
+        "buffers": 9.3,
+        "rendererRSS": 286.2
+      }
+    },
+    {
+      "name": "medium",
+      "baseline": {
+        "js": 5,
+        "buffers": 9.3,
+        "rendererRSS": 273
+      },
+      "open": 102.6,
+      "pan": {
+        "fps": 60,
+        "p95": 17.5,
+        "frames": 133
+      },
+      "zoom": {
+        "fps": 59.9,
+        "p95": 19.3,
+        "frames": 133
+      },
+      "active": {
+        "js": 8.9,
+        "buffers": 9.3,
+        "rendererRSS": 294.3
+      },
+      "hand": {
+        "fps": 60.1,
+        "p95": 19.7,
+        "frames": 134
+      }
+    },
+    {
+      "name": "large",
+      "baseline": {
+        "js": 5,
+        "buffers": 9.3,
+        "rendererRSS": 273.1
+      },
+      "open": 336.2,
+      "pan": {
+        "fps": 33.5,
+        "p95": 100.2,
+        "frames": 74
+      },
+      "zoom": {
+        "fps": 56.5,
+        "p95": 18.7,
+        "frames": 126
+      },
+      "active": {
+        "js": 13.1,
+        "buffers": 9.3,
+        "rendererRSS": 304.5
+      },
+      "hand": {
+        "fps": 47.7,
+        "p95": 21.6,
+        "frames": 105
+      },
+      "afterBlank": {
+        "js": 8.5,
+        "buffers": 9.3,
+        "rendererRSS": 301
+      }
+    },
+    {
+      "name": "images",
+      "baseline": {
+        "js": 5,
+        "buffers": 9.3,
+        "rendererRSS": 273.1
+      },
+      "open": 1842,
+      "pan": {
+        "fps": 60,
+        "p95": 18.5,
+        "frames": 133
+      },
+      "zoom": {
+        "fps": 59.9,
+        "p95": 18.9,
+        "frames": 133
+      },
+      "active": {
+        "js": 6.6,
+        "buffers": 40.9,
+        "rendererRSS": 443
+      },
+      "afterBlank": {
+        "js": 6,
+        "buffers": 40.9,
+        "rendererRSS": 442.1
+      },
+      "repeat": [
+        {
+          "js": 6.1,
+          "buffers": 40.9,
+          "rendererRSS": 443.6
+        },
+        {
+          "js": 6.2,
+          "buffers": 40.9,
+          "rendererRSS": 444
+        },
+        {
+          "js": 6.3,
+          "buffers": 40.9,
+          "rendererRSS": 444.3
+        }
+      ]
+    },
+    {
+      "name": "animated",
+      "baseline": {
+        "js": 5,
+        "buffers": 9.3,
+        "rendererRSS": 271.9
+      },
+      "open": 124.2,
+      "pan": {
+        "fps": 60,
+        "p95": 17.6,
+        "frames": 133
+      },
+      "zoom": {
+        "fps": 60,
+        "p95": 18.8,
+        "frames": 133
+      },
+      "play": {
+        "fps": 30,
+        "p95": 35.9,
+        "frames": 67
+      },
+      "active": {
+        "js": 16.6,
+        "buffers": 9.3,
+        "rendererRSS": 339.8
+      }
+    },
+    {
+      "name": "curves",
+      "baseline": {
+        "js": 5,
+        "buffers": 9.3,
+        "rendererRSS": 273.3
+      },
+      "open": 239.3,
+      "pan": {
+        "fps": 60,
+        "p95": 17.7,
+        "frames": 133
+      },
+      "zoom": {
+        "fps": 60,
+        "p95": 19,
+        "frames": 133
+      },
+      "active": {
+        "js": 14.6,
+        "buffers": 9.3,
+        "rendererRSS": 310.9
+      },
+      "hand": {
+        "fps": 60,
+        "p95": 18.4,
+        "frames": 133
+      },
+      "afterBlank": {
+        "js": 9.6,
+        "buffers": 9.3,
+        "rendererRSS": 302.5
+      }
+    },
+    {
+      "name": "dense",
+      "baseline": {
+        "js": 5,
+        "buffers": 9.3,
+        "rendererRSS": 273.5
+      },
+      "open": 780.1,
+      "pan": {
+        "fps": 37.7,
+        "p95": 30.7,
+        "frames": 84
+      },
+      "zoom": {
+        "fps": 34.7,
+        "p95": 51.4,
+        "frames": 77
+      },
+      "active": {
+        "js": 27.2,
+        "buffers": 9.3,
+        "rendererRSS": 341.7
+      },
+      "hand": {
+        "fps": 60,
+        "p95": 18.6,
+        "frames": 133
+      },
+      "afterBlank": {
+        "js": 20.4,
+        "buffers": 9.3,
+        "rendererRSS": 336.7
+      }
+    }
+  ],
+  "image_open_ms": [
+    1640.7,
+    1806.9,
+    2079.4,
+    2522.3,
+    2739.7
+  ],
+  "alpha4-images": [
+    1352.3,
+    1293,
+    1307.3,
+    1363.3,
+    1519.9
+  ],
+  "repeat-images": [
+    1425.2,
+    1288.4,
+    1460.6,
+    1761.9,
+    2072.5
+  ]
+}

@@ -1,3 +1,4 @@
+import { firstPage } from "./document"
 import { editable } from "./teams"
 import { createConsumer } from "@rails/actioncable"
 import type { Camera } from "@agasyanc/palka/camera"
@@ -6,7 +7,7 @@ import type { bindDocumentFiles } from "./files"
 import type { bindComments } from "./comments"
 
 type Person = { user:number, name:string }
-type State = { paths:string[], cursor:[number,number]|null, selection:string[][] }
+type State = { pageId?:string, paths:string[], cursor:[number,number]|null, selection:string[][] }
 type Message = {type:"revision",revision:number} | ({type:"self"} & Person) | {type:"comments"|"permissions"|"revoked"} |
   {type:"leave",peer:string} | ({type:"presence",peer:string,hello:boolean,sequence:number} & State & Person)
 type Peer = State & Person & {updated:number, sequence:number, element:HTMLElement}
@@ -55,13 +56,14 @@ export function bindPresence(canvas:HTMLCanvasElement,camera:Camera,editor:Retur
         people.append(avatar)
       }
     }
+    const visible = (peer:Peer)=>(peer.pageId ?? firstPage)===editor.pageId()
     function highlights() {
       scene.highlighted.clear()
-      for (const peer of peers.values()) for (const [id] of peer.selection) scene.highlighted.add(id)
+      for (const peer of peers.values()) if (visible(peer)) for (const [id] of peer.selection) scene.highlighted.add(id)
       refresh()
     }
     function move(peer:Peer) {
-      peer.element.hidden = !peer.cursor
+      peer.element.hidden = !peer.cursor || !visible(peer)
       if (!peer.cursor) return
       const {x,y} = camera.toScreen(...peer.cursor)
       peer.element.style.transform = "translate("+x+"px,"+y+"px)"
@@ -86,7 +88,7 @@ export function bindPresence(canvas:HTMLCanvasElement,camera:Camera,editor:Retur
       if (!team || !connected || !active()) return
       const world = pointer && camera.toWorld(...pointer)
       const paths = peers.size && editable(files.current().file?.role) ? editor.gesturePaths() : []
-      subscription.perform("presence",{paths,sequence:++sequence,hello,cursor:world ? [world.x,world.y] : null,selection})
+      subscription.perform("presence",{pageId:editor.pageId(),paths,sequence:++sequence,hello,cursor:world ? [world.x,world.y] : null,selection})
       last = performance.now()
       dirty = false
     }
@@ -121,7 +123,8 @@ export function bindPresence(canvas:HTMLCanvasElement,camera:Camera,editor:Retur
         peers.set(event.peer,peer)
         roster()
         highlights()
-      } else if (JSON.stringify(event.selection)!==JSON.stringify(peer.selection)) {
+      } else if (peer.pageId!==event.pageId || JSON.stringify(event.selection)!==JSON.stringify(peer.selection)) {
+        peer.pageId = event.pageId
         peer.selection = event.selection
         highlights()
       }
@@ -155,7 +158,9 @@ export function bindPresence(canvas:HTMLCanvasElement,camera:Camera,editor:Retur
       if ((dirty && peers.size) || now-last>6000) send()
       for (const [key,peer] of peers) if (now-peer.updated>22000) remove(key)
     },60)
+    let page = editor.pageId()
     function draw() {
+      if (page!==editor.pageId()) {page=editor.pageId(); dirty=true; highlights()}
       if (!team || !active()) return
       const next = editor.sharedSelection()
       const text = JSON.stringify(next)
@@ -163,6 +168,7 @@ export function bindPresence(canvas:HTMLCanvasElement,camera:Camera,editor:Retur
       outlines.replaceChildren()
       for (const peer of peers.values()) {
         move(peer)
+        if (!visible(peer)) continue
         if (peer.paths.length) {
           const transform = "translate("+camera.pan.x+" "+camera.pan.y+") scale("+camera.zoom+")"
           const stroke = color(peer.user)

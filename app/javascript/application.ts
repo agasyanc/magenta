@@ -1,3 +1,7 @@
+import { bindRulers } from "./rulers"
+import { bindInspector } from "./inspector"
+import { bindLayers } from "./layer_controls"
+import { bindPages } from "./page_controls"
 import { bindAdmin } from "./admin"
 import { bindSetup } from "./setup"
 import { bindPresence } from "./presence"
@@ -30,8 +34,12 @@ async function start() {
   let surface: Surface | null = null
   let frame = 0
   const fonts = await loadFonts(kit, canvas.dataset.fonts!.split(" "))
-  const editor = createEditor(kit, camera, canvas, refresh, fonts)
+  const editor = createEditor(kit, camera, canvas, refresh, fonts,()=>inspector.open())
   const timeline = bindTimeline(editor, refresh)
+  const pages = bindPages(editor)
+  const layers = bindLayers(editor,()=>inspector.open())
+  const inspector = bindInspector(editor)
+  const rulers=bindRulers(editor,camera,refresh)
   const token = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? ""
   const change = bindDocumentFiles(editor,editorFormats(kit,fonts),new LocalStorageAdapter(),
     canvas.dataset.files && !document.getElementById("account") ? new ServerStorageAdapter(canvas.dataset.files,token,canvas.dataset.workspace) : undefined)
@@ -77,7 +85,11 @@ async function start() {
       paint.setColor(origin)
       ctx.drawPoints(kit.PointMode.Lines, [x-r, y, x+r, y, x, y-r, x, y+r], paint)
     }
+    pages()
     editor.draw(ctx, ratio, timeline())
+    layers()
+    inspector.sync()
+    rulers()
     comments.draw()
     presence.draw()
     const region = controls.zoomBox

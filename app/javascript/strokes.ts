@@ -139,3 +139,50 @@ export function svgStroke(kit:CanvasKit, layer: Stroke, shape: Shape, d:string, 
     def:`<defs><mask id="${id}" maskUnits="userSpaceOnUse" ${area}><rect ${area} fill="white"/><path fill-rule="${rule}" fill="black" d="${d}"/></mask></defs>`
   }
 }
+
+// Skia's short dash API supports just one on/off pair. Walk longer cycles
+// by distance, keeping the cubic pieces as curves.
+function dashedPath(kit:CanvasKit,path:Path,layer:Stroke) {
+  const pattern=layer.dash.length%2 ? [...layer.dash,...layer.dash] : layer.dash
+  if (pattern.length===2) return path.makeDashed(pattern[0],pattern[1],layer.dashOffset)
+  const cycle=pattern.reduce((a,b)=>a+b,0)
+  const iter=new kit.ContourMeasureIter(path,false,2)
+  const builder=new kit.PathBuilder()
+  let steps=0
+  try {
+    for (let contour=iter.next();contour;contour=iter.next()) {
+      try {
+        const length=contour.length()
+        let position=-((layer.dashOffset%cycle+cycle)%cycle),i=0
+        while (position<length) {
+          if (++steps>100000) throw new Error("Too many dash segments")
+          const end=position+pattern[i%pattern.length]
+          if (!(i%2) && end>0) {
+            const piece=contour.getSegment(Math.max(0,position),Math.min(length,end),true)
+            if (piece) {builder.addPath(piece);piece.delete()}
+          }
+          position=end
+          i++
+        }
+      } finally {contour.delete()}
+    }
+    return builder.detach()
+  } finally {builder.delete();iter.delete()}
+}
+
+export function strokeOutline(kit:CanvasKit,path:Path,shape:Shape,layer:Stroke) {
+  const side=positionOf(layer,shape)
+  const axis=dashAxis(kit,path,layer,side)
+  let dashed:Path|null=null
+  try {
+    if (layer.dash.length) {
+      dashed=dashedPath(kit,axis ?? path,layer)
+      if (!dashed) return
+    }
+    const outline=(dashed ?? axis ?? path).makeStroked(skiaStyle(kit,layer,axis ? "center" : side))
+    if (!outline || side==="center") return outline
+    try {
+      return kit.Path.MakeFromOp(outline,path,side==="inside" ? kit.PathOp.Intersect : kit.PathOp.Difference)
+    } finally {outline.delete()}
+  } finally {dashed?.delete();axis?.delete()}
+}

@@ -1,0 +1,40 @@
+import { test } from "node:test"
+import assert from "node:assert/strict"
+import { chromium } from "playwright-core"
+import { join, until, rectangle, snapshot } from "./team.mjs"
+
+test("two editors share a library and detach a cross-page instance",async t=>{
+  const browser=await chromium.launch({channel:"chrome",args:["--enable-unsafe-swiftshader"]})
+  t.after(()=>browser.close())
+  const errors=[]
+  const a=await join(browser,"alex",errors), b=await join(browser,"mira",errors)
+  await a.page.waitForSelector("#participants span:nth-child(2)")
+  const action=(p,name)=>p.locator("#layers").getByRole("button",{name,exact:true}).click()
+  for (const {page} of [a,b]) await page.click("#layers-toggle")
+  await rectangle(a.page,350,230)
+  await a.page.keyboard.press("Control+a")
+  await action(a.page,"Component")
+  await b.page.waitForSelector('.layer-row[data-kind="component"]')
+  await b.page.click("#pages")
+  await b.page.getByText("+ New page",{exact:true}).click()
+  await action(b.page,"Insert")
+  await b.page.waitForSelector('.layer-row[data-kind="instance"]')
+  await until(async()=> (await a.server()).objects.some(i=>i.instanceOf),"server instance")
+  const data=await a.server()
+  assert.equal(data.version,14)
+  assert.equal(data.objects.length,3)
+  assert.equal(data.objects[2].instanceOf,data.objects[0].id)
+  assert.notEqual(data.objects[2].pageId,data.objects[0].pageId)
+  await action(b.page,"Go to original")
+  await b.page.waitForSelector('.layer-row[data-kind="component"][aria-selected="true"]')
+  await b.page.click("#pages")
+  await b.page.locator("#page-list").getByRole("button",{name:"Page 2",exact:true}).click()
+  await b.page.locator('.layer-row[data-kind="instance"] .layer-name').click()
+  await action(b.page,"Detach")
+  await until(async()=> (await a.server()).objects.length===4,"detached artwork")
+  await until(()=>a.reads.some(r=>r.delta?.objects?.put?.some(i=>i.parentId===data.objects[2].id)),"detached child delta")
+  const file=await snapshot(a.page)
+  assert.equal(file.objects[2].instanceOf,undefined)
+  assert.equal(file.objects[3].parentId,file.objects[2].id)
+  assert.deepEqual(errors,[])
+})
