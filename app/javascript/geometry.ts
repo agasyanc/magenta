@@ -10,7 +10,7 @@ import { fitCurveSegmentAdaptively, cubicPoint, newtonNearestT, splitCubic, doug
 import type { CanvasKit } from "canvaskit-wasm"
 
 export type Anchor = { id?: string, p: Point, radius?:number, smoothing?:number, left?: Point, right?: Point, free?: boolean }
-export type Contour = { id?: string, nodes: Anchor[], closed: boolean }
+export type Contour = { widths?:import("./width_profile").WidthPoint[], id?: string, nodes: Anchor[], closed: boolean }
 export type Shape = Animated & { primitive?:Primitive, appearance?: Appearance, paths: Contour[], fill?: boolean, evenOdd?: boolean, width?: number, lastWidth?: number }
 export const nodes = (shape: Shape) => shape.paths.flatMap(path => path.nodes)
 
@@ -52,16 +52,17 @@ export function brush(points: Point[], zoom: number): Anchor[] {
 }
 
 const xy = (p: Point) => `${p.x} ${p.y}`
-export function pathData(shape: Shape) {
+export function pathData(shape: Shape, project?:(p:Point)=>Point) {
+  const coord=project ? (p:Point)=>xy(project(p)) : xy
   return shape.paths.map(path => {
     const {nodes,closed}=roundedPath(path)
-    let d = "M" + xy(nodes[0].p)
+    let d = "M" + coord(nodes[0].p)
     for (let i = 1; i < nodes.length + Number(closed); i++) {
       const a = nodes[i - 1], b = nodes[i % nodes.length]
       if (a.right || b.left) {
-        d += "C" + xy(a.right ? a.p.add(a.right) : a.p) + " " +
-          xy(b.left ? b.p.add(b.left) : b.p) + " " + xy(b.p)
-      } else d += "L" + xy(b.p)
+        d += "C" + coord(a.right ? a.p.add(a.right) : a.p) + " " +
+          coord(b.left ? b.p.add(b.left) : b.p) + " " + coord(b.p)
+      } else d += "L" + coord(b.p)
     }
     return d + (closed ? "Z" : "")
   }).join(" ")
@@ -219,12 +220,20 @@ export function parsePaste(kit: CanvasKit, text: string, center: Point, assets: 
 export function reverse(path: Contour, shape?: Shape) {
   if (shape?.tracks) {
     const ids = new Set(path.nodes.map(n=>n.id))
+    const widths=new Set(path.widths?.map(p=>p.id))
     shape.tracks = shape.tracks.map(track=>{
       const [kind,id,side,axis] = track.path
+      if (kind==="widthPoint" && widths.has(id)) {
+        if (side==="at") return {...track,keys:track.keys.map(k=>({...k,value:1-Number(k.value)}))}
+        return {...track,path:[kind,id,side==="left" ? "right" : "left"]}
+      }
       if (kind!=="node" || !ids.has(id) || (side!=="left" && side!=="right")) return track
       return {...track,path:[kind,id,side==="left"?"right":"left",axis]}
     })
   }
+  if (path.widths) path.widths=path.widths.map(({id,at,left,right})=>({
+    id,at:path.closed && at===0 && path.widths?.at(-1)?.at!==1 ? 0 : 1-at,left:right,right:left
+  })).sort((a,b)=>a.at-b.at)
   path.nodes.reverse()
   if (path.closed && path.nodes.length) path.nodes.unshift(path.nodes.pop()!)
   for (const n of path.nodes) [n.left, n.right] = [n.right, n.left]

@@ -1,6 +1,7 @@
 import { Color, applyColorChange } from "@agasyanc/palka/color"
 import { applyNumberChange } from "@agasyanc/palka/number"
 import { ColorInput, Input, NumberInput, Toggle } from "@agasyanc/palka/ui"
+import type { Point } from "@agasyanc/palka/geometry"
 import type { Camera } from "@agasyanc/palka/camera"
 import type { FrameObject } from "./document"
 import { blockCorners } from "./images"
@@ -45,7 +46,7 @@ export function frameControls(camera:Camera,commit:(update:()=>void)=>void,refre
   heading.textContent = "Frame"
   panel.append(heading,name.root,dimensions,color.root,clip.element)
   const tags = new Map<FrameObject,HTMLElement>()
-  function show(items:Item[],selected?:FrameObject) {
+  function show(items:Item[],selected?:FrameObject,layer?:{members:Set<Item>,project:(p:Point)=>Point}) {
     if (current!==selected) draft=undefined
     current=selected
     panel!.hidden=!current
@@ -62,8 +63,9 @@ export function frameControls(camera:Camera,commit:(update:()=>void)=>void,refre
       if (frame.type!=="frame") continue
       let tag=tags.get(frame)
       if (!tag) { tag=document.createElement("span"); labels!.append(tag); tags.set(frame,tag) }
-      const p=blockCorners(frame)[0].p
-      tag.hidden=!!frame.parentId && !visibleAt(items,p).includes(frame)
+      const corner=blockCorners(frame)[0].p
+      const p=layer?.members.has(frame) ? layer.project(corner) : corner
+      tag.hidden=!!frame.parentId && !visibleAt(items,corner).includes(frame)
       if (tag.textContent!==frame.name) tag.textContent=frame.name
       tag.classList.toggle("selected",frame===current)
       tag.style.transform="translate("+ (camera.pan.x+p.x*camera.zoom)+"px,"+(camera.pan.y+p.y*camera.zoom-22)+"px)"

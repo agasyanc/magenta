@@ -6,7 +6,7 @@ import { ink } from "./appearance"
 import { NumberInput, Select, Toggle, placePopover } from "@agasyanc/palka/ui"
 import { applyNumberChange } from "@agasyanc/palka/number"
 import type { StylePatch } from "./text_runs"
-import type { Matrix } from "@agasyanc/palka/geometry"
+import type { Matrix, Point } from "@agasyanc/palka/geometry"
 import type { Camera } from "@agasyanc/palka/camera"
 import { runsOf, commonStyle, formatRange, replaceText, styleAt } from "./text_runs"
 import type { CharacterStyle, TextObject } from "./document"
@@ -213,7 +213,7 @@ export function textControls(camera: Camera, change: (t: TextObject, update: () 
       format(s=>s.weight===undefined ? {bold:!active} : {bold:!active,weight:active?400:700})
     }
   }
-  function show(t?: TextObject, matrix?: Matrix, boundaryHeight?: number) {
+  function show(t?: TextObject, matrix?: Matrix, boundaryHeight?: number, project?:(p:Point)=>Point) {
     animated = !!matrix
     if (t !== current) color?.cancel()
     current = t
@@ -243,10 +243,10 @@ export function textControls(camera: Camera, change: (t: TextObject, update: () 
       field.sync(value === undefined ? "mixed" : Math.round(value * 100) / 100)
     })
     const points = blockCorners(t).map(({p}) => {
-      const q = matrix?.transformPoint(p) ?? p
+      const q = project?.(p) ?? matrix?.transformPoint(p) ?? p
       return camera.toScreen(q.x,q.y)
     })
-    const pivot = matrix?.transformPoint(t.center) ?? t.center
+    const pivot = project?.(t.center) ?? matrix?.transformPoint(t.center) ?? t.center
     const center = camera.toScreen(pivot.x,pivot.y)
     const top = Math.min(...points.map(p => p.y)), bottom = Math.max(...points.map(p => p.y))
     const position = placePopover({

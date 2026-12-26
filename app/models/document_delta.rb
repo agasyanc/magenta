@@ -4,7 +4,7 @@ class DocumentDelta
   class Invalid < StandardError; end
   class Unsupported < StandardError; end
 
-  MAX_VERSION = 34
+  MAX_VERSION = 35
   SYNC_VERSIONS = (12..MAX_VERSION).to_a.freeze
   ENVELOPE_PRESETS = %w[Arc Bulge Wave Flag Fish Perspective].freeze
   COLLECTIONS = %w[objects assets pages].freeze
@@ -20,12 +20,16 @@ class DocumentDelta
       before = base.index(key)
       after = target.index(key)
       change = {}
-      removed = before.keys - after.keys
-      changed = after.reject { |id, item| before[id] == item }
-      change["remove"] = removed if removed.any?
-      change["put"] = changed.values if changed.any?
-      natural = (before.keys - removed) + (after.keys - before.keys)
-      change["order"] = after.keys unless natural == after.keys
+      old_ids = before.keys
+      new_ids = after.keys
+      unless old_ids == new_ids
+        removed = old_ids - new_ids
+        change["remove"] = removed if removed.any?
+        natural = (old_ids - removed) + (new_ids - old_ids)
+        change["order"] = new_ids unless natural == new_ids
+      end
+      changed = after.filter_map { |id, item| item unless before[id] == item }
+      change["put"] = changed if changed.any?
       delta[key] = change if change.any?
     end
     delta["library"] = target.document["library"] if base.document["library"] != target.document["library"]
@@ -63,9 +67,13 @@ class DocumentDelta
       raise Invalid if removed.intersect?(replacements.keys)
       removed.each { |id| items.delete(id) { raise Invalid } }
       items.merge!(replacements)
-      order = ids(change.fetch("order", items.keys))
-      raise Invalid unless order.size == items.size
-      document[key] = order.map { |id| items.fetch(id) { raise Invalid } }
+      if change.key?("order")
+        order = ids(change["order"])
+        raise Invalid unless order.size == items.size
+        document[key] = order.map { |id| items.fetch(id) { raise Invalid } }
+      else
+        document[key] = items.values
+      end
     end
     if delta.key?("version")
       raise Invalid unless SYNC_VERSIONS.include?(delta["version"])
@@ -128,6 +136,7 @@ class DocumentDelta
         raise Invalid unless item["maskId"].is_a?(String) && objects.dig(item["maskId"], "parentId") == item["id"]
         raise Invalid if item.key?("maskInverted") && item["maskInverted"] != true
       end
+      validate_widths(item) if item["type"] == "vector" && item["paths"].is_a?(Array)
       validate_layer(item, pages) if item.key?("hidden") || item.key?("locked") || item.key?("layerName")
       parent = item["parentId"]
       depth = parent ? containers.fetch(parent) { raise Invalid } + 1 : 0
@@ -592,6 +601,36 @@ class DocumentDelta
         raise Invalid if key == "count" && !(value.is_a?(Integer) && value.between?(2, 128))
         raise Invalid if key == "width" && value.negative?
         raise Invalid if %w[angle sweep].include?(key) && value.abs > 360
+      end
+    end
+
+    def validate_widths(item)
+      ids = Set.new
+      item["paths"].each do |path|
+        next unless path.is_a?(Hash) && path.key?("widths")
+        samples = path["widths"]
+        raise Invalid unless document["version"] >= 35 && samples.is_a?(Array) && samples.length.between?(1, 1024)
+        previous = -1
+        samples.each do |sample|
+          raise Invalid unless sample.is_a?(Hash) && sample["id"].is_a?(String) && sample["id"].present? && ids.add?(sample["id"])
+          at = sample["at"]
+          raise Invalid unless at.is_a?(Numeric) && at.between?(0, 1) && at > previous
+          raise Invalid unless sample.values_at("left", "right").all? { |n| n.is_a?(Numeric) && n.between?(0, 1000) }
+          previous = at
+        end
+      end
+      channels = Set.new
+      Array(item["tracks"]).each do |track|
+        next unless track.is_a?(Hash) && track["path"].is_a?(Array) && track["path"].first == "widthPoint"
+        address = track["path"]
+        raise Invalid unless address.size == 3 && ids.include?(address[1]) && %w[at left right].include?(address[2]) && channels.add?(address)
+        limit = address[2] == "at" ? 1 : 1000
+        keys = track["keys"]
+        raise Invalid unless keys.is_a?(Array) && keys.any?
+        keys.each do |key|
+          raise Invalid unless key.is_a?(Hash) && key["time"].is_a?(Numeric) && key["time"].finite? && key["time"] >= 0
+          raise Invalid unless key["value"].is_a?(Numeric) && key["value"].between?(0, limit)
+        end
       end
     end
 

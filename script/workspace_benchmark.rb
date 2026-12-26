@@ -21,7 +21,7 @@ module WorkspaceBenchmark
 
   def browser(root, env)
     checkouts = { "current" => root }
-    %w[alpha.4 alpha.2].each do |tag|
+    %w[alpha.5 alpha.4 alpha.2].each do |tag|
       dir = File.join(root, tag)
       Dir.mkdir(dir)
       tar = File.join(root, "#{tag}.tar")

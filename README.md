@@ -8,10 +8,13 @@ editor without an account and keep editable files on your own device.
 
 [Editor guide](docs/editor.md) · [Roadmap](ROADMAP.md) · [Architecture](docs/architecture.md) · [Document format](docs/document.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
 
-**0.1.0-alpha.5 preview** · [Release notes](CHANGELOG.md) · [Upgrade and rollback](docs/alpha-5-upgrade.md)
+**0.1.0-alpha.6 preview** · [Release notes](CHANGELOG.md) · [Upgrade and rollback](docs/alpha-6-upgrade.md)
 
 Keep a separate copy of important work. Before updating an existing
 installation, follow the [backup and upgrade steps](docs/editor.md#upgrading-an-existing-installation).
+
+Press **W** to shape [variable-width strokes](docs/editor.md#width-tool)
+and animate the position and thickness of individual width points.
 
 Organize a document with [pages](docs/editor.md#pages), [components](docs/editor.md#components)
 and [auto layout](docs/editor.md#auto-layout). Edit [vector effects](docs/editor.md#vector-effects)

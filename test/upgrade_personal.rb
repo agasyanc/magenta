@@ -5,8 +5,9 @@ require "open3"
 require "tmpdir"
 
 legacy = ARGV.include?("--alpha1")
-from_four = ARGV.include?("--alpha4")
-tag = "v0.1.0-" + (from_four ? "alpha.4" : legacy ? "alpha.1" : ARGV.include?("--alpha3") ? "alpha.3" : "alpha.2")
+from_five = ARGV.include?("--alpha5")
+from_four = from_five || ARGV.include?("--alpha4")
+tag = "v0.1.0-" + (from_five ? "alpha.5" : from_four ? "alpha.4" : legacy ? "alpha.1" : ARGV.include?("--alpha3") ? "alpha.3" : "alpha.2")
 Dir.mktmpdir("magenta-personal-") do |dir|
   old, current, rollback = %w[original candidate rollback].map { |name| File.join(dir, name) }
   archive = File.join(dir, "source.tar")
@@ -90,11 +91,14 @@ Dir.mktmpdir("magenta-personal-") do |dir|
         raise unless User.sole.session_version.zero? && AdminEvent.count.zero?
         file = ServerFile.sole
         book = JSON.parse(file.snapshots.read)
-        book["version"] = 13
+        book["version"] = 35
         book["pages"] = [ { "id" => "original", "name" => "Original" }, { "id" => "new", "name" => "New" } ]
         book["pages"].first["timeline"] = book.delete("timeline") if book.key?("timeline")
         book["objects"].each { |item| item["pageId"] = "original" }
-        file.update!(name: "Only in alpha.5", content: book.to_json)
+        book["objects"] << { type: "vector", id: "stroke", pageId: "new", fill: false, width: 2,
+          paths: [ { id: "path", closed: false, nodes: [ { id: "a", p: { x: 0, y: 0 } }, { id: "b", p: { x: 100, y: 0 } } ],
+            widths: [ { id: "middle", at: 0.5, left: 7, right: 3 } ] } ] }
+        file.update!(name: "Only in alpha.6", content: book.to_json)
         raise unless ServerFile.sole.versions.count == 3
       CODE
       backup = rails(target, "runner", <<~'CODE')
@@ -107,15 +111,17 @@ Dir.mktmpdir("magenta-personal-") do |dir|
       rails(target, "runner", <<~'CODE')
         file = ServerFile.sole
         raise unless RecentDocument.sole.server_file_id == file.id
-        raise unless file.name == "Only in alpha.5" && file.versions.count == 3 && WorkspaceResource.count.zero?
-        raise unless JSON.parse(file.snapshots.read).fetch("pages").size == 2
+        raise unless file.name == "Only in alpha.6" && file.versions.count == 3 && WorkspaceResource.count.zero?
+        book = JSON.parse(file.snapshots.read)
+        raise unless book.fetch("pages").size == 2 && book.fetch("version") == 35
+        raise unless book.dig("objects", -1, "paths", 0, "widths", 0, "left") == 7
         file.versions.each do |revision|
           raise unless JSON.parse(file.snapshots.read_version(revision)).dig("assets", 0, "data") == "AQID"
         end
         file.snapshots.restore!(file.versions.first)
         raise unless file.reload.versions.count == 4 && WorkspaceResource.count == 1
       CODE
-      puts "Personal alpha.5 · upgraded, restored standalone backup and saved an older version"
+      puts "Personal alpha.6 · upgraded, restored standalone backup and saved an older version"
     else
       rails(target, "runner", <<~CODE)
         raise unless ActiveRecord::Base.connection.table_exists?(:login_sessions) == #{from_four}

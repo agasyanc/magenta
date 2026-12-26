@@ -33,11 +33,27 @@ export function setTextSizing(t: TextObject, mode: TextSizing) {
 
 type Layout = { paragraph: Paragraph, width: number, height: number, key: string }
 export function textLayout(kit: CanvasKit, fonts: TypefaceFontProvider) {
-  const cache = new Map<string, Layout>()
+  // Paragraphs are immutable after layout. Repeated labels can share the
+  // same shaped glyphs, including when a group changes scale.
+  type Entry=Layout & {users:number}
+  const cache = new Map<string, Entry>()
+  const shared = new Map<string, Entry>()
+  function release(entry:Entry) {
+    if (--entry.users) return
+    shared.delete(entry.key)
+    entry.paragraph.delete()
+  }
   function paragraphLayout(t: TextObject) {
     const key = JSON.stringify([t.color,t.family,t.bold,t.size,t.leading,t.tracking,t.align,t.column,t.text,t.runs,t.weight,t.fontWidth,t.opticalSize,t.italic,t.kerning,t.ligatures])
     const old = cache.get(t.id)
     if (old?.key === key) return old
+    const existing=shared.get(key)
+    if (existing) {
+      if (old) release(old)
+      existing.users++
+      cache.set(t.id,existing)
+      return existing
+    }
     function face(s: CharacterStyle) {
       return new kit.TextStyle({ fontFamilies: [faceName(s)], fontSize: s.size,
         fontFeatures: [{name:"kern",value:s.kerning===false ? 0 : 1},{name:"liga",value:s.ligatures===false ? 0 : 1}],
@@ -64,8 +80,9 @@ export function textLayout(kit: CanvasKit, fonts: TypefaceFontProvider) {
     const width = t.column ?? Math.max(t.size * 0.6, Math.ceil(paragraph.getMaxIntrinsicWidth() + 0.1))
     if (!t.column) paragraph.layout(width)
     const height = Math.max(1, paragraph.getHeight())
-    const result = { key, paragraph, width, height }
-    old?.paragraph.delete()
+    const result = { key, paragraph, width, height, users:1 }
+    if (old) release(old)
+    shared.set(key,result)
     cache.set(t.id, result)
     return result
   }
@@ -128,7 +145,7 @@ export function textLayout(kit: CanvasKit, fonts: TypefaceFontProvider) {
 
   function retain(ids: Set<string>) {
     for (const [id, entry] of cache) if (!ids.has(id)) {
-      entry.paragraph.delete()
+      release(entry)
       cache.delete(id)
     }
   }

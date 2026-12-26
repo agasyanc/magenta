@@ -158,11 +158,16 @@ export function adopt(items:Item[],frame:FrameObject,scope?:string) {
 }
 
 export function reparent(items:Item[],roots:Item[],scope?:string) {
+  if (!roots.length) return
+  const containers=items.filter(container)
+  if (!containers.length) return
   const moving = subtree(items,roots)
+  if (moving.size===items.length && roots.every(item=>item.parentId===scope)) return
+  const ids=new Set(roots.map(item=>item.id))
   for (const item of roots) {
-    if (item.parentId && roots.some(root=>root.id===item.parentId)) continue
+    if (item.parentId && ids.has(item.parentId)) continue
     const center = item.type==="vector" ? bounds(extent(item)).center : item.center
-    const parent = frameAt(items,center,moving)
+    const parent = frameAt(containers,center,moving)
     // A frame must fit before joining a new parent. Allow existing children
     // to overlap an edge without losing their current parent.
     const fits = !parent || item.type!=="frame" || item.parentId===parent.id || extent(item).every(p=>contains(parent,p))
@@ -189,10 +194,14 @@ export function framePath(frame:FrameObject|GroupObject) {
 // Capture each descendant once. During group transforms project its original
 // geometry through the old and new frame bases, including reflections.
 export function followFrames(items:Item[],selected:Set<Block>) {
-  const transforms = [...selected].flatMap(frame=>{
-    if (!container(frame)) return []
-    const contents = subtree(items,[frame])
-    contents.delete(frame)
+  const roots=[...selected].filter(container)
+  if (!roots.length) return ()=>{}
+  const children=childrenOf(items)
+  const transforms = roots.map(frame=>{
+    const contents = new Set(children.get(frame.id))
+    for (const child of contents) {
+      if (container(child)) for (const item of children.get(child.id) ?? []) contents.add(item)
+    }
     const group = groupBlocks(new Set([...contents].filter((i):i is Block=>i.type!=="vector")))
     const vectors = [...contents].flatMap(i=>i.type==="vector"?shapeKnots(i):[])
     const effects=[frame,...contents].flatMap(item=>{
@@ -202,7 +211,7 @@ export function followFrames(items:Item[],selected:Set<Block>) {
     })
     const project = affine([...vectors,...group.points])
     const {center,rotation,width,height,flipY,shear}=frame
-    return [()=>{
+    return ()=>{
       project(center,v=>{
         const local = v.rotate(-rotation)
         const y = local.y*frame.height/height*(!!flipY===!!frame.flipY ? 1 : -1)
@@ -211,7 +220,7 @@ export function followFrames(items:Item[],selected:Set<Block>) {
       })
       group.apply()
       for (const update of effects) update()
-    }]
+    }
   })
   return ()=>transforms.forEach(update=>update())
 }

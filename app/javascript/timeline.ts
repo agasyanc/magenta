@@ -200,7 +200,13 @@ export function bindTimeline(editor: ReturnType<typeof createEditor>, refresh: (
     animation.setTiming({ ...timing, loop },scope)
     sync()
   } })
+  const widthTool=new Toggle({element:get<HTMLButtonElement>("#tl-width"),onChange(enabled) {
+    if (enabled) path.pressed=false
+    panel.focus({preventScroll:true})
+    refresh()
+  }})
   const path = new Toggle({element:get<HTMLButtonElement>("#tl-path"),onChange(enabled) {
+    if (enabled) widthTool.pressed=false
     const id = keys.ownerId()
     if (enabled && id && !motionPath(animation.tracks(id)).segments.length)
       notify("Move the object at a different time to create a path.")
@@ -225,6 +231,8 @@ export function bindTimeline(editor: ReturnType<typeof createEditor>, refresh: (
   function open(show: boolean) {
     if (show && !animation.startPreview()) return
     animate.pressed = show
+    widthTool.pressed=show && animation.widthMode()
+    if (widthTool.pressed) path.pressed=false
     document.body.classList.toggle("animating", show)
     panel.hidden = !show
     if (show) {
@@ -277,6 +285,11 @@ export function bindTimeline(editor: ReturnType<typeof createEditor>, refresh: (
     if (e.ctrlKey || e.metaKey || e.altKey) return
     const step = (e.shiftKey ? 10 : 1) / timing.fps
     switch (e.code) {
+      case "KeyW": case "KeyV":
+        widthTool.pressed=e.code==="KeyW"
+        path.pressed=false
+        refresh()
+        break
       case "Escape": open(false); break
       case "Space": if (!e.repeat) togglePlayback(); break
       case "ArrowLeft": seek(time - step); break
@@ -295,7 +308,7 @@ export function bindTimeline(editor: ReturnType<typeof createEditor>, refresh: (
     if (origin === undefined) keys.update()
     const id = keys.ownerId()
     animation.autoKey(origin === undefined && id ? {
-      id,time,members,select:keys.selectObject,
+      id,time,members,select:keys.selectObject,width:widthTool.pressed,
       motion:path.pressed ? {
         seek(at) {
           const axis = animation.tracks(id).find(t=>t.path[0]==="transform" && ["x","y"].includes(t.path[1]) &&

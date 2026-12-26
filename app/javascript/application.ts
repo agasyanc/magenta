@@ -54,6 +54,7 @@ async function start() {
     const height = Math.round(canvas.clientHeight * ratio)
     if (!width || !height) return
     if (!surface || canvas.width !== width || canvas.height !== height) {
+      editor.clearRasterCache()
       surface?.dispose()
       canvas.width = width
       canvas.height = height

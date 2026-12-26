@@ -1,6 +1,6 @@
 import { Effect, effectNames, effects, type EffectKind } from "./effects"
+import { applyWidthPreset, widthPreset } from "./width_profile"
 import { strokeControls } from "./stroke_controls"
-import { closedShape } from "./strokes"
 import { textureControls } from "./texture_controls"
 import { isTexture, type TextureKind } from "./texture"
 import type { TextureEditor } from "./texture_editor"
@@ -16,8 +16,9 @@ import { newId, type VectorObject } from "./document"
 
 export function syncColors(field: ColorInput, colors: readonly Color[]) {
   const first = colors[0]
+  const hex=first.toHexString()
   field.sync(first, {
-    rgb: colors.some(c => c.toHexString() !== first.toHexString()),
+    rgb: colors.some(c => c!==first && c.toHexString() !== hex),
     alpha: colors.some(c => c.alpha !== first.alpha)
   })
 }
@@ -27,7 +28,7 @@ type Edit = (stack: Appearance, layer: Layer, index: number) => Appearance
 export function appearanceControls(panel: HTMLElement, change: (update: () => void) => void, refresh: () => void,
   gradient: GradientEditor, move: () => void, bitmap: TextureEditor,
   setTexture: (shapes:VectorObject[], ids:string[], kind:TextureKind, source:File|string) => void,
-  assets: () => ImageAsset[]) {
+  assets: () => ImageAsset[], animating:()=>boolean) {
   const preview = new Map<VectorObject, Appearance>()
   let selected: VectorObject[] = []
   let previous: Appearance[] = []
@@ -256,7 +257,11 @@ export function appearanceControls(panel: HTMLElement, change: (update: () => vo
     if (width) fields.append(width.root)
     section.append(fields)
     const syncStroke = kind === "stroke" ? strokeControls(section,patch =>
-      edit((stack,item) => item instanceof Stroke ? stack.update(item.id,patch(item)) : stack)
+      edit((stack,item) => item instanceof Stroke ? stack.update(item.id,patch(item)) : stack),
+      name=>change(()=>{
+        for (const shape of selected) for (const path of shape.paths)
+          if (path.nodes.length>1) applyWidthPreset(path,name,newId)
+      }),animating
     ) : undefined
     sync.push(() => {
       const entries = items()
@@ -298,7 +303,7 @@ export function appearanceControls(panel: HTMLElement, change: (update: () => vo
   function updateFields() {
     const { mixed, rows } = sharedLayers(previous)
     const counts = previous.map(stack=>effects(stack).length)
-    const count = Math.min(...counts)
+    const count = counts.reduce((a,b)=>Math.min(a,b),Infinity)
     const mixedEffects = counts.some(n=>n!==count)
     const key = JSON.stringify([mixed,rows,count,mixedEffects])
     if (key !== structure) {
@@ -319,7 +324,8 @@ export function appearanceControls(panel: HTMLElement, change: (update: () => vo
     panel.hidden = !shapes.length
     const target = gradient.target(shapes)
     const key = target ? JSON.stringify([target.layer.id,target.stop.id]) : bitmap.target(shapes)?.layer.id ?? ""
-    const closed = shapes.map(shape=>closedShape(shape) ? "1" : "0").join("")
+    const closed = shapes.map(shape=>shape.paths.map(p=>
+      (p.closed ? "C" : "O")+(p.nodes.length>1 ? widthPreset(p) : "-")).join(",")).join("|")+animating()
     if (closedKey === closed && shownAssets === assets() && key === focusedStop && shapes.length === selected.length && shapes.every((shape,i) =>
       shape === selected[i] && appearance(shape) === previous[i])) return
     if (shapes.length !== selected.length || shapes.some((shape,i) => shape !== selected[i])) {

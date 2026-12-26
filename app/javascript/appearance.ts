@@ -21,6 +21,10 @@ export function layers(stack: Appearance) {
 // Match from the front so the top stroke stays editable even if only
 // some selected objects have additional strokes underneath it.
 export function sharedLayers(stacks: Appearance[]) {
+  if (stacks.length && stacks.every(stack=>stack===stacks[0])) {
+    const rows=layers(stacks[0]).map(({kind},i)=>({kind,indices:Array<number>(stacks.length).fill(i)}))
+    return {mixed:false,rows:rows.reverse()}
+  }
   const keys = stacks.map(stack => {
     const counts = { fill: 0, stroke: 0 }
     return layers(stack).slice().reverse().map(({kind}) => kind + counts[kind]++).reverse()
@@ -136,7 +140,7 @@ export function svgLayers(kit: CanvasKit, shape: Shape, d: string, textures: Tex
     }
     const style = layer instanceof Stroke ? svgStroke(kit,layer,shape,d,rgb,padding) : {attrs:`fill="${rgb}"`,def:"",geometry:d}
     const original = style.geometry === d ? "" : ` data-magenta-path="${d}"`
-    return def + style.def + `<path ${style.attrs} ${attrs}${meta}${original}${open} fill-rule="${rule}" d="${style.geometry}"/>`
+    return def + style.def + `<path ${style.attrs} ${attrs}${meta}${original}${open} fill-rule="${style.fillRule ?? rule}" d="${style.geometry}"/>`
   }).join("")
   if (effects(stack).some(e=>e.visible)) {
     const path = kit.Path.MakeFromSVGString(d)

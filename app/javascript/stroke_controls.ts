@@ -2,6 +2,7 @@ import type { Stroke } from "@agasyanc/palka/appearance"
 import { Input, NumberInput, Select } from "@agasyanc/palka/ui"
 import { applyNumberChange } from "@agasyanc/palka/number"
 import { closedShape, positionOf, type StrokeEdit } from "./strokes"
+import { supportsPreset, widthPreset, widthPresets, type WidthPreset } from "./width_profile"
 import type { Shape } from "./geometry"
 
 function pattern(s:Stroke) {
@@ -16,7 +17,7 @@ export function parseDashes(value:string) {
   return values
 }
 
-export function strokeControls(section:HTMLElement, edit:(patch:(s:Stroke)=>StrokeEdit)=>void) {
+export function strokeControls(section:HTMLElement, edit:(patch:(s:Stroke)=>StrokeEdit)=>void, apply:(name:WidthPreset)=>void, animating:()=>boolean) {
   const root = document.createElement("div")
   root.className = "stroke-options"
   section.append(root)
@@ -46,6 +47,10 @@ export function strokeControls(section:HTMLElement, edit:(patch:(s:Stroke)=>Stro
     const box = field(name,control.root)
     return {box,control,get}
   }
+  const profile=new Select<WidthPreset|"Custom">({label:"Stroke width profile",hideLabel:true,placeholder:"Mixed",
+    onChange:name=>{if (name!=="Custom") apply(name);profile.element.blur()}})
+  const profileBox=field("Width profile",profile.root,3)
+  let allowTaper:boolean|undefined
   const position = select("Position",["center","inside","outside"] as const,value=>({position:value}))
   const cap = select("Cap",["butt","round","square"] as const,value=>({cap:value}))
   const join = select("Join",["miter","round","bevel"] as const,value=>({join:value}))
@@ -74,6 +79,17 @@ export function strokeControls(section:HTMLElement, edit:(patch:(s:Stroke)=>Stro
       const first = read(strokes[0])
       return strokes.every(s=>read(s)===first) ? first : null
     }
+    const paths=shapes.flatMap(s=>s.paths).filter(p=>p.nodes.length>1)
+    const open=paths.every(p=>supportsPreset(p,"Taper start"))
+    if (allowTaper!==open) {
+      allowTaper=open
+      profile.setOptions([...widthPresets.map(value=>({value,label:value,disabled:!paths.every(p=>supportsPreset(p,value))})),
+        {value:"Custom",label:"Custom",disabled:true}])
+    }
+    const names=paths.map(widthPreset)
+    profile.sync(names.every(n=>n===names[0]) ? names[0] ?? null : null)
+    profile.disabled=!paths.length || animating()
+    profileBox.title=animating() ? "Edit profiles outside Animate" : profile.disabled ? "Requires a path with at least two anchors" : "Shared by all strokes on each path"
     const closed = shapes.every(closedShape)
     position.control.disabled = !closed
     position.box.title = closed ? "" : "Inside and outside require closed paths"

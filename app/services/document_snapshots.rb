@@ -15,11 +15,14 @@ class DocumentSnapshots
   end
 
   def read_version(version)
+    expand_version(version, {})
+  end
+
+  private def expand_version(version, originals)
     raise ActiveRecord::RecordNotFound unless @file.persisted? && version.server_file_id == @file.id
 
     return version.content unless version.portable_digest
 
-    originals = {}
     entries = version.revision_assets.includes(workspace_resource: :blob).order(:insertion_offset).map do |binding|
       resource = binding.workspace_resource
       raise SnapshotAssets::Corrupt unless resource.workspace_id == @file.workspace_id
@@ -38,7 +41,18 @@ class DocumentSnapshots
     return unless number < @file.lock_version
 
     previous = @file.versions.find_by(number: number)
-    DocumentDelta.between(read_version(previous), read) if previous
+    return unless previous
+
+    # Compare both revisions with a request-local resource cache. Each
+    # expansion still checks workspace ownership and its portable digest.
+    originals = {}
+    base = expand_version(previous, originals)
+    current = if @file.portable_digest
+      expand_version(@file.versions.find_by!(number: @file.lock_version), originals)
+    else
+      @file.content
+    end
+    DocumentDelta.between(base, current)
   end
 
   def write!(name:, content:, force_revision: false)

@@ -18,6 +18,27 @@ class DocumentPagesTest < ActiveSupport::TestCase
     end
   end
 
+  test "width profiles require ordered samples with unique ids in version 35" do
+    point = { "id" => "w", "at" => 0.5, "left" => 2, "right" => 1 }
+    path = { "closed" => false, "nodes" => [ {}, {} ], "widths" => [ point ] }
+    shape = { "id" => "line", "type" => "vector", "pageId" => "a", "paths" => [ path ] }
+    file = @book.merge("version" => 35, "objects" => [ shape ])
+    assert_equal file, JSON.parse(DocumentDelta.new(@book.deep_dup).apply(DocumentDelta.between(@book, file)))
+    assert Workspace.create!(kind: "personal", name: "Library").server_files.build(name: "Book", content: file.to_json).valid?
+    assert_raises(DocumentDelta::Invalid) { DocumentDelta.new(file.merge("version" => 34)).validate_references }
+    track = { "path" => %w[widthPoint w at], "keys" => [ { "time" => 1, "value" => 0.8 } ] }
+    animated = file.merge("objects" => [ shape.merge("tracks" => [ track ]) ])
+    assert_equal animated, JSON.parse(DocumentDelta.new(file.deep_dup).apply(DocumentDelta.between(file, animated)))
+    track["keys"].first["value"] = 2
+    assert_raises(DocumentDelta::Invalid) { DocumentDelta.new(animated.deep_dup).validate_references }
+    track["path"] = %w[widthPoint missing left]
+    assert_raises(DocumentDelta::Invalid) { DocumentDelta.new(animated.deep_dup).validate_references }
+    [ { "at" => 0.7 }, { "id" => "b" }, { "id" => "b", "at" => 1, "left" => -1 } ].each do |change|
+      path["widths"] = [ point, point.merge(change) ]
+      assert_raises(DocumentDelta::Invalid) { DocumentDelta.new(file.deep_dup).validate_references }
+    end
+  end
+
   test "blend deltas require compatible endpoints and an optional open guide" do
     effect = { "kind" => "blend", "steps" => 6, "x1" => 0, "x2" => 0, "y1" => -30, "y2" => 0 }
     group = { "id" => "blend", "type" => "group", "name" => "Blend", "rotation" => 0, "pageId" => "a", "vectorEffect" => effect }

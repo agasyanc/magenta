@@ -83,7 +83,7 @@ export function local(b:Basis,p:Point) {
   return new Point(cross(d,b.y)/det,cross(b.x,d)/det)
 }
 export function generate(spec:Primitive,basis:Basis,previous:Contour[]=[]):Contour[] {
-  return template(spec).map((path,i)=>({id:previous[i]?.id,closed:path.closed,nodes:path.nodes.map((n,j)=>{
+  return template(spec).map((path,i)=>({id:previous[i]?.id,widths:previous[i]?.widths,closed:path.closed,nodes:path.nodes.map((n,j)=>{
     const old=previous[i]?.nodes[j]
     return {id:old?.id,p:project(basis,n.p),left:n.left && linear(basis,n.left),right:n.right && linear(basis,n.right),
       radius:old?.radius,smoothing:old?.smoothing}

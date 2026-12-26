@@ -1,3 +1,4 @@
+import { maxWidthFactor } from "./width_profile"
 import { presets, clampIntensity } from "./envelope_presets"
 import { blendDefaults, distributionValue, isEnvelope, effectFields, effectValue } from "./vector_effects"
 import { parameters, clampParameter, generate, basisOf } from "./primitives"
@@ -91,6 +92,17 @@ function bindings(source:Item, assets?:readonly string[], requested?:AnimationTr
     }
     if (wants("path") || wants("node")) item.paths = item.paths.map(path=>({...path,
       nodes:path.nodes.map(n=>nodes && !nodes.has(n.id!) ? n : {...n})}))
+    if (wants("widthPoint")) item.paths=item.paths.map(path=>{
+      if (!path.widths) return path
+      const widths=path.widths.map(point=>{
+        const copy={...point}
+        const add=props(copy,["widthPoint",point.id])
+        add("at",unit)
+        for (const side of ["left","right"] as const) add(side,n=>Math.max(0,Math.min(maxWidthFactor,n)))
+        return copy
+      })
+      return {...path,widths}
+    })
     props(item,[])("evenOdd",undefined,false)
     if (wants("path") || wants("node")) for (const path of item.paths) {
       if (path.id) props(path,["path",path.id])("closed")
@@ -403,6 +415,12 @@ export function sampleObject(source:Item,time:number) {
   const heading = source.autoOrient && source.tracks ? motionHeading(source.tracks,time) : 0
   pose.rotation += heading
   finish()
+  if (item.type==="vector" && source.tracks?.some(t=>t.path[0]==="widthPoint")) {
+    for (const path of item.paths) if (path.widths) {
+      if (path.closed) for (const p of path.widths) if (p.at===1) p.at=0
+      path.widths.sort((a,b)=>a.at-b.at)
+    }
+  }
   if (source.type==="vector" && item.type==="vector" && item.primitive && item.primitive!==source.primitive) {
     const basis=basisOf(source)
     if (basis) {

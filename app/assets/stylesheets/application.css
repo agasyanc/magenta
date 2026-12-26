@@ -318,7 +318,7 @@ body.animating { --timeline-height: clamp(216px, var(--dock, 32dvh), max(216px, 
 
 .tl-workspace { display: flex; flex: 1; min-height: 0; }
 body.animating:has(.tl-curve:not([hidden])) { --timeline-height: clamp(300px, var(--dock, 38dvh), max(300px, 70dvh)); }
-#tl-path[aria-pressed=true], #tl-orient[aria-pressed=true] { background: #e5eaff; color: #3355dc; }
+#tl-width[aria-pressed=true], #tl-path[aria-pressed=true], #tl-orient[aria-pressed=true] { background: #e5eaff; color: #3355dc; }
 #tl-curve[aria-pressed=true] { background: #ffe8f3; color: #b90060; }
 .tl-curve {
   width: min(410px, 47vw); border-left: 1px solid var(--palka-border);

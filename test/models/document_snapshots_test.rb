@@ -39,6 +39,21 @@ class DocumentSnapshotsTest < ActiveSupport::TestCase
     assert_nil @snapshots.changes_since(0)
   end
 
+  test "a geometry patch reads a shared bitmap once across both revisions" do
+    item = { "id" => "photo", "type" => "image", "assetId" => "image", "center" => { "x" => 5, "y" => 10 } }
+    @snapshots.apply_delta!("objects" => { "put" => [ item ] })
+    base = @file.lock_version
+    moved = item.merge("center" => { "x" => 25, "y" => 20 })
+    patch = { "objects" => { "put" => [ moved ] } }
+    @snapshots.apply_delta!(patch)
+    downloads = []
+    listener = ->(*args) { downloads << args.last[:key] }
+    ActiveSupport::Notifications.subscribed(listener, "service_download.active_storage") do
+      assert_equal patch, @snapshots.changes_since(base)
+    end
+    assert_equal 1, downloads.size
+  end
+
   test "a version from another file in the same workspace cannot be read or restored" do
     other = @workspace.server_files.create!(name: "Other", content: @original)
     foreign = other.versions.sole

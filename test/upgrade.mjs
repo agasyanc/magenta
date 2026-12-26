@@ -1,4 +1,4 @@
-// Run from the checkout root with a local Docker Engine and the alpha.2 tag. Pass --alpha1, --alpha3 or --alpha4 for other baselines.
+// Run from the checkout root with a local Docker Engine and the alpha.2 tag. Pass --alpha1, --alpha3, --alpha4 or --alpha5 for other baselines.
 import assert from "node:assert/strict"
 import {execFileSync} from "node:child_process"
 import {createHash,randomBytes} from "node:crypto"
@@ -8,9 +8,10 @@ import {join} from "node:path"
 import {setTimeout as sleep} from "node:timers/promises"
 
 const legacy = process.argv.includes("--alpha1")
-const fromFour = process.argv.includes("--alpha4")
+const fromFive = process.argv.includes("--alpha5")
+const fromFour = fromFive || process.argv.includes("--alpha4")
 const compact = fromFour || process.argv.includes("--alpha3")
-const source = fromFour ? "alpha.4" : legacy ? "alpha.1" : compact ? "alpha.3" : "alpha.2"
+const source = fromFive ? "alpha.5" : fromFour ? "alpha.4" : legacy ? "alpha.1" : compact ? "alpha.3" : "alpha.2"
 const tag = "v0.1.0-"+source
 const schema = fromFour ? "20261224000015" : legacy ? "20261223000007" : compact ? "20261223000013" : "20261223000009"
 const root = process.cwd()
@@ -21,7 +22,7 @@ execFileSync("docker",["compose","version"],{stdio:"ignore"})
 const cwd = mkdtempSync(join(tmpdir(),project))
 const old = join(cwd,source)
 const previous = project+"-app:"+source
-const candidate = project+"-app:alpha5"
+const candidate = project+"-app:alpha6"
 const env = {...process.env}
 for (const key of Object.keys(env)) if (/^(MAGENTA_|SMTP_|COMPOSE_|SECRET_KEY_BASE)/.test(key)) delete env[key]
 Object.assign(env,{COMPOSE_PROJECT_NAME:project,MAGENTA_PORT:"0"})
@@ -212,7 +213,7 @@ try {
   assert.deepEqual(snapshot(),baseline)
   for (let i=0;i<30 && !jobDone();i++) await sleep(1000)
   assert.ok(jobDone())
-  console.log("alpha.5 preserved all original rows, sessions, guest storage, grants, versions, upload and job")
+  console.log("alpha.6 preserved all original rows, sessions, guest storage, grants, versions, upload and job")
   const resources = action=>exec("bin/rails","magenta:resources:"+action)
   if (!compact) {
     assert.match(resources("check"),/pending=6\b/)
@@ -228,12 +229,15 @@ try {
   console.log("Verified all portable history after migration, including trash and three isolated originals")
   await request("user","/")
   const book=JSON.parse(bloom)
-  book.version=13
+  book.version=35
   book.pages=[{id:"original",name:"Original",timeline:book.timeline},{id:"new",name:"New"}]
   delete book.timeline
   for (const item of book.objects) item.pageId="original"
+  book.objects.push({type:"vector",id:"stroke",pageId:"new",fill:false,width:2,
+    paths:[{id:"path",closed:false,nodes:[{id:"a",p:{x:0,y:0}},{id:"b",p:{x:100,y:0}}],
+      widths:[{id:"middle",at:.5,left:7,right:3}]}]})
   const content=JSON.stringify(book)
-  await request("user",files+file,"PATCH",{name:"Only in alpha.5",lock_version:drawing.lock_version,content},200,key)
+  await request("user",files+file,"PATCH",{name:"Only in alpha.6",lock_version:drawing.lock_version,content},200,key)
   assert.equal((await request("user",files+file+"/versions","GET",undefined,200,key)).length,3)
   await request("owner","/admin/users","POST",{name:"New",email:"new@example.test"},201)
   assert.equal(sql("SELECT count(*) FROM users"),"3")
@@ -266,12 +270,12 @@ try {
   assert.equal((await request("user","/account/sessions")).length,1)
   const recovered=await request("user",files+file,"GET",undefined,200,key)
   assert.equal(recovered.content,content)
-  assert.equal(recovered.name,"Only in alpha.5")
+  assert.equal(recovered.name,"Only in alpha.6")
   await request("user",files+hidden,"GET",undefined,404,key)
   await request("user","/")
   await request("user",files+file,"PATCH",{name:"After recovery",lock_version:recovered.lock_version,content:bloom},200,key)
   assert.equal((await request("user",files+file+"/versions","GET",undefined,200,key)).length,4)
-  console.log("Fresh alpha.5 restore preserved new changes, original bytes, access and writes")
+  console.log("Fresh alpha.6 restore preserved new changes, original bytes, access and writes")
   compose("down")
 
   // Preserve the upgraded storage while the old service runs on a different volume.

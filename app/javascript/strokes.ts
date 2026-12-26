@@ -1,6 +1,8 @@
+import type { Point } from "@agasyanc/palka/geometry"
 import { Stroke, type StrokeOptions } from "@agasyanc/palka/appearance"
 import type { Canvas, CanvasKit, Paint, Path } from "canvaskit-wasm"
-import type { Shape } from "./geometry"
+import { profilePadding, widthRings } from "./width_profile"
+import { pathData, type Shape } from "./geometry"
 import { gradientFrame } from "./gradients"
 
 export type Position = "center" | "inside" | "outside"
@@ -61,7 +63,58 @@ function dashAxis(kit:CanvasKit,path:Path,layer:Stroke,position:Position) {
   return axis
 }
 
-export function drawStroke(kit: CanvasKit, ctx: Canvas, paint: Paint, path: Path, shape: Shape, layer: Stroke) {
+function hasProfile(shape:Shape) {
+  return shape.paths.some(p=>p.widths?.length)
+}
+
+export function profileOutline(kit:CanvasKit,shape:Shape,layer:Stroke) {
+  if (!hasProfile(shape)) return
+  const position=positionOf(layer,shape)
+  const mask=position==="center" ? null : kit.Path.MakeFromSVGString(pathData(shape))
+  if (shape.evenOdd) mask?.setFillType(kit.FillType.EvenOdd)
+  // Place the complete cap on the painted side before clipping. Clipping
+  // a centered dot alone would leave a semicircle on the contour.
+  const keepLeft=mask && layer.dash.length ? (p:Point,normal:Point)=>{
+    const test=p.add(normal.multiply(Math.max(.001,layer.width*.001)))
+    return mask.contains(test.x,test.y)===(position==="inside")
+  } : undefined
+  const builder=new kit.PathBuilder()
+  try {
+    for (const path of shape.paths) {
+      const rings=widthRings(path,layer.width*(position==="center" ? 1 : 2),layer.cap,layer.join,layer.miterLimit,
+        layer.dash,layer.dashOffset,keepLeft)
+      if (rings) {
+        for (const points of rings) {
+          builder.moveTo(points[0].x,points[0].y)
+          for (let i=1;i<points.length;i++) builder.lineTo(points[i].x,points[i].y)
+          builder.close()
+        }
+      } else {
+        const axis=kit.Path.MakeFromSVGString(pathData({paths:[path]}))
+        if (!axis) continue
+        try {
+          const outline=axis.makeStroked(skiaStyle(kit,layer,position))
+          if (outline) {
+            try {builder.addPath(outline)} finally {outline.delete()}
+          }
+        } finally {axis.delete()}
+      }
+    }
+    const outline=builder.detach()
+    if (!mask) return outline
+    try {
+      return kit.Path.MakeFromOp(outline,mask,position==="inside" ? kit.PathOp.Intersect : kit.PathOp.Difference)
+    } finally {outline.delete()}
+  } finally {builder.delete();mask?.delete()}
+}
+
+export function drawStroke(kit: CanvasKit, ctx: Canvas, paint: Paint, path: Path, shape: Shape, layer: Stroke, cached?:Path) {
+  const outline=cached ?? profileOutline(kit,shape,layer)
+  if (outline) {
+    paint.setStyle(kit.PaintStyle.Fill)
+    try {ctx.drawPath(outline,paint)} finally {if (!cached) outline.delete()}
+    return
+  }
   if (shape.paths.length === 1 && shape.paths[0].nodes.length === 1) {
     const {x,y} = shape.paths[0].nodes[0].p
     paint.setStyle(kit.PaintStyle.Fill)
@@ -94,6 +147,11 @@ export function drawStroke(kit: CanvasKit, ctx: Canvas, paint: Paint, path: Path
 
 // Include acute miters in the SVG viewBox without padding every edge by the miter limit.
 export function strokePadding(kit:CanvasKit, layer:Stroke, shape:Shape, d:string) {
+  if (hasProfile(shape)) {
+    let extra=0
+    for (const path of shape.paths) extra=Math.max(extra,profilePadding(path,layer.width))
+    return extra*(positionOf(layer,shape)==="center" ? 1 : 2)*Math.max(layer.cap==="square" ? Math.SQRT2 : 1,layer.join==="miter" ? layer.miterLimit : 1)
+  }
   const position = positionOf(layer,shape)
   if (position === "inside") return 0
   const style = skiaStyle(kit,layer,position)
@@ -112,6 +170,14 @@ export function strokePadding(kit:CanvasKit, layer:Stroke, shape:Shape, d:string
 let serial = 0
 export function svgStroke(kit:CanvasKit, layer: Stroke, shape: Shape, d:string, rgb:string, pad:number) {
   const position = positionOf(layer,shape)
+  const outline=profileOutline(kit,shape,layer)
+  if (outline) {
+    try {
+      const fillRule=outline.getFillType()===kit.FillType.EvenOdd ? "evenodd" : "nonzero"
+      return {attrs:`fill="${rgb}"`,def:"",geometry:outline.toSVGString(),fillRule}
+    }
+    finally {outline.delete()}
+  }
   let geometry = d
   if (position !== "center" && layer.dash.length) {
     const source = kit.Path.MakeFromSVGString(d)
@@ -171,6 +237,8 @@ function dashedPath(kit:CanvasKit,path:Path,layer:Stroke) {
 }
 
 export function strokeOutline(kit:CanvasKit,path:Path,shape:Shape,layer:Stroke) {
+  const profile=profileOutline(kit,shape,layer)
+  if (profile) return profile
   const side=positionOf(layer,shape)
   const axis=dashAxis(kit,path,layer,side)
   let dashed:Path|null=null

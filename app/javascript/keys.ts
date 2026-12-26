@@ -1,6 +1,6 @@
-export type Tool = "move" | "polygon" | "star" | "line" | "arrow" | "knife" | "pen" | "brush" | "rectangle" | "ellipse" | "frame" | "text" | "hand"
+export type Tool = "move" | "polygon" | "star" | "line" | "arrow" | "knife" | "width" | "pen" | "brush" | "rectangle" | "ellipse" | "frame" | "text" | "hand"
 const tools: Record<string, Tool> = {
-  KeyV: "move", KeyY:"polygon", KeyS:"star", KeyN:"line", KeyK:"knife", KeyF:"frame", KeyT: "text", KeyP: "pen", KeyB: "brush", KeyR: "rectangle", KeyL: "ellipse", KeyH: "hand"
+  KeyV: "move", KeyY:"polygon", KeyS:"star", KeyN:"line", KeyK:"knife", KeyW:"width", KeyF:"frame", KeyT: "text", KeyP: "pen", KeyB: "brush", KeyR: "rectangle", KeyL: "ellipse", KeyH: "hand"
 }
 const arrows: Record<string, [number, number]> = {
   ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]

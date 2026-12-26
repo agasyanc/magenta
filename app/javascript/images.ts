@@ -22,11 +22,22 @@ export async function encodeImage(file: Blob) {
 }
 
 export function imageData(bytes:Uint8Array) {
+  const native=bytes as Uint8Array & {toBase64?:()=>string}
+  if (native.toBase64) return native.toBase64()
   let binary = ""
   for (let i = 0; i < bytes.length; i += 32768) {
     binary += String.fromCharCode(...bytes.subarray(i, i + 32768))
   }
   return btoa(binary)
+}
+
+function decodeBytes(data:string) {
+  const native=Uint8Array as Uint8ArrayConstructor & {fromBase64?:(s:string)=>Uint8Array}
+  if (native.fromBase64) return native.fromBase64(data)
+  const binary=atob(data)
+  const bytes=new Uint8Array(binary.length)
+  for (let i=0;i<bytes.length;i++) bytes[i]=binary.charCodeAt(i)
+  return bytes
 }
 
 export function imageCache(kit: CanvasKit) {
@@ -35,10 +46,7 @@ export function imageCache(kit: CanvasKit) {
   function get(asset: ImageAsset) {
     const cached = decoded.get(asset.data)
     if (cached) return cached
-    const binary = atob(asset.data)
-    const bytes = new Uint8Array(binary.length)
-    for (let i = 0; i < bytes.length; i++) bytes[i] = binary.charCodeAt(i)
-    const image = kit.MakeImageFromEncoded(bytes)
+    const image = kit.MakeImageFromEncoded(decodeBytes(asset.data))
     if (!image) throw new Error("Cannot decode image")
     decoded.set(asset.data, image)
     return image

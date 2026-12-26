@@ -7,7 +7,7 @@ Formats in `app/javascript/files/formats.ts` convert those blobs to native
 documents and optionally export them. New importers can register a file
 extension without changing the server controller or editor interactions.
 
-The reader accepts versions 1 through 34. A single canvas uses version 12 JSON with a `format` marker (`magenta`), `version`, document
+The reader accepts versions 1 through 35. A single canvas uses version 12 JSON with a `format` marker (`magenta`), `version`, document
 `id`, `name`, an ordered `objects` array (back to front) and an
 `assets` array for embedded originals. Image objects reference a shared
 asset ID and store their center, dimensions, rotation in radians and optional
@@ -16,6 +16,29 @@ stable ID, type `vector`, paint settings and one or more paths. Each path
 stores its closed flag and ordered anchors. Positions are in world units,
 with Bézier controls stored as offsets from their anchor. The camera, tools,
 selection and undo stack stay in the editor session.
+
+## Variable stroke width
+
+Version 35 adds an optional `widths` array to a vector path. Each of its
+1–1024 entries has a stable `id` unique within the vector, a strictly
+increasing `at` value (fraction of arc length from 0 to 1), and `left`
+and `right` factors from 0 to 1000 multiplying half the stroke weight.
+An unspecified open endpoint has factors of 1. Each side interpolates with
+smoothstep between adjacent samples. Closed contours interpolate across
+the seam, with a single sample at position 0 for the shared endpoint.
+A lone sample has an implicit uniform sample half a turn away. Presets
+are stored as editable samples without a separate preset identifier.
+
+Anchor edits preserve fractions. Reversal maps each position to `1 - at`
+and swaps the sides. A cut redistributes samples by piece length and
+samples the width at each new endpoint. Interpolation restarts at the cut,
+so the transition nearby can change. Closing a path merges the end into the start,
+preferring the start sample when both are present. Documents without width points retain their earlier format.
+
+Width tracks address `["widthPoint", id, channel]` on their owning vector.
+The numeric channels `at`, `left` and `right` use the same units and limits
+as the base sample. The renderer sorts a private copy by sampled position.
+Reversal complements position keys and swaps the two side tracks.
 
 ## Pages and scene ownership
 

@@ -1,3 +1,4 @@
+import { closeWidths, divideWidths, joinWidths, openWidths, widthAxis } from "./width_profile"
 import { newId } from "./document"
 import { reverse, type Anchor, type Contour, type Shape } from "./geometry"
 import { edgeKnots, Handle } from "./knots"
@@ -18,11 +19,13 @@ export function connect(shapes: Shape[], selected: Set<Anchor>, merge: boolean, 
   const list = first.nodes
   const destination = shapes.find(s=>s.paths.includes(first))!
   if (first !== second) {
-    if (!ends) return false
+    if (!ends || (first.widths?.length ?? 0)+(second.widths?.length ?? 0)>1024) return false
     const source = shapes.find(s=>s.paths.includes(second))!
     if (list[0] === a) reverse(first,destination)
     if (second.nodes[0] !== b) reverse(second,source)
     if (source!==destination) {
+      const widthIds=new Set(destination.paths.flatMap(path=>path.widths?.map(p=>p.id) ?? []))
+      for (const point of second.widths ?? []) if (widthIds.has(point.id)) point.id=newId()
       const ids = new Set(destination.paths.flatMap(p=>p.nodes.map(n=>n.id)))
       const moved = new Map<string,string>()
       for (const node of second.nodes) if (node.id) {
@@ -40,18 +43,20 @@ export function connect(shapes: Shape[], selected: Set<Anchor>, merge: boolean, 
     }
     a.right = b.left = undefined
     a.free = b.free = true
+    joinWidths(first,second,merge ? 0 : a.p.distance(b.p),newId)
     list.push(...second.nodes)
     for (const shape of shapes) shape.paths = shape.paths.filter(p => p !== second)
   } else {
     if (!merge) {
       if (!ends || list.length<2) return false
       first.closed=true
+      closeWidths(first)
       return true
     }
     if (first.closed && list.length <= 2) return false
     const gap = Math.abs(list.indexOf(a) - list.indexOf(b))
     if (gap !== 1 && gap !== list.length - 1) return false
-    if (gap !== 1 && ends) first.closed = true
+    if (gap !== 1 && ends) {first.closed=true;closeWidths(first)}
   }
   if (merge) {
     const index = list.indexOf(a)
@@ -87,13 +92,24 @@ export function breakEdge(shape: Shape, selected: Set<Anchor>) {
   }
   if (matches.length !== 1) return false
   const { a, b, path, i } = matches[0]
+  if (path.closed && path.widths) {
+    const total=widthAxis(path)?.length
+    const prefix=widthAxis({nodes:path.nodes.slice(0,i+2),closed:false})?.length ?? 0
+    openWidths(path,total && i+1<path.nodes.length ? Math.min(1,prefix/total) : 0,newId)
+  }
+  const removed={nodes:[{...a},{...b}],closed:false}
   a.right = b.left = undefined
   a.free = b.free = true
   const tail = path.nodes.splice(i+1)
   if (path.closed) {
     path.nodes.unshift(...tail)
     path.closed = false
-  } else shape.paths.push({ nodes: tail, closed: false })
+    if (path.widths) divideWidths(path.widths,[path,removed],newId)
+  } else {
+    const next={nodes:tail,closed:false}
+    if (path.widths) divideWidths(path.widths,[path,removed,next],newId)
+    shape.paths.push(next)
+  }
   selected.clear()
   selected.add(a).add(b)
   return true

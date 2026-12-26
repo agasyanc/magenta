@@ -10,7 +10,8 @@ class EditorTest < ActionDispatch::IntegrationTest
     assert_select "button#files", 1
     assert_select 'button#file-state[aria-live="polite"]', 1
     assert_select "template#server-content form", 1
-    assert_select "#tools button[data-tool]", 13
+    assert_select "#tools button[data-tool]", 14
+    assert_select "button[data-tool=width]", 1
     assert_select "button[data-tool=knife]", 1
     assert_select "button[data-tool=frame]", 1
     assert_select "#frame-panel[hidden]", 1

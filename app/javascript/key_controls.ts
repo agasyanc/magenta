@@ -1,3 +1,4 @@
+import { maxWidthFactor } from "./width_profile"
 import { clipControls, remapHeight, remapY } from "./clip_controls"
 import { snapTime } from "./timing"
 import { curveEditor } from "./curve_editor"
@@ -30,7 +31,7 @@ function propertyLabels(properties: Property[]) {
   return new Map(properties.map(p => {
     const parts = p.path.map((part, i, path) => {
       const group = path[i-1]
-      if (["path","node","layer","run","stop"].includes(group)) {
+      if (["path","node","layer","run","stop","widthPoint"].includes(group)) {
         if (!groups.has(group)) groups.set(group,new Map())
         const ids = groups.get(group)!
         if (!ids.has(part)) ids.set(part,ids.size + 1)
@@ -44,6 +45,9 @@ function propertyLabels(properties: Property[]) {
     if (p.path[0] === "layer") {
       const role = parts[2] === "Gradient" ? parts.slice(3) : parts.slice(2)
       label = "Layer " + parts[1] + " · " + role.join(" ")
+    }
+    if (p.path[0]==="widthPoint") {
+      label="Width point "+parts[1]+" · "+(p.path[2]==="at" ? "Position" : parts[2])
     }
     if (p.path[0] === "node") {
       const role = p.path[2] === "p" ? "" : parts[2] + " "
@@ -201,13 +205,15 @@ export function keyControls(animation: Animation, host: Host) {
     const label = remap ? "Local time in seconds" : "Key value"
     if (typeof value === "number") {
       const factor = p.path.at(-1) === "rotation" ? 180 / Math.PI :
-        ["opacity","alpha","scaleX","scaleY"].includes(p.path.at(-1)!) ? 100 : 1
+        p.path[0]==="widthPoint" || ["opacity","alpha","scaleX","scaleY"].includes(p.path.at(-1)!) ? 100 : 1
       const shown = Number((value * factor).toFixed(6))
       input = new NumberInput({label, hideLabel:true, value:shown,
         unit: remap ? " s" : factor === 100 ? "%" : factor !== 1 ? "°" : undefined,
         onCommit(change) {
           const n = applyNumberChange(shown,change)
-          if (n !== null && n !== shown) put(remap ? Math.max(0,Math.min(n,animation.timelines().scopes.get(id)!.timing.duration)) : n / factor)
+          if (n===null || n===shown) return
+          if (p.path[0]==="widthPoint") return put(Math.max(0,Math.min(p.path[2]==="at" ? 1 : maxWidthFactor,n/factor)))
+          put(remap ? Math.max(0,Math.min(n,animation.timelines().scopes.get(id)!.timing.duration)) : n / factor)
         }})
     } else if (p.type === "rgba") {
       const color = new Color(String(value))

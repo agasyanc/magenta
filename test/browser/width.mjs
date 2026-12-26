@@ -1,0 +1,117 @@
+import { test } from "node:test"
+import assert from "node:assert/strict"
+import { chromium } from "playwright-core"
+import { join, until, gesture, snapshot } from "./team.mjs"
+
+test("two editors share variable-width strokes and restore the uniform stroke",async t=>{
+  const browser=await chromium.launch({channel:"chrome",args:["--enable-unsafe-swiftshader"]})
+  t.after(()=>browser.close())
+  const errors=[]
+  const a=await join(browser,"alex",errors), b=await join(browser,"mira",errors)
+  const {page}=a
+  await page.waitForSelector("#participants span:nth-child(2)")
+  const drag=async(x,y,dx,dy)=>{
+    await gesture(page,x,y,dx,dy)
+    await page.mouse.up()
+  }
+  await page.click('[data-tool="line"]')
+  await drag(300,300,300,0)
+  await until(async()=> (await a.server()).objects.length===1,"line")
+  await page.keyboard.press("w")
+  assert.equal(await page.locator('[data-tool="width"]').getAttribute("aria-pressed"),"true")
+  await drag(450,300,0,-30)
+  const remote=check=>b.reads.some(r=>r.delta?.objects?.put?.some(i=>check(i.paths?.[0]?.widths?.[0])))
+  await until(()=>remote(p=>p?.left===30 && p.right===30),"remote symmetric width")
+  await page.keyboard.down("Alt")
+  await drag(450,270,0,-20)
+  await page.keyboard.up("Alt")
+  await until(()=>remote(p=>p?.left===50 && p.right===30),"remote asymmetric width")
+  await drag(450,300,75,0)
+  await until(()=>remote(p=>Math.abs(p?.at-.75)<1e-5),"remote width position")
+  const doc=await snapshot(b.page)
+  assert.equal(doc.version,35)
+  assert.equal(doc.objects[0].paths[0].widths[0].right,30)
+  await page.keyboard.press("Delete")
+  await until(async()=> (await a.server()).version===24,"uniform line")
+  await page.keyboard.press("Control+z")
+  await until(async()=> (await a.server()).version===35,"restored width")
+  const profile=page.getByRole("combobox",{name:"Stroke width profile"})
+  await profile.selectOption("Taper end")
+  await until(async()=> (await a.server()).objects[0].paths[0].widths?.at(-1)?.left===0,"pointed end")
+  await profile.selectOption("Uniform")
+  await until(async()=> (await a.server()).version===24,"reset profile")
+  await page.getByRole("combobox",{name:"Stroke line",exact:true}).selectOption("Dashed")
+  await until(async()=> (await a.server()).objects[0].appearance?.[0].dash?.length===2,"dashed stroke")
+  assert.equal(await profile.isEnabled(),true)
+  await page.keyboard.press("l")
+  await drag(300,400,200,120)
+  await page.getByRole("button",{name:"Add stroke",exact:true}).click()
+  await page.keyboard.press("w")
+  await drag(400,400,0,-15)
+  await until(async()=> (await a.server()).objects.at(-1)?.paths[0].closed && !!(await a.server()).objects.at(-1)?.paths[0].widths,"closed profile")
+  assert.equal(await profile.locator('option[value="Taper end"]').isDisabled(),true)
+  await profile.selectOption("Wave")
+  await until(async()=> (await a.server()).objects.at(-1).paths[0].widths?.length===4,"wave preset")
+  await until(()=>b.reads.some(r=>r.delta?.objects?.put?.some(i=>i.paths?.[0]?.widths?.length===4)),"remote wave")
+  await page.keyboard.press("Control+z")
+  await until(async()=> (await a.server()).objects.at(-1).paths[0].widths?.length===1,"undo closed preset")
+  await page.click("#animate")
+  await page.click("#tl-next")
+  await page.keyboard.press("w")
+  assert.equal(await page.getAttribute("#tl-width","aria-pressed"),"true")
+  await drag(450,300,0,-25)
+  const keyed=async count=>(await a.server()).objects[0].tracks?.filter(t=>t.path[0]==="widthPoint").length===count
+  await until(()=>keyed(2),"symmetric width keys")
+  await until(async()=> (await page.locator("#tl-property option:checked").textContent()).includes("Width point"),"width property")
+  await page.keyboard.down("Alt")
+  await drag(450,275,0,-15)
+  await page.keyboard.up("Alt")
+  await until(async()=> (await a.server()).objects[0].tracks.some(t=>t.path[2]==="left" && t.keys.at(-1).value===40),"left width key")
+  await drag(450,300,75,0)
+  await until(()=>keyed(3),"position key")
+  await until(()=>b.reads.some(r=>r.delta?.objects?.put?.some(i=>i.tracks?.some(t=>t.path[2]==="at"))),"remote position key")
+  const line=(await snapshot(b.page)).objects[0]
+  assert.equal(line.paths[0].widths[0].left,1)
+  assert.equal(line.tracks.find(t=>t.path[2]==="right").keys.at(-1).value,25)
+  const offset=page.getByLabel("Stroke offset",{exact:true})
+  await offset.fill("-7")
+  await offset.press("Enter")
+  await until(async()=> (await a.server()).objects[0].tracks.some(t=>t.path.at(-1)==="dashOffset" &&
+    t.keys[0].value===0 && t.keys.at(-1).value===-7),"dash phase key")
+  await page.getByRole("combobox",{name:"Stroke cap",exact:true}).selectOption("square")
+  await until(()=>b.reads.some(r=>r.delta?.objects?.put?.some(i=>i.tracks?.some(t=>
+    t.path.at(-1)==="cap" && t.keys.at(-1).value==="square"))),"remote cap key")
+  await page.keyboard.press("v")
+  assert.equal(await page.getAttribute("#tl-width","aria-pressed"),"false")
+
+  await page.click("#animate")
+  await page.click('[data-tool="line"]')
+  await drag(300,220,300,0)
+  await page.keyboard.press("w")
+  await drag(375,220,0,-15)
+  await drag(525,220,0,-20)
+  const widths=doc=>doc.objects.at(-1)?.paths?.[0]?.widths
+  await until(()=>b.reads.some(r=>r.delta?.objects?.put?.some(i=>i.paths?.[0]?.widths?.length===2 &&
+    i.paths[0].widths[1].right===20)),"both points on peer")
+  const original=widths(await a.server())
+  await b.page.keyboard.press("w")
+  await b.page.context().setOffline(true)
+  await b.page.waitForFunction(()=>!navigator.onLine)
+  await gesture(b.page,525,220,-30,0)
+  await b.page.mouse.up()
+  await b.page.waitForSelector('#file-state:has-text("Draft saved")')
+  await drag(375,205,0,-10)
+  await until(async()=>widths(await a.server())?.[0].left===25,"online width")
+  await b.page.context().setOffline(false)
+  const merged=doc=>{
+    const points=widths(doc)
+    return points?.[0]?.left===25 && Math.abs(points[1].at-.65)<1e-5
+  }
+  await until(async()=>merged(await a.server()),"merged width points")
+  const expected=widths(await a.server())
+  assert.deepEqual(expected.map(p=>p.id),original.map(p=>p.id))
+  for (const peer of [a,b,await join(browser,"alex",errors)]) {
+    assert.deepEqual(widths(await snapshot(peer.page)),expected)
+  }
+  assert.deepEqual(errors,[])
+})

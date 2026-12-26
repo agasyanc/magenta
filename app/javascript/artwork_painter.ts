@@ -4,7 +4,7 @@ import type { Canvas, CanvasKit, Paint, Path } from "canvaskit-wasm"
 import type { GroupObject, ImageAsset, VectorObject } from "./document"
 import { appearance, colorOf, layers } from "./appearance"
 import { beginEffects } from "./effects"
-import { drawStroke } from "./strokes"
+import { drawStroke, profileOutline } from "./strokes"
 import { textureShader, isTexture } from "./texture"
 import { gradientFrame, isRamp, shader } from "./gradients"
 import { drawImage, type imageCache } from "./images"
@@ -16,8 +16,8 @@ import type { pathCache } from "./render_cache"
 import type { textLayout } from "./text"
 
 export function paintLayers(kit:CanvasKit,ctx:Canvas,paint:Paint,path:Path,shape:VectorObject,stack:Appearance,
-  assets:Map<string,ImageAsset>,cache:ReturnType<typeof imageCache>) {
-  const filtered = beginEffects(kit,ctx,stack)
+  assets:Map<string,ImageAsset>,cache:ReturnType<typeof imageCache>,paths?:ReturnType<typeof pathCache>) {
+  const finishEffects = beginEffects(kit,ctx,stack,shape.paths.some(p=>p.widths?.length) ? undefined : path)
   for (const layer of layers(stack)) {
     if (!layer.visible) continue
     const fill = isTexture(layer.paint) ? textureShader(kit,layer.paint,cache.get(assets.get(layer.paint.asset)!),
@@ -31,7 +31,7 @@ export function paintLayers(kit:CanvasKit,ctx:Canvas,paint:Paint,path:Path,shape
       const key = (blend[0].toUpperCase()+blend.slice(1)) as Exclude<keyof typeof kit.BlendMode, "values">
       paint.setBlendMode(kit.BlendMode[key])
     }
-    if (layer instanceof Stroke) drawStroke(kit,ctx,paint,path,shape,layer)
+    if (layer instanceof Stroke) drawStroke(kit,ctx,paint,path,shape,layer,paths?.profile(shape,layer,profileOutline))
     else {
       paint.setStyle(kit.PaintStyle.Fill)
       ctx.drawPath(path,paint)
@@ -39,7 +39,7 @@ export function paintLayers(kit:CanvasKit,ctx:Canvas,paint:Paint,path:Path,shape
     if (fill) { paint.setShader(null); fill.delete() }
     if (blend !== "normal") paint.setBlendMode(kit.BlendMode.SrcOver)
   }
-  if (filtered) ctx.restore()
+  finishEffects?.()
 }
 
 // Render a portable tree without editor overlays, camera culling or selection.

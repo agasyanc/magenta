@@ -4,8 +4,10 @@ import { build } from "esbuild"
 
 const result = await build({
   stdin: { contents: `
+    export { rasterCache } from "./app/javascript/raster_cache"
     export { pathCache, sceneIndex, around } from "./app/javascript/render_cache"
-    export { trimHistory, shareAssets } from "./app/javascript/history"
+    export { trimHistory, historyCodec, restoreVertices, shareAssets } from "./app/javascript/history"
+    export { transformPreview } from "./app/javascript/transform_preview"
     export { drawMarkers } from "./app/javascript/markers"
     export { mergeDrawing, EditConflict } from "./app/javascript/files/merge"
     export { drawingDelta, applyDelta } from "./app/javascript/files/delta"
@@ -16,6 +18,8 @@ const result = await build({
     export * from "./app/javascript/animation"
     export * from "./app/javascript/timing"
     export * from "./app/javascript/keyframes"
+    export { widthPreset, applyWidthPreset, widthAt } from "./app/javascript/width_profile"
+    export { profileOutline, EditorStroke } from "./app/javascript/strokes"
     export * from "./app/javascript/geometry"
     export * from "./app/javascript/document"
     export { layerState, layerRows, moveLayers } from "./app/javascript/layers"
@@ -40,8 +44,8 @@ const result = await build({
   `, resolveDir: process.cwd() },
   bundle: true, write: false, format: "esm", platform: "node"
 })
-const { layerState, layerRows, moveLayers, changePage, pruneImages, pathCache, sceneIndex, around, trimHistory, shareAssets, drawMarkers, distances, drawingDelta, applyDelta, mergeDrawing, EditConflict, commentScene, DraftManager, recordChanges, paintChanges, textChanges, editTracks, offsetKeys, playbackTime, snapTime, frameTimes, timelineScopes, localTime, clipTime, defaultTimeline, sampleObject, animationProperties, validateTracks, pruneTracks, reverse, sharedLayers, decodeAppearance, editorFormats, ServerStorageAdapter, pathData, outlineText, registerFont, replaceText, commonStyle, formatRange, textLayout, textBlock, bindDocumentFiles, newDocument, vector, serializeDocument, parseDocument, removePoints, knots, handle, translation, curvePull, selectedParts, edgeKnots, breakEdge, connect, segmentAt, toggleSmooth, frameHit,
-  roundedPath, knifeHits, cutPaths, createEditor, Camera, binding, Point, box, corners, roundDrag, frame, frameDrag, references, extrude, insertAt, transformNodes, brush } =
+const { layerState, layerRows, moveLayers, changePage, pruneImages, rasterCache, pathCache, sceneIndex, around, trimHistory, historyCodec, restoreVertices, shareAssets, transformPreview, drawMarkers, distances, drawingDelta, applyDelta, mergeDrawing, EditConflict, commentScene, DraftManager, recordChanges, paintChanges, textChanges, editTracks, offsetKeys, playbackTime, snapTime, frameTimes, timelineScopes, localTime, clipTime, defaultTimeline, sampleObject, animationProperties, validateTracks, pruneTracks, reverse, sharedLayers, decodeAppearance, editorFormats, ServerStorageAdapter, pathData, outlineText, registerFont, replaceText, commonStyle, formatRange, textLayout, textBlock, bindDocumentFiles, newDocument, vector, serializeDocument, parseDocument, removePoints, knots, handle, translation, curvePull, selectedParts, edgeKnots, breakEdge, connect, segmentAt, toggleSmooth, frameHit,
+  widthPreset, applyWidthPreset, widthAt, profileOutline, EditorStroke, roundedPath, knifeHits, cutPaths, createEditor, Camera, binding, Point, box, corners, roundDrag, frame, frameDrag, references, extrude, insertAt, transformNodes, brush } =
   await import("data:text/javascript;base64," + Buffer.from(result.outputFiles[0].contents).toString("base64"))
 
 const key = (code, mods, tool = "move") => binding({ code, ...mods }, tool)
@@ -6583,4 +6587,942 @@ test("blend reverse uses hold keys and rotation offset interpolates in degrees",
   assert.equal(mid.reverseSpine,false)
   assert.equal(mid.rotationOffset,-45)
   assert.equal(sampleObject(result,2).item.vectorEffect.reverseSpine,true)
+})
+
+test("width tool edits one side, slides, cancels and deletes samples without deleting the stroke",t=>{
+  const {editor,key,read,drag,pointer}=rasterScene(t)
+  key("KeyN")
+  drag(100,350,500,350)
+  const base=read()
+  key("KeyW")
+  drag(300,350,300,320)
+  const file=read()
+  const path=()=>read().objects.at(-1).paths[0]
+  assert.equal(file.version,35)
+  const [sample]=path().widths
+  assert.ok(Math.abs(sample.at-.5)<1e-6)
+  assert.equal(sample.left,sample.right)
+  assert.deepEqual(path().nodes,base.objects.at(-1).paths[0].nodes)
+  assert.throws(()=>parseDocument(JSON.stringify({...file,version:34})))
+  for (const patch of [{at:-1},{left:-1},{id:""},{right:1001}]) {
+    const bad=structuredClone(file)
+    Object.assign(bad.objects.at(-1).paths[0].widths[0],patch)
+    assert.throws(()=>parseDocument(JSON.stringify(bad)))
+  }
+  drag(300,320,300,290,{altKey:true})
+  const [edited]=path().widths
+  assert.equal(edited.left,sample.left*2)
+  assert.equal(edited.right,sample.right)
+  drag(300,350,400,350)
+  assert.ok(Math.abs(path().widths[0].at-.75)<1e-6)
+  assert.equal(path().widths[0].id,sample.id)
+  const moved=read()
+  pointer("pointerdown",400,290)
+  pointer("pointermove",400,260)
+  key("Escape")
+  assert.deepEqual(read(),moved)
+  key("Delete")
+  assert.deepEqual(read(),base)
+  key("Delete")
+  assert.deepEqual(read(),base)
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read(),moved)
+})
+
+test("width tool shares the profile across canvas, SVG and Outline Stroke",async t=>{
+  const {editor,key,read,drag}=rasterScene(t)
+  key("KeyN")
+  drag(100,350,500,350)
+  key("KeyW")
+  drag(300,350,300,310,{altKey:true})
+  const doc=read()
+  assert.deepEqual(parseDocument(JSON.stringify(doc)).objects.at(-1).paths[0].widths,doc.objects.at(-1).paths[0].widths)
+  const surface=skia.MakeSurface(800,600)
+  t.after(()=>surface.dispose())
+  const canvas=surface.getCanvas()
+  canvas.clear(skia.TRANSPARENT)
+  editor.animation.drawFrame(canvas,1,0)
+  const alpha=(x,y)=>canvas.readPixels(x,y,{width:1,height:1,colorType:skia.ColorType.RGBA_8888,
+    alphaType:skia.AlphaType.Unpremul,colorSpace:skia.ColorSpace.SRGB})[3]
+  assert.equal(alpha(300,320),255)
+  assert.equal(alpha(300,360),0)
+  assert.equal(alpha(120,320),0)
+  const svg=await editorFormats(skia).write(editor.exportFile(),"svg").blob.text()
+  assert.match(svg,/data-magenta-path=/)
+  key("KeyV")
+  drag(300,320,300,320)
+  editor.applyEffect("outline")
+  editor.effectAction("expand")
+  const shape=parseDocument(editor.exportFile().content).objects.at(-1)
+  assert.deepEqual(filledAt(shape,[[300,320],[300,360],[120,320]]),[true,false,false])
+})
+
+test("width tool follows a cubic through reversal, cutting and welding",t=>{
+  const {editor,key,read,drag}=rasterScene(t)
+  const input=read()
+  Object.assign(input.objects[0],{fill:false,width:10,paths:[{closed:false,nodes:[
+    {p:{x:100,y:300},right:{x:0,y:-200}},{p:{x:500,y:300},left:{x:0,y:-200}}
+  ]}]})
+  editor.openFile(JSON.stringify(input))
+  const paths=()=>read().objects[0].paths
+  key("KeyW")
+  drag(300,150,300,120,{altKey:true})
+  const [sample]=paths()[0].widths
+  assert.ok(Math.abs(sample.at-.5)<1e-6)
+  assert.ok(Math.abs(sample.left-6)<1e-5)
+  assert.equal(sample.right,1)
+  key("KeyV")
+  key("KeyA",{metaKey:true})
+  key("KeyX")
+  const [reversed]=paths()[0].widths
+  assert.equal(reversed.right,sample.left)
+  assert.equal(reversed.left,1)
+  key("KeyK")
+  drag(300,120,300,170)
+  const [a,b]=paths()
+  assert.equal(a.widths.at(-1).at,1)
+  assert.equal(b.widths[0].at,0)
+  assert.notEqual(a.widths.at(-1).id,b.widths[0].id)
+  for (const p of [a.widths.at(-1),b.widths[0]]) assert.ok(Math.abs(p.right-6)<1e-5)
+  key("KeyJ",{ctrlKey:true,shiftKey:true})
+  assert.equal(paths().length,1)
+  assert.equal(paths()[0].widths.length,1)
+  assert.ok(Math.abs(paths()[0].widths[0].at-.5)<1e-6)
+})
+
+test("width tool presets stay editable and taper to a true point",()=>{
+  const path={closed:false,nodes:[{p:new Point(0,0)},{p:new Point(100,0)}]}
+  let n=0
+  const id=()=>String(++n)
+  applyWidthPreset(path,"Taper end",id)
+  assert.equal(widthPreset(path),"Taper end")
+  const layer=new EditorStroke({id:"line",paint:"#000",width:20,cap:"round"})
+  const outline=profileOutline(skia,{paths:[path]},layer)
+  try {
+    assert.ok(outline.contains(10,8))
+    assert.ok(!outline.contains(95,2))
+    assert.ok(!outline.contains(101,0))
+  } finally {outline.delete()}
+  reverse(path)
+  assert.equal(widthPreset(path),"Taper start")
+  path.widths[0].left=2
+  assert.equal(widthPreset(path),"Custom")
+  applyWidthPreset(path,"Uniform",id)
+  assert.equal(path.widths,undefined)
+})
+
+test("width tool closed strokes preserve holes, alignment and the seam",()=>{
+  const path=circle()
+  let n=0
+  const id=()=>String(++n)
+  applyWidthPreset(path,"Bulge",id)
+  assert.equal(path.widths.length,2)
+  const start=path.nodes[0].p
+  const radial=start.subtract(new Point(50,50)).normalize()
+  for (const position of ["center","inside","outside"]) {
+    const layer=new EditorStroke({id:"s",paint:"#000",width:10,join:"round"},position)
+    const outline=profileOutline(skia,{paths:[path]},layer)
+    try {
+      const hit=d=>outline.contains(start.x+radial.x*d,start.y+radial.y*d)
+      assert.equal(hit(-50),false)
+      assert.equal(hit(-2),position!=="outside")
+      assert.equal(hit(2),position!=="inside")
+      assert.equal(hit(12),false)
+      assert.equal(hit(-108),position!=="inside")
+    } finally {outline.delete()}
+  }
+  reverse(path)
+  assert.equal(widthPreset(path),"Bulge")
+  const shape=vector({paths:[path]})
+  const p=path.nodes[1].p
+  cutPaths(knifeHits([shape],p,p,1,()=>true))
+  assert.equal(path.closed,false)
+  assert.equal(path.widths[0].at,0)
+  assert.equal(path.widths.at(-1).at,1)
+  assert.ok(Math.abs(path.widths[0].left-1.5)<1e-5)
+  assert.equal(path.widths[0].left,path.widths.at(-1).left)
+  const samples=[{at:.2,left:3,right:1},{at:.8,left:1,right:3}]
+  assert.ok(Math.abs(widthAt(samples,0,true).left-2)<1e-6)
+  assert.deepEqual(widthAt(samples,0,true),widthAt(samples,1,true))
+})
+
+function animatedWidth(t,uniform=false) {
+  const scene=rasterScene(t)
+  const {editor,key,read,drag}=scene
+  key("KeyN")
+  drag(100,350,500,350)
+  if (!uniform) {
+    key("KeyW")
+    drag(300,350,300,320)
+    key("KeyV")
+  }
+  const id=read().objects.at(-1).id
+  const surface=skia.MakeSurface(800,600)
+  t.after(()=>surface.dispose())
+  const animation=editor.animation
+  animation.startPreview()
+  function show(time) {
+    animation.autoKey({id,time,width:true,select(){}})
+    animation.drawFrame(surface.getCanvas(),1,time)
+  }
+  const sample=time=>sampleObject(parseDocument(editor.exportFile().content).objects.at(-1),time).item.paths[0].widths[0]
+  return {...scene,animation,show,sample,id}
+}
+
+test("width tool Auto Key records independent sides and position on sampled geometry",t=>{
+  const {show,read,pointer,drag,animation,id,sample,key}=animatedWidth(t)
+  const base=read().objects.at(-1)
+  const original=base.paths[0].widths[0]
+  show(2)
+  drag(300,320,300,300,{isPrimary:true,altKey:true})
+  const left=animation.tracks(id)
+  assert.deepEqual(left.map(t=>t.path),[["widthPoint",original.id,"left"]])
+  assert.deepEqual(left[0].keys,[{time:0,value:30},{time:2,value:50}])
+  show(2)
+  pointer("pointerdown",300,350,{isPrimary:true})
+  pointer("pointermove",330,350)
+  show(2)
+  assert.deepEqual(animation.tracks(id),left)
+  pointer("pointerup",400,350,{},true)
+  show(2)
+  drag(400,380,400,420,{isPrimary:true,altKey:true})
+  assert.deepEqual(animation.tracks(id).map(t=>t.path[2]),["left","at","right"])
+  const mid=sample(1)
+  assert.ok(Math.abs(mid.at-.625)<1e-6)
+  assert.equal(mid.left,40)
+  assert.equal(mid.right,50)
+  assert.deepEqual(read().objects.at(-1).paths,base.paths)
+  show(2)
+  pointer("pointerdown",400,300,{isPrimary:true})
+  pointer("pointermove",400,270)
+  key("Escape")
+  pointer("pointerup",400,270)
+  assert.equal(sample(2).left,50)
+  key("KeyZ",{metaKey:true})
+  assert.equal(sample(2).right,30)
+})
+
+test("width tool Auto Key creates a uniform base and both sides in one undo step",t=>{
+  const {show,read,drag,animation,id,sample,key}=animatedWidth(t,true)
+  const base=read()
+  show(3)
+  drag(300,350,300,330,{isPrimary:true})
+  assert.deepEqual(animation.tracks(id).map(t=>t.path[2]),["left","right"])
+  assert.equal(sample(0).left,1)
+  assert.equal(sample(3).right,20)
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read(),base)
+})
+
+test("width tool Auto Key edits a translated stroke, keeps easing and follows reversal",t=>{
+  const {animation,show,drag,id,read}=animatedWidth(t)
+  const point=read().objects.at(-1).paths[0].widths[0]
+  const easing=[.2,0,.8,1]
+  animation.replace(id,[
+    {path:["transform","x"],keys:[{time:0,value:50}]},
+    {path:["widthPoint",point.id,"left"],keys:[{time:0,value:30},{time:2,value:40,easing}]}
+  ])
+  show(2)
+  drag(350,310,350,290,{isPrimary:true,altKey:true})
+  show(2)
+  drag(350,350,450,350,{isPrimary:true})
+  const shape=parseDocument(JSON.stringify(read())).objects.at(-1)
+  assert.deepEqual(shape.tracks[1].keys.at(-1),{time:2,value:60,easing})
+  reverse(shape.paths[0],shape)
+  shape.tracks=validateTracks(shape,shape.tracks)
+  const sample=sampleObject(shape,2).item.paths[0].widths[0]
+  assert.equal(sample.left,30)
+  assert.equal(sample.right,60)
+  assert.ok(Math.abs(sample.at-.25)<1e-6)
+  delete shape.paths[0].widths
+  pruneTracks(shape)
+  assert.deepEqual(shape.tracks.map(t=>t.path),[["transform","x"]])
+})
+
+test("width tool dashes use local asymmetric caps, dots, signed phase and odd patterns",()=>{
+  const path={closed:false,nodes:[{p:new Point(0,0)},{p:new Point(200,0)}],
+    widths:[{id:"w",at:.5,left:3,right:1}]}
+  function hit(options,points) {
+    const layer=new EditorStroke({id:"s",paint:"#000",width:10,dash:[20,30],cap:"butt",...options})
+    const outline=profileOutline(skia,{paths:[path]},layer)
+    try {return points.map(p=>outline.contains(...p))} finally {outline.delete()}
+  }
+  assert.deepEqual(hit({},[[1,-9],[40,0],[101,-14],[101,7],[124,0]]),[false,false,true,false,false])
+  const ends=[[91,-5],[91,3],[99,-14],[89,-5]]
+  assert.deepEqual(hit({cap:"square"},ends),[true,true,true,false])
+  assert.deepEqual(hit({cap:"round"},ends),[true,false,true,false])
+  assert.deepEqual(hit({cap:"round",dash:[0,50]},[[0,0],[25,0],[100,-14],[100,7],[109,-5]]),[true,false,true,false,true])
+  assert.deepEqual(hit({cap:"square",dash:[0,50]},[[91,3],[111,-5]]),[true,false])
+  assert.deepEqual(hit({dash:[0,50]},[[100,0],[50,0]]),[false,false])
+  const samples=[[5,0],[15,0],[45,0],[95,-12],[115,0]]
+  assert.deepEqual(hit({dashOffset:10},samples),[true,false,true,true,false])
+  assert.deepEqual(hit({dashOffset:-40},samples),hit({dashOffset:10},samples))
+  assert.deepEqual(hit({dashOffset:-5,dash:[10,5,20]},[[2,0],[8,0],[17,0],[22,0],[43,0],[53,0],[65,0]]),
+    [false,true,false,true,false,true,false])
+})
+
+test("width tool closed dashes join across the seam and keep aligned dots round",()=>{
+  const path=rectangle()
+  path.widths=[{id:"w",at:0,left:1.5,right:1.5}]
+  const shape={paths:[path]}
+  function hit(position,options,points) {
+    const layer=new EditorStroke({id:"s",paint:"#000",width:10,join:"miter",...options},position)
+    const outline=profileOutline(skia,shape,layer)
+    try {return points.map(p=>outline.contains(...p))} finally {outline.delete()}
+  }
+  assert.deepEqual(hit("center",{dash:[20,30],dashOffset:10,cap:"butt"},[[-5,-5],[3,-5],[25,0]]),[true,true,false])
+  for (const [position,d] of [["inside",1],["outside",-1]]) {
+    assert.deepEqual(hit(position,{dash:[0,50],dashOffset:-25,cap:"round"},
+      [[25,7*d],[25,-3*d],[31,7*d],[31,d],[25,16*d]]),[true,false,true,false,false])
+  }
+})
+
+test("width tool samples dash phase, width, cap and gap keys together without modifying the source",()=>{
+  const shape=vector({paths:[{closed:false,nodes:[{p:new Point(0,0)},{p:new Point(200,0)}],
+    widths:[{id:"w",at:.5,left:1,right:1}]}]})
+  shape.appearance=decodeAppearance([{id:"s",kind:"stroke",visible:true,blendMode:"normal",color:"#123456",
+    width:10,cap:"butt",dash:[20,30],dashOffset:0}])
+  shape.tracks=validateTracks(shape,[tween(["widthPoint","w","left"],1,3),
+    tween(["layer","s","dashOffset"],0,20),tween(["layer","s","dash","1"],30,40),
+    tween(["layer","s","cap"],"butt","square")])
+  const frame=sampleObject(shape,1).item
+  const layer=frame.appearance.get("s")
+  assert.equal(layer.dashOffset,10)
+  assert.deepEqual(layer.dash,[20,35])
+  assert.equal(layer.cap,"butt")
+  const outline=profileOutline(skia,frame,layer)
+  try {
+    assert.ok(outline.contains(102,-9))
+    assert.ok(!outline.contains(102,7))
+    assert.ok(!outline.contains(97,0))
+  } finally {outline.delete()}
+  assert.equal(sampleObject(shape,2).item.appearance.get("s").cap,"square")
+  assert.equal(shape.appearance.get("s").dashOffset,0)
+  assert.equal(shape.paths[0].widths[0].left,1)
+})
+
+test("width tool renders identical dashed coverage on canvas, in SVG and after expanding Outline Stroke",async t=>{
+  const {editor,key,read,drag}=rasterScene(t)
+  const input=read()
+  Object.assign(input.objects[0],{fill:false,evenOdd:true,paths:[{closed:false,nodes:[{p:{x:100,y:350}},{p:{x:500,y:350}}]}],
+    appearance:[{id:"s",kind:"stroke",visible:true,blendMode:"normal",color:"#123456",
+      width:10,cap:"round",dash:[20,80],dashOffset:10}]})
+  editor.openFile(JSON.stringify(input))
+  key("KeyW")
+  drag(300,350,300,320)
+  const samples=[[300,325],[325,350],[350,350],[130,350],[302,385]]
+  const expected=[true,true,false,false,false]
+  const surface=skia.MakeSurface(800,600)
+  t.after(()=>surface.dispose())
+  const canvas=surface.getCanvas()
+  canvas.clear(skia.TRANSPARENT)
+  editor.animation.drawFrame(canvas,1,0)
+  assert.deepEqual(samples.map(([x,y])=>canvas.readPixels(x,y,{width:1,height:1,colorType:skia.ColorType.RGBA_8888,
+    alphaType:skia.AlphaType.Unpremul,colorSpace:skia.ColorSpace.SRGB})[3]>127),expected)
+  const svg=await editorFormats(skia).write(editor.exportFile(),"svg").blob.text()
+  const d=svg.match(/data-magenta-path="[^"]+"[^>]*fill-rule="nonzero" d="([^"]+)"/)[1]
+  const outline=skia.Path.MakeFromSVGString(d)
+  try {assert.deepEqual(samples.map(([x,y])=>outline.contains(x,y)),expected)} finally {outline.delete()}
+  key("KeyV")
+  drag(300,325,300,325)
+  const {image}=pngClipboard(t)
+  key("KeyC",{metaKey:true,shiftKey:true})
+  const png=await image()
+  assert.equal(png.height,60)
+  assert.equal(png.pixel(Math.floor(png.width/2),5)[3],255)
+  assert.equal(png.pixel(Math.floor(png.width/2)+50,30)[3],0)
+  const original=read()
+  editor.applyEffect("outline")
+  const live=read()
+  editor.effectAction("expand")
+  const shape=parseDocument(editor.exportFile().content).objects.at(-1)
+  assert.deepEqual(filledAt(shape,samples),expected)
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read(),live)
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read(),original)
+})
+
+test("width tool places dots on a cubic by arc length and restarts the phase on sibling paths",()=>{
+  const arc={closed:false,nodes:[{p:new Point(0,100),right:new Point(0,-100)},
+    {p:new Point(100,100),left:new Point(0,-100)}],widths:[{id:"w",at:.5,left:3,right:1}]}
+  const sibling={closed:false,nodes:[{p:new Point(0,150)},{p:new Point(200,150)}]}
+  const layer=new EditorStroke({id:"s",paint:"#000",width:10,dash:[0,200],dashOffset:-100,cap:"round"})
+  const outline=profileOutline(skia,{paths:[arc,sibling]},layer)
+  try {
+    assert.ok(outline.contains(50,13))
+    assert.ok(!outline.contains(50,34))
+    assert.ok(outline.contains(100,150))
+    assert.ok(!outline.contains(100,142))
+    assert.ok(!outline.contains(60,150))
+  } finally {outline.delete()}
+})
+
+test("profile cache borrows unchanged outlines, invalidates live edits and releases removed paths",()=>{
+  const shape=vector({paths:[{closed:false,nodes:[{p:new Point(0,0)},{p:new Point(100,0)}],
+    widths:[{id:"w",at:.5,left:2,right:1}]}]})
+  shape.appearance=decodeAppearance([{id:"s",kind:"stroke",visible:true,blendMode:"normal",color:"#123456",
+    width:10,cap:"butt",dash:[20,10]}])
+  const cache=pathCache(skia)
+  function outline(version) {
+    cache.get(shape,version)
+    return cache.profile(shape,shape.appearance.get("s"),profileOutline)
+  }
+  const version={}
+  const first=outline(version)
+  assert.equal(first,outline(version))
+  assert.equal(first,outline())
+  assert.equal(first,outline({}))
+  assert.equal(first.contains(45,-15),false)
+  shape.paths[0].widths[0].left=5
+  const wider=outline()
+  assert.ok(first.isDeleted())
+  assert.ok(wider.contains(45,-15))
+  shape.appearance=shape.appearance.update("s",{dashOffset:10})
+  const shifted=outline({})
+  assert.ok(wider.isDeleted())
+  assert.equal(shifted.contains(45,-15),false)
+  shape.paths[0].nodes[1].p=new Point(200,0)
+  const moved=outline()
+  assert.ok(shifted.isDeleted())
+  cache.retain([])
+  assert.ok(moved.isDeleted())
+})
+
+test("marker batches reuse storage and preserve subpixel handles when selected or hovered",()=>{
+  const node={p:new Point(2,2),left:new Point(.1,0),right:new Point(-.1,0)}
+  const samples=[]
+  const ctx={drawAtlas(image,sprites,transforms){
+    samples.push({buffer:sprites.buffer,slots:[...sprites],xy:[...transforms]})
+  }}
+  const paint={setColor(){},setStyle(){}}
+  const draw=(z,selected=new Set(),hovered)=>drawMarkers(skia,ctx,paint,[node],selected,hovered,
+    around(new Point(),100),z,skia.RED,skia.BLACK)
+  draw(1)
+  draw(2)
+  assert.equal(samples[0].slots.length,4)
+  assert.equal(samples[1].buffer,samples[0].buffer)
+  assert.notDeepEqual(samples[0].xy,samples[1].xy)
+  draw(1,new Set([handle(node,"left")]))
+  draw(1,new Set(),handle(node,"right"))
+  draw(10)
+  assert.equal(samples[2].slots[0],3*28)
+  assert.equal(samples[3].slots[4],6*28)
+  assert.equal(samples[4].slots.length,12)
+  assert.equal(samples[4].slots[4],0)
+})
+
+test("cached width outlines update on pointer move, cancel and undo without changing neighboring strokes",t=>{
+  const {editor,key,drag,pointer}=rasterScene(t)
+  for (const y of [350,480]) {
+    key("KeyN")
+    drag(100,y,500,y)
+    key("KeyW")
+    drag(300,y,300,y-25)
+  }
+  key("KeyV")
+  const surface=skia.MakeSurface(800,600)
+  t.after(()=>surface.dispose())
+  const canvas=surface.getCanvas()
+  function draw() {
+    canvas.clear(skia.TRANSPARENT)
+    editor.draw(canvas,1)
+    const alpha=y=>canvas.readPixels(323,y,{width:1,height:1,colorType:skia.ColorType.RGBA_8888,
+      alphaType:skia.AlphaType.Unpremul,colorSpace:skia.ColorSpace.SRGB})[3]
+    assert.equal(alpha(335),255)
+    assert.equal(alpha(310),0)
+    return alpha(440)
+  }
+  assert.equal(draw(),0)
+  key("KeyW")
+  pointer("pointerdown",300,480)
+  pointer("pointerup",300,480)
+  pointer("pointerdown",300,455)
+  pointer("pointermove",300,425)
+  assert.equal(draw(),255)
+  key("Escape")
+  assert.equal(draw(),0)
+  drag(300,455,300,425)
+  assert.equal(draw(),255)
+  key("KeyZ",{metaKey:true})
+  assert.equal(draw(),0)
+})
+
+test("large coordinate history is exact and charges shared layouts and endpoints once",()=>{
+  const codec=historyCodec()
+  const make=offset=>JSON.stringify({name:"a\0b",nodes:Array.from({length:2000},(_,i)=>
+    ({id:String(i),p:{x:i*1e-9+offset,y:-i-.1}}))})
+  const a=codec.encode(make(0)),b=codec.encode(make(1))
+  assert.ok(a.verticesOnly && b.verticesOnly)
+  assert.equal(a.layout,b.layout)
+  assert.equal(codec.decode(a),make(0))
+  assert.equal(codec.encode(make(1)),b)
+  assert.equal(codec.read(a),make(0))
+  assert.equal(codec.decode(b),make(1))
+  const assets=[]
+  const undo=[{content:a,assets,expected:{content:b,assets}},{content:b,assets}]
+  const bytes=a.layout.length*2+a.values.byteLength+b.values.byteLength
+  trimHistory(undo,[],bytes)
+  assert.equal(undo.length,2)
+  trimHistory(undo,[],bytes-1)
+  assert.equal(undo.length,1)
+  const nodes=JSON.parse(make(0)).nodes
+  const doc={objects:[{type:"vector",paths:[{nodes}]}]}
+  nodes.at(-1).p.x=9
+  assert.equal(restoreVertices(doc,a,b),false)
+  assert.equal(nodes[0].p.x,0)
+  nodes.at(-1).p.x=a.values.at(-2)
+  assert.equal(restoreVertices(doc,a,b),true)
+  assert.equal(nodes[0].p.x,1)
+})
+
+test("dense selection scales and moves at 100%, replays every vertex and keeps remote additions",t=>{
+  const {editor,key,read,drag}=rasterScene(t)
+  const doc=newDocument()
+  for(let i=0;i<600;i++){
+    const x=100+i%30*12,y=100+Math.floor(i/30)*12
+    doc.objects.push(vector({fill:true,paths:[box(new Point(x,y),new Point(x+9,y+9),false,false,false)]}))
+  }
+  editor.openFile(serializeDocument(doc))
+  key("KeyA",{metaKey:true})
+  drag(100,100,135,130)
+  const scaled=read()
+  const start=d=>d.objects[0].paths[0].nodes[0].p
+  assert.equal(start(scaled).x,135)
+  drag(200,200,230,220)
+  const moved=read()
+  assert.equal(start(moved).x,165)
+  key("ArrowRight")
+  const nudged=read()
+  for(let i=0;i<600;i++) assert.equal(nudged.objects[i].paths[0].nodes[0].p.x,moved.objects[i].paths[0].nodes[0].p.x+1)
+  const undo=()=>key("KeyZ",{metaKey:true})
+  const redo=()=>key("KeyZ",{metaKey:true,shiftKey:true})
+  undo()
+  assert.deepEqual(read(),moved)
+  undo()
+  assert.deepEqual(read(),scaled)
+  redo()
+  redo()
+  assert.deepEqual(read(),nudged)
+  const peer=vector({paths:[rectangle()]})
+  nudged.objects.push(peer)
+  editor.applyShared(drawing(nudged))
+  undo()
+  assert.equal(read().objects.at(-1).id,peer.id)
+  assert.deepEqual(read().objects.slice(0,-1),moved.objects)
+})
+
+test("bulk preview paints the latest matrix, projects peer paths and commits once on release",t=>{
+  const {editor,key,pointer,read}=rasterScene(t)
+  const doc=newDocument()
+  for(let i=0;i<256;i++){
+    const x=100+i%16*20,y=100+Math.floor(i/16)*20
+    doc.objects.push(vector({fill:true,paths:[box(new Point(x,y),new Point(x+12,y+12),false,false,false)]}))
+  }
+  editor.openFile(serializeDocument(doc))
+  key("KeyA",{metaKey:true})
+  const original=read()
+  const first=()=>editor.layerItems()[0].paths[0].nodes[0].p
+  const surface=skia.MakeSurface(800,600)
+  t.after(()=>surface.dispose())
+  const ctx=surface.getCanvas()
+  const draw=()=>{ctx.clear(skia.TRANSPARENT);editor.draw(ctx,1);surface.flush()}
+  const alpha=(x,y)=>ctx.readPixels(x,y,{width:1,height:1,colorType:skia.ColorType.RGBA_8888,
+    alphaType:skia.AlphaType.Unpremul,colorSpace:skia.ColorSpace.SRGB})[3]
+  pointer("pointerdown",206,206)
+  pointer("pointermove",236,216)
+  draw()
+  assert.equal(first().x,100)
+  assert.equal(alpha(136,116),255)
+  assert.equal(alpha(106,106),0)
+  pointer("pointermove",256,226)
+  draw()
+  assert.equal(alpha(156,126),255)
+  assert.match(editor.gesturePaths()[0],/^M150 120L/)
+  pointer("pointercancel",256,226)
+  assert.deepEqual(read(),original)
+  pointer("pointerdown",100,100)
+  pointer("pointermove",130,120)
+  draw()
+  assert.equal(first().x,100)
+  assert.equal(alpha(135,125),255)
+  assert.equal(alpha(106,106),0)
+  pointer("pointerup",140,130,{},true)
+  assert.equal(first().x,140)
+  assert.equal(first().y,130)
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read(),original)
+
+  const gizmo=frame(editor.layerItems().flatMap(item=>item.paths[0].nodes),1)
+  const grip=gizmo.rotations[0].position
+  const target=grip.rotate(Math.PI/2,gizmo.bounds.center)
+  pointer("pointerdown",grip.x,grip.y)
+  pointer("pointermove",target.x,target.y,{shiftKey:true})
+  draw()
+  assert.equal(first().x,100)
+  pointer("pointerup",target.x,target.y,{shiftKey:true})
+  assert.ok(first().distance(new Point(412,100))<1e-6)
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read(),original)
+})
+
+test("matrix preview preserves paint order, rejects partial edits and falls back without a texture",()=>{
+  const items=Array.from({length:257},()=>vector({fill:true,paths:[rectangle()]}))
+  const all=items.flatMap(item=>item.paths[0].nodes)
+  assert.equal(transformPreview(items,new Set(all.slice(1))),undefined)
+  const gap=new Set(all)
+  for(const n of items[10].paths[0].nodes) gap.delete(n)
+  assert.equal(transformPreview(items,gap),undefined)
+  const selected=new Set(all.slice(4))
+  const layer=transformPreview(items,selected)
+  assert.equal(layer.shapes[0],items[1])
+  let attempts=0,paints=0,applied=0
+  const ctx={makeSurface(){attempts++;return null},save(){},restore(){},
+    concat(matrix){assert.deepEqual(matrix,[1,0,9,0,1,7,0,0,1])}}
+  layer.move(new Point(9,7),()=>applied++)
+  for(let i=0;i<2;i++) layer.draw(skia,ctx,1,()=>paints++)
+  assert.equal(attempts,1)
+  assert.equal(paints,2)
+  layer.end(false)
+  assert.equal(applied,0)
+  items[1].parentId="frame"
+  assert.equal(transformPreview(items,selected),undefined)
+})
+
+function previewPixels(t,editor) {
+  const surface=skia.MakeSurface(800,600)
+  t.after(()=>surface.dispose())
+  const ctx=surface.getCanvas()
+  return ()=>{
+    ctx.clear(skia.TRANSPARENT)
+    editor.draw(ctx,1)
+    surface.flush()
+    const info={width:1,height:1,colorType:skia.ColorType.RGBA_8888,alphaType:skia.AlphaType.Unpremul,colorSpace:skia.ColorSpace.SRGB}
+    return (x,y)=>[...ctx.readPixels(x,y,info)]
+  }
+}
+
+test("group preview scales bitmap and vector children once and cancels without changing the source",async t=>{
+  const {editor,key,pointer,read,insert}=rasterScene(t)
+  await insert()
+  key("KeyA",{metaKey:true})
+  key("KeyG",{metaKey:true})
+  const initial=read()
+  const draw=previewPixels(t,editor)
+  const scale=()=>{
+    pointer("pointerdown",450,325)
+    pointer("pointermove",625,437.5)
+    assert.equal(editor.layerItems()[2].width,100)
+    assert.deepEqual(draw()(550,400),[255,0,0,255])
+  }
+  scale()
+  pointer("pointercancel",625,437.5)
+  assert.deepEqual(read(),initial)
+  scale()
+  pointer("pointerup",625,437.5)
+  assert.deepEqual(draw()(550,400),[255,0,0,255])
+  assert.equal(read().objects[2].width,150)
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read(),initial)
+})
+
+test("moving a painted child preserves the frame clip and includes shadow outside the selection",t=>{
+  const {editor,key,pointer,read}=rasterScene(t)
+  const doc=newDocument()
+  const parent={id:"card",type:"frame",center:new Point(200,200),width:200,height:200,
+    color:"#ffffff",clip:true,name:"Card",rotation:0}
+  const child=vector({fill:true,paths:[box(new Point(120,130),new Point(200,210),false,false,false)],
+    appearance:decodeAppearance([{kind:"fill",visible:true,id:"base",blendMode:"normal",color:"#0000ff"},shadow])})
+  child.parentId=parent.id
+  doc.objects=[parent,child]
+  editor.openFile(serializeDocument(doc))
+  editor.selectLayers([child.id])
+  const draw=previewPixels(t,editor)
+  const initial=read()
+  pointer("pointerdown",160,170)
+  pointer("pointermove",250,170,{ctrlKey:true})
+  const pixel=draw()
+  assert.equal(editor.layerItems()[1].paths[0].nodes[0].p.x,120)
+  assert.deepEqual(pixel(270,170),[0,0,255,255])
+  assert.deepEqual(pixel(297,170),[255,0,0,255])
+  assert.equal(pixel(306,170)[3],0)
+  pointer("pointerup",250,170)
+  assert.equal(read().objects[1].paths[0].nodes[0].p.x,210)
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read(),initial)
+})
+
+test("text corner preview defers typography changes and restores the original on undo",t=>{
+  const {editor,key,pointer,read,create}=textScene(t)
+  const text=create("Test")
+  const original=read()
+  const draw=previewPixels(t,editor)
+  editor.selectLayers([text.id])
+  const x=text.center.x+text.width/2,y=text.center.y+text.height/2
+  pointer("pointerdown",x,y)
+  pointer("pointermove",x+text.width,y+text.height,{ctrlKey:true})
+  draw()
+  assert.equal(editor.layerItems().at(-1).size,text.size)
+  pointer("pointerup",x+text.width,y+text.height)
+  assert.ok(Math.abs(read().objects.at(-1).size-text.size*2)<.01)
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read(),original)
+})
+
+test("matrix preview blends the moving shape with its real backdrop",t=>{
+  const {editor,pointer}=rasterScene(t)
+  const doc=newDocument()
+  const shape=(x,color,blendMode)=>vector({fill:true,paths:[box(new Point(x,100),new Point(x+80,180),false,false,false)],
+    appearance:decodeAppearance([{kind:"fill",visible:true,id:"paint",blendMode,color}])})
+  const moving=shape(100,"#0000ff","multiply")
+  doc.objects=[shape(250,"#ffff00","normal"),moving]
+  editor.openFile(serializeDocument(doc))
+  editor.selectLayers([moving.id])
+  const draw=previewPixels(t,editor)
+  pointer("pointerdown",140,140)
+  pointer("pointermove",290,140,{ctrlKey:true})
+  assert.equal(editor.layerItems()[1].paths[0].nodes[0].p.x,100)
+  assert.deepEqual(draw()(290,140),[0,0,0,255])
+  pointer("pointerup",290,140)
+  assert.deepEqual(draw()(290,140),[0,0,0,255])
+})
+
+test("rotating a clipped frame previews the children without moving them twice",t=>{
+  const {editor,key,pointer,read}=rasterScene(t)
+  const doc=newDocument()
+  const card={id:"card",type:"frame",center:new Point(300,250),width:300,height:200,
+    color:"#ffffff",clip:true,name:"Card",rotation:0}
+  const child=vector({fill:true,paths:[box(new Point(200,190),new Point(240,230),false,false,false)]})
+  child.parentId=card.id
+  doc.objects=[card,child]
+  editor.openFile(serializeDocument(doc))
+  editor.selectLayers([card.id])
+  const original=read()
+  const draw=previewPixels(t,editor)
+  const grip=frame(box(new Point(150,150),new Point(450,350),false,false,false).nodes,1).rotations[0].position
+  const destination=grip.rotate(Math.PI/2,card.center)
+  pointer("pointerdown",grip.x,grip.y)
+  pointer("pointermove",destination.x,destination.y,{shiftKey:true})
+  assert.equal(editor.layerItems()[0].rotation,0)
+  assert.deepEqual(draw()(340,170),[42,38,51,255])
+  pointer("pointerup",destination.x,destination.y,{shiftKey:true})
+  assert.ok(Math.abs(editor.layerItems()[0].rotation-Math.PI/2)<1e-6)
+  assert.deepEqual(draw()(340,170),[42,38,51,255])
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read(),original)
+})
+
+test("bulk release emits an exact checkpoint and only sends changed polygons from its own base",t=>{
+  const {editor,key,pointer,read,drag}=rasterScene(t)
+  const doc=newDocument()
+  for(let i=0;i<600;i++){
+    const x=100+i%30*12,y=100+Math.floor(i/30)*12
+    doc.objects.push(vector({fill:true,paths:[box(new Point(x,y),new Point(x+9,y+9),false,false,false)]}))
+  }
+  editor.openFile(serializeDocument(doc))
+  const states=[]
+  editor.watchDocument(s=>states.push(s))
+  const [base]=states
+  editor.selectLayers(doc.objects.slice(0,300).map(s=>s.id))
+  pointer("pointerdown",185,165)
+  pointer("pointermove",208,178,{ctrlKey:true})
+  assert.equal(states.length,1)
+  pointer("pointerup",208,178,{ctrlKey:true})
+  const first=states.at(-1)
+  assert.equal(states.length,2)
+  assert.equal(first.vertices.from,base.version)
+  assert.deepEqual(JSON.parse(first.content),read())
+  assert.equal(first.vertices.indices.length,300)
+  const delta=drawingDelta(base,first)
+  assert.equal(delta.objects.put.length,300)
+  assert.deepEqual(JSON.parse(applyDelta(base,delta,doc.name).content),read())
+  key("KeyA",{metaKey:true})
+  drag(185,165,216,189)
+  const next=states.at(-1)
+  assert.equal(next.vertices.from,first.version)
+  assert.deepEqual(JSON.parse(next.content),read())
+  assert.deepEqual(drawingDelta(base,next),drawingDelta(base,{content:next.content,assets:next.assets}))
+  assert.deepEqual(drawingDelta(first,next),drawingDelta(first,{content:next.content,assets:next.assets}))
+  key("KeyZ",{metaKey:true})
+  assert.equal(states.at(-1).content,first.content)
+  key("KeyZ",{metaKey:true,shiftKey:true})
+  assert.equal(states.at(-1).content,next.content)
+  key("KeyZ",{metaKey:true})
+  key("KeyZ",{metaKey:true})
+  assert.equal(states.at(-1).content,base.content)
+})
+
+test("whole scene release keeps relative tangents, effects, frame descendants and peer patches exact",t=>{
+  const {editor,key,pointer,read}=rasterScene(t)
+  const doc=newDocument()
+  const card={id:"card",type:"frame",center:new Point(175,175),width:150,height:150,
+    color:"#ffffff",clip:true,name:"Card",rotation:0}
+  const child=vector({fill:true,paths:[box(new Point(120,130),new Point(200,210),false,false,false)],
+    appearance:decodeAppearance([{kind:"fill",visible:true,id:"base",blendMode:"normal",color:"#0000ff"},shadow])})
+  child.parentId=card.id
+  child.paths[0].nodes[0].right=new Point(12,1)
+  doc.objects=[card,child]
+  for(let i=0;i<180;i++){
+    const x=300+i%15*12,y=100+Math.floor(i/15)*12
+    doc.objects.push(vector({fill:true,paths:[box(new Point(x,y),new Point(x+9,y+9),false,false,false)]}))
+  }
+  editor.openFile(serializeDocument(doc))
+  const states=[]
+  editor.watchDocument(s=>states.push(s))
+  key("KeyA",{metaKey:true})
+  const draw=previewPixels(t,editor)
+  pointer("pointerdown",270,175)
+  pointer("pointermove",300,195)
+  draw()
+  pointer("pointerup",300,195)
+  const [base,next]=states
+  assert.equal(next.vertices.from,base.version)
+  assert.deepEqual(JSON.parse(next.content),read())
+  assert.deepEqual(drawingDelta(base,next),drawingDelta(base,{content:next.content,assets:next.assets}))
+  assert.deepEqual(read().objects[1].paths[0].nodes[0].right,{x:12,y:1})
+  assert.equal(read().objects[1].appearance.at(-1).x,20)
+  assert.deepEqual(draw()(240,190),[255,0,0,255])
+  assert.deepEqual(draw()(240,190),[255,0,0,255])
+  key("KeyZ",{metaKey:true})
+  assert.equal(states.at(-1).content,base.content)
+})
+
+test("effect tiles follow object edits, share identical pixels and release only the last owner",t=>{
+  const surface=skia.MakeSurface(800,600)
+  const ctx=surface.getCanvas()
+  const cache=rasterCache(skia)
+  t.after(()=>{cache.clear();surface.dispose()})
+  const fill={kind:"fill",visible:true,id:"fill",blendMode:"normal",color:"#183fd0"}
+  const shape=x=>vector({fill:true,paths:[box(new Point(x,50),new Point(x+40,90),false,false,false)],
+    appearance:decodeAppearance([fill,shadow])})
+  const a=shape(100),b=shape(300)
+  let builds=0
+  const images=[]
+  const target={
+    getTotalMatrix:()=>ctx.getTotalMatrix(),makeSurface:info=>ctx.makeSurface(info),
+    save:()=>ctx.save(),restore:()=>ctx.restore(),translate:(x,y)=>ctx.translate(x,y),scale:(x,y)=>ctx.scale(x,y),
+    drawImageOptions:image=>images.push(image)
+  }
+  const draw=item=>cache.draw(target,item,item.appearance,new Map(),()=>builds++)
+  assert.ok(draw(a) && draw(b))
+  assert.equal(builds,1)
+  assert.equal(images[0],images[1])
+  for(const n of a.paths[0].nodes) n.p=n.p.add(new Point(17,-4))
+  draw(a)
+  assert.equal(builds,1)
+  a.paths[0].nodes[2].p.x+=6
+  draw(a)
+  draw(b)
+  assert.equal(builds,2)
+  assert.equal(images.at(-1),images[0])
+  assert.equal(images[0].isDeleted(),false)
+  const changed=images.at(-2)
+  a.appearance=decodeAppearance([fill,{...shadow,blur:4}])
+  draw(a)
+  assert.equal(builds,3)
+  assert.equal(changed.isDeleted(),true)
+  cache.retain([a])
+  assert.equal(images[0].isDeleted(),true)
+  const original=images.at(-1)
+  ctx.scale(2,2)
+  draw(a)
+  assert.equal(builds,4)
+  assert.equal(original.isDeleted(),true)
+  cache.clear()
+  assert.equal(images.at(-1).isDeleted(),true)
+})
+
+test("raster tiles invalidate on texture replacement and bypass unsupported blends and allocation failures",t=>{
+  const surface=skia.MakeSurface(800,600)
+  const ctx=surface.getCanvas(),cache=rasterCache(skia)
+  t.after(()=>{cache.clear();surface.dispose()})
+  const texture={kind:"image",fit:"stretch",asset:"photo",transform:{a:1,b:0,c:0,d:1,tx:0,ty:0}}
+  const fill={id:"base",kind:"fill",visible:true,blendMode:"normal",texture}
+  const item=vector({fill:true,paths:[rectangle()],appearance:decodeAppearance([fill])})
+  let builds=0
+  const assets=new Map([["photo",{id:"photo",data:"first"}]])
+  const draw=(dest=ctx)=>cache.draw(dest,item,item.appearance,assets,()=>builds++)
+  assert.ok(draw() && draw())
+  assert.equal(builds,1)
+  assets.set("photo",{id:"photo",data:"replacement"})
+  assert.ok(draw())
+  assert.equal(builds,2)
+  item.appearance=decodeAppearance([{...fill,blendMode:"multiply"}])
+  assert.equal(draw(),false)
+  item.appearance=decodeAppearance([fill])
+  assert.equal(draw({getTotalMatrix:()=>ctx.getTotalMatrix(),makeSurface:()=>null}),false)
+  assert.equal(rasterCache(skia,8).draw(ctx,item,item.appearance,assets,()=>builds++),false)
+  assert.equal(builds,2)
+})
+
+test("identical paragraphs share layout until the last label changes or leaves",t=>{
+  const {fonts}=textScene(t)
+  const engine=textLayout(skia,fonts)
+  const a={...textBlock(new Point()),text:"Magenta"}
+  const b={...a,id:"other",center:new Point(40,40)}
+  const first=engine.layout(a).paragraph
+  assert.equal(engine.layout(b).paragraph,first)
+  a.text="Edited"
+  const second=engine.layout(a).paragraph
+  assert.notEqual(first,second)
+  assert.equal(first.isDeleted(),false)
+  engine.retain(new Set([a.id]))
+  assert.equal(first.isDeleted(),true)
+  assert.equal(second.isDeleted(),false)
+  engine.retain(new Set())
+  assert.equal(second.isDeleted(),true)
+})
+
+test("the raster budget evicts the least recently painted layer and frees its CanvasKit image",t=>{
+  const surface=skia.MakeSurface(800,600)
+  const ctx=surface.getCanvas(),images=[]
+  const target={
+    getTotalMatrix:()=>ctx.getTotalMatrix(),makeSurface:info=>ctx.makeSurface(info),
+    save(){},restore(){},translate(){},scale(){},drawImageOptions:image=>images.push(image)
+  }
+  // 128 x 88 RGBA tiles, two fit in this budget.
+  const cache=rasterCache(skia,100000)
+  t.after(()=>{cache.clear();surface.dispose()})
+  const make=color=>vector({fill:true,paths:[box(new Point(20,20),new Point(60,60),false,false,false)],
+    appearance:decodeAppearance([{kind:"fill",visible:true,id:"base",blendMode:"normal",color},shadow])})
+  const a=make("#ff0000"),b=make("#00ff00"),c=make("#0000ff")
+  const version={}
+  let builds=0
+  for(const item of [a,b,a,c]) assert.ok(cache.draw(target,item,item.appearance,new Map(),()=>builds++,version))
+  assert.equal(builds,3)
+  assert.equal(images[0],images[2])
+  assert.equal(images[0].isDeleted(),false)
+  assert.equal(images[1].isDeleted(),true)
+  cache.retain([])
+  assert.ok(images.every(image=>image.isDeleted()))
+})
+
+test("alpha.5 reverse spine document round trips at version 34 without width points",t=>{
+  const {editor,read}=rasterScene(t)
+  const source=readFileSync("test/fixtures/files/alpha5-blend.magenta","utf8")
+  editor.openFile(source)
+  assert.deepEqual(read(),JSON.parse(source))
+})
+
+test("Alt-drag from the wide part duplicates a profiled stroke with its animation",t=>{
+  const {editor,key,read,drag}=rasterScene(t)
+  key("KeyN")
+  drag(100,350,500,350)
+  key("KeyW")
+  drag(300,350,300,310)
+  key("KeyV")
+  const line=read().objects.at(-1)
+  const point=line.paths[0].widths[0]
+  editor.animation.replace(line.id,[{path:["widthPoint",point.id,"left"],keys:[{time:0,value:40},{time:2,value:60}]}])
+  const original=read()
+  drag(300,320,300,220,{altKey:true})
+  const after=read()
+  assert.equal(after.objects.length,original.objects.length+1)
+  assert.deepEqual(after.objects.find(item=>item.id===line.id),original.objects.at(-1))
+  const copy=parseDocument(JSON.stringify(after)).objects.at(-1)
+  assert.notEqual(copy.id,line.id)
+  assert.equal(copy.paths[0].nodes[0].p.y,250)
+  assert.equal(sampleObject(copy,2).item.paths[0].widths[0].left,60)
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read(),original)
 })

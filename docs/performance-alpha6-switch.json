@@ -1,0 +1,112 @@
+{
+  "environment": {
+    "chrome": "159.0.8154.113",
+    "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version)",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "os": "darwin x64",
+    "cpu": "Intel(R) Core(TM) i5-8259U CPU @ 2.30GHz",
+    "ramMiB": 8192
+  },
+  "baseline": {
+    "js": 5,
+    "buffers": 9.4,
+    "rendererRSS": 269.9
+  },
+  "rounds": [
+    {
+      "switches": [
+        {
+          "js": 18.8,
+          "buffers": 9.7,
+          "rendererRSS": 377
+        },
+        {
+          "js": 24.4,
+          "buffers": 10,
+          "rendererRSS": 413
+        },
+        {
+          "js": 30,
+          "buffers": 10.3,
+          "rendererRSS": 417.3
+        },
+        {
+          "js": 35.6,
+          "buffers": 10.6,
+          "rendererRSS": 424.1
+        }
+      ],
+      "evicted": {
+        "js": 7.8,
+        "buffers": 9.4,
+        "rendererRSS": 403.2
+      }
+    },
+    {
+      "switches": [
+        {
+          "js": 19,
+          "buffers": 9.7,
+          "rendererRSS": 413.3
+        },
+        {
+          "js": 24.6,
+          "buffers": 10,
+          "rendererRSS": 424
+        },
+        {
+          "js": 30.2,
+          "buffers": 10.3,
+          "rendererRSS": 353.1
+        },
+        {
+          "js": 35.7,
+          "buffers": 10.6,
+          "rendererRSS": 388.9
+        }
+      ],
+      "evicted": {
+        "js": 7.9,
+        "buffers": 9.4,
+        "rendererRSS": 372.2
+      }
+    },
+    {
+      "switches": [
+        {
+          "js": 19.1,
+          "buffers": 9.7,
+          "rendererRSS": 385.5
+        },
+        {
+          "js": 24.7,
+          "buffers": 10,
+          "rendererRSS": 398
+        },
+        {
+          "js": 30.2,
+          "buffers": 10.3,
+          "rendererRSS": 407.3
+        },
+        {
+          "js": 35.8,
+          "buffers": 10.6,
+          "rendererRSS": 411.9
+        }
+      ],
+      "evicted": {
+        "js": 8,
+        "buffers": 9.4,
+        "rendererRSS": 387.5
+      }
+    }
+  ],
+  "reference": {
+    "js": 6.3,
+    "buffers": 9.4,
+    "rendererRSS": 298.8
+  }
+}

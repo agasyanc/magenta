@@ -57,6 +57,8 @@ Run `bin/check-primitives` to verify shape editing, conversion and undo across t
 
 Run `bin/check-corners` to verify independent radii, smoothing, reset and undo across two editors.
 
+Run `bin/check-width` to verify shared width edits, deletion, undo and animated dash settings in two editors.
+
 Run `bin/check-knife` to verify path cuts, merging and undo across two editors.
 
 Run `bin/check-masks` to verify mask creation, inversion and release across two editors.
@@ -192,7 +194,7 @@ Run `ruby script/workspace_benchmark.rb` for two consecutive image series
 in the same installation. It verifies both histories after restoring the
 backup and checks reuse by additional documents. Add `--browser` to restore
 version 57 in the current editor and open its export offline in the
-`v0.1.0-alpha.4` and `v0.1.0-alpha.2` editors. This requires Chrome, both release
+`v0.1.0-alpha.5`, `v0.1.0-alpha.4` and `v0.1.0-alpha.2` editors. This requires Chrome, all three release
 tags, Ruby gems for the lockfiles and installed JavaScript dependencies. All checkouts
 build their own bundles. The benchmark writes JSON to stdout and browser
 test output to stderr.
@@ -202,9 +204,47 @@ test output to stderr.
 Run `bin/check-performance` with Chrome and the browser prerequisites above.
 Keep the machine on a consistent power setting and avoid concurrent workloads.
 The check uses generated local files and a disposable Personal database.
-It writes measurements to `tmp/performance.json` and a separate CPU profile
-of panning over 1,000 objects to `tmp/performance-cpu.json`. On macOS it also
-samples resident memory of the test browser's renderer processes.
+It writes measurements to `tmp/performance.json`. The width scene has 1,000
+cubic paths with two width points each, split evenly between solid and dashed
+strokes. After the timed navigation runs, the harness separately profiles pan
+over 1,000 rectangles (`tmp/performance-cpu.json`), 5,000 rectangles, 40,000
+curve nodes and 1,000 profiled strokes (`tmp/performance-cpu-{large,dense,widths}.json`).
+On macOS it also samples resident memory of the browser's renderer processes.
+See the [alpha.6 measurements](docs/alpha-6-performance.md).
+
+Run `bin/check-performance --drags` to sample continuous movement and
+corner scaling of 5,000 selected rectangles at 100% zoom. This test sends
+one pointer move per animation frame and records the submission rate
+and p95 frame interval in `tmp/performance-drags.json`. It checks the
+exported position after each release. Compare the [matrix preview
+measurements](docs/alpha-6-performance.md#continuous-transforms).
+
+Run `bin/check-performance --mixed-drags` for the same gestures on
+2,000 selected items with 800 children. This checks exported positions,
+parent links and block sizes and writes `tmp/performance-mixed-drags.json`.
+See [mixed selections](docs/alpha-6-performance.md#mixed-selections).
+
+Run `bin/check-performance --release` for pointer release timing on both
+scenes. It writes `tmp/performance-release.json`. Run
+`node test/javascript/sync_benchmark.mjs` to compare patch preparation
+with and without coordinate change indices. See [release and sync
+measurements](docs/alpha-6-performance.md#pointer-release-and-sync).
+
+Run `bin/check-performance --unique` for two scenes with distinct artwork,
+a sustained edit and Undo/Redo loop, and repeated document opens. Allow
+several minutes on an idle machine. The harness writes checkpoints to
+`tmp/performance-unique.json`. Check for `complete: true` before using the
+results. Run `bin/check-performance --unique-filters` separately to compare
+pan with different subsets of the effects (`tmp/performance-unique-filters.json`).
+Run `bin/check-performance --switch` to compare memory before and after
+evicting documents from Undo (`tmp/performance-switch.json`).
+See [unique artwork](docs/alpha-6-performance.md#unique-artwork).
+
+Run `bin/check-performance --edits` for Select All, scaling, moving,
+eight nudges, Undo/Redo and marquee selection on 5,000 rectangles at 90%.
+The test verifies a final nudge of all 20,000 vertices. It saves timings and
+memory in `tmp/performance-edits.json` and the Select All and drag CPU profile
+in `tmp/performance-cpu-edits.json`. Compare runs on the same idle machine.
 
 Run `bin/check-performance --image-opens` to isolate the image import
 measurement. Five fresh Chrome contexts open the same scene of 240
@@ -255,12 +295,12 @@ temporary checkout. Save timings and original sizes describe alpha.2.
 Backup, upload and restore measurements describe the migrated installation.
 
 
-From the repository root with the `v0.1.0-alpha.4` tag available, run
-`ruby test/upgrade_personal.rb --alpha4` with the project gems installed and
-`node test/upgrade.mjs --alpha4` with the Docker prerequisites above. The first
+From the repository root with the `v0.1.0-alpha.5` tag available, run
+`ruby test/upgrade_personal.rb --alpha5` with the project gems installed and
+`node test/upgrade.mjs --alpha5` with the Docker prerequisites above. The first
 check uses isolated local Rails checkouts. The second builds the tagged
 source and current checkout with the same Dockerfile, then tests HTTP
-access, multi-page saves and recovery across three temporary Compose
+access, variable-width saves and recovery across three temporary Compose
 projects. Both scripts remove their own test data on exit. See the
-[upgrade guide](docs/alpha-5-upgrade.md) for the manual procedure.
-Use `--alpha3` for alpha.3, omit the flag for alpha.2 or pass `--alpha1` for alpha.1.
+[upgrade guide](docs/alpha-6-upgrade.md) for the manual procedure.
+Use `--alpha4` for alpha.4, `--alpha3` for alpha.3, omit the flag for alpha.2 or pass `--alpha1` for alpha.1.

@@ -1,6 +1,7 @@
 import { cubicExtrema, cubicPoint, splitCubic } from "@agasyanc/palka/bezier"
 import { Point } from "@agasyanc/palka/geometry"
 import { newId, type VectorObject } from "./document"
+import { divideWidths, openWidths, widthAxis } from "./width_profile"
 import { segmentAt, type Anchor, type Contour } from "./geometry"
 
 export type Cut = {shape:VectorObject,path:Contour,i:number,t:number,p:Point}
@@ -132,12 +133,22 @@ export function cutPaths(hits:Cut[]) {
       }
     }
     if (path.closed) {
+      if (path.widths) {
+        // The last piece also contains the closing segment to the first anchor.
+        const lengths=pieces.map((nodes,i)=>widthAxis({
+          nodes:i===pieces.length-1 ? [...nodes,list[0]] : nodes,closed:false
+        })?.length ?? 0)
+        const total=lengths.reduce((a,b)=>a+b,0)
+        openWidths(path,total ? 1-lengths.at(-1)!/total : 0,newId)
+      }
       const tail=pieces.pop()!
       pieces[0]=tail.concat(pieces[0])
     }
     path.closed=false
     path.nodes=pieces[0]
-    for (const nodes of pieces.slice(1)) shape.paths.push({nodes,closed:false})
+    const rest=pieces.slice(1).map(nodes=>({nodes,closed:false}))
+    if (path.widths && rest.length) divideWidths(path.widths,[path,...rest],newId)
+    shape.paths.push(...rest)
     if (!shape.paths.some(p=>p.closed)) shape.fill=false
   }
   return ends

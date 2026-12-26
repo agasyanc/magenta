@@ -1,0 +1,221 @@
+{
+  "before": {
+    "environment": {
+      "chrome": "159.0.8154.113",
+      "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version)",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "os": "darwin x64",
+      "cpu": "Intel(R) Core(TM) i5-8259U CPU @ 2.30GHz",
+      "ramMiB": 8192
+    },
+    "plain": [
+      {
+        "handler": 73.6,
+        "flush": 130.2
+      },
+      {
+        "handler": 60.5,
+        "flush": 106.6
+      },
+      {
+        "handler": 48.5,
+        "flush": 85.7
+      },
+      {
+        "handler": 48.3,
+        "flush": 89.6
+      },
+      {
+        "handler": 51.8,
+        "flush": 88.7
+      },
+      {
+        "handler": 50.6,
+        "flush": 88.3
+      },
+      {
+        "handler": 54.5,
+        "flush": 93.9
+      },
+      {
+        "handler": 50.6,
+        "flush": 86.8
+      }
+    ],
+    "mixed": [
+      {
+        "handler": 43.3,
+        "flush": 321.5
+      },
+      {
+        "handler": 32.7,
+        "flush": 380
+      },
+      {
+        "handler": 34.5,
+        "flush": 402.6
+      },
+      {
+        "handler": 29.6,
+        "flush": 355.9
+      },
+      {
+        "handler": 30.4,
+        "flush": 191.4
+      },
+      {
+        "handler": 28,
+        "flush": 141.4
+      },
+      {
+        "handler": 32.7,
+        "flush": 331.1
+      },
+      {
+        "handler": 33.3,
+        "flush": 142.1
+      }
+    ]
+  },
+  "final": {
+    "environment": {
+      "chrome": "159.0.8154.113",
+      "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version)",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "os": "darwin x64",
+      "cpu": "Intel(R) Core(TM) i5-8259U CPU @ 2.30GHz",
+      "ramMiB": 8192
+    },
+    "plain": [
+      {
+        "handler": 33.9,
+        "flush": 96.5
+      },
+      {
+        "handler": 23.1,
+        "flush": 50
+      },
+      {
+        "handler": 18.6,
+        "flush": 63.5
+      },
+      {
+        "handler": 11.6,
+        "flush": 37.2
+      },
+      {
+        "handler": 12.9,
+        "flush": 54.5
+      },
+      {
+        "handler": 11.7,
+        "flush": 34.1
+      },
+      {
+        "handler": 12.1,
+        "flush": 53.7
+      },
+      {
+        "handler": 13.3,
+        "flush": 35.8
+      }
+    ],
+    "mixed": [
+      {
+        "handler": 49.6,
+        "flush": 282.3
+      },
+      {
+        "handler": 12.4,
+        "flush": 35.1
+      },
+      {
+        "handler": 30.9,
+        "flush": 215.1
+      },
+      {
+        "handler": 10.1,
+        "flush": 34.8
+      },
+      {
+        "handler": 29,
+        "flush": 197.7
+      },
+      {
+        "handler": 8.8,
+        "flush": 35.8
+      },
+      {
+        "handler": 29.9,
+        "flush": 204
+      },
+      {
+        "handler": 12.4,
+        "flush": 33.7
+      }
+    ]
+  },
+  "sync": {
+    "300": {
+      "bytes": 65794,
+      "full": [
+        44.49,
+        44.65,
+        49.57,
+        49.79,
+        44.37,
+        51.45,
+        55.21,
+        47.49,
+        46.6,
+        63.79
+      ],
+      "indexed": [
+        14.16,
+        14.21,
+        15.46,
+        14.52,
+        14.41,
+        18.16,
+        17.04,
+        16.25,
+        14.71,
+        15.03
+      ]
+    },
+    "5000": {
+      "bytes": 1118938,
+      "full": [
+        69.54,
+        48.8,
+        93.74,
+        101.95,
+        51.8,
+        42.45,
+        43.66,
+        43.24,
+        47.97,
+        43.01
+      ],
+      "indexed": [
+        51.91,
+        25.24,
+        43.45,
+        36.13,
+        35.7,
+        22.83,
+        23.13,
+        22.95,
+        23.06,
+        30.18
+      ]
+    },
+    "node": "v22.15.1"
+  }
+}

@@ -1,6 +1,6 @@
-import { AppearanceItem, type Appearance } from "@agasyanc/palka/appearance"
+import { AppearanceItem, Stroke, type Appearance } from "@agasyanc/palka/appearance"
 import { Color } from "@agasyanc/palka/color"
-import type { Canvas, CanvasKit, ImageFilter } from "canvaskit-wasm"
+import type { Canvas, CanvasKit, ImageFilter, Path } from "canvaskit-wasm"
 
 export const effectNames = { shadow:"Drop shadow", inner:"Inner shadow", blur:"Layer blur" }
 export type EffectKind = keyof typeof effectNames
@@ -55,7 +55,7 @@ function filter(kit:CanvasKit, effect:Effect):ImageFilter {
 }
 
 // The bottom effect sees the combined paint layers. Each next effect sees the previous result.
-export function beginEffects(kit:CanvasKit,canvas:Canvas,stack:Appearance) {
+export function beginEffects(kit:CanvasKit,canvas:Canvas,stack:Appearance,path?:Path) {
   let chain:ImageFilter|null = null
   for (const effect of stack.items) {
     if (!(effect instanceof Effect)) continue
@@ -69,13 +69,34 @@ export function beginEffects(kit:CanvasKit,canvas:Canvas,stack:Appearance) {
       chain = combined
     }
   }
-  if (!chain) return false
+  if (!chain) return
   const paint = new kit.Paint()
   paint.setImageFilter(chain)
+  // A saveLayer bounds hint alone need not constrain the GPU filter.
+  // Limit the output clip to the complete stroke and filter footprint.
+  // Use the ordinary clip for profiled strokes and projected canvases.
+  canvas.save()
+  if (path) {
+    const [a,c,,b,d]=canvas.getTotalMatrix()
+    if (!b && !c && a && d) {
+      const pixel=1/Math.min(Math.abs(a),Math.abs(d))
+      let stroke=0,pad=2*pixel
+      for (const layer of stack.items) if (layer.visible) {
+        if (layer instanceof Stroke) stroke=Math.max(stroke,layer.width*Math.max(2,layer.miterLimit))
+        if (layer instanceof Effect) pad+=2*layer.blur+Math.max(Math.abs(layer.x),Math.abs(layer.y))+2*pixel
+      }
+      pad+=stroke
+      const [l,t,r,bottom]=path.getBounds()
+      canvas.clipRect(kit.LTRBRect(l-pad,t-pad,r+pad,bottom+pad),kit.ClipOp.Intersect,false)
+    }
+  }
   canvas.saveLayer(paint)
   paint.delete()
   chain.delete()
-  return true
+  return ()=>{
+    canvas.restore() // composite the filtered layer
+    canvas.restore() // restore the previous clip
+  }
 }
 
 export function svgEffects(stack:Appearance,markup:string,bounds:Float32Array,padding:number,includePadding?:(n:number)=>void) {

@@ -119,12 +119,40 @@ their trims proportionally. Enlarging the shape recovers the saved radii.
 At 100% zoom or above, drag an inner circle on a selected corner. Hold
 Ctrl/⌘ to change only that corner, Shift for steps of 10, or Alt/Option
 to adjust smoothing. Select one anchor to isolate overlapping controls.
+When several shapes are selected, the transform grips take priority.
+The canvas hides unused corner grips with less than 8 screen pixels of
+available radius. Zoom in, select one shape or use the Corners panel.
 Imported circular arcs keep their existing curve and tension controls.
 
 The original anchors and handles remain editable. The knife and segment
 tools act on this underlying path. SVG exports the rendered curves and
 native clipboard copies keep the parameters. Radius and smoothing are
 also available as point properties in the timeline.
+
+## Width Tool
+
+Select a path with a stroke. If it only has a fill, click **+ Stroke**
+in Appearance. Choose **Width profile** in the stroke settings.
+
+- **Taper start** and **Taper end** narrow one end of an open path to zero.
+- **Pointed** narrows both ends, or pinches a closed loop at its first anchor.
+- **Bulge**, **Waist** and **Wave** vary the weight along the path.
+- **Uniform** clears the profile. A modified preset shows as **Custom**.
+
+Presets create editable points on every selected path. Press **W** and
+drag across the centerline of an open or closed stroke to
+create a width point. Drag either side handle to change both sides, or
+hold **Alt/Option** to edit just that side. Drag the center dot along the
+path to reposition it. A point on a loop can cross the first anchor. **Escape** cancels a drag.
+**Delete** removes the selected width point. Removing the last one
+restores a uniform stroke.
+
+Changing the stroke weight in Appearance scales the profile. A path shares
+its profile across all stroke layers. Width points stay on the original
+path, even in a gap between dashes. Choose presets outside Animate.
+Use [Auto Key](#animate-stroke-width) to animate individual points. Use Outline Stroke to turn the visible
+profile into editable geometry. SVG export draws the expanded outline.
+Save a native document to keep the width controls.
 
 ## Knife and endpoints
 
@@ -515,9 +543,24 @@ browser drafts. Hover for the destination and last save or draft time.
 
 Undo and redo share a working history of up to 100 steps. Large drawings
 can shorten that history. The editor uses a soft budget of 64 MiB for
-serialized snapshots and embedded images, counting identical resources
-once. It keeps the nearest undo and redo steps even if they exceed the
+snapshots, coordinate buffers, selection records and embedded images.
+Large moves can share the unchanged part of a snapshot across steps.
+The budget counts shared buffers and identical resources once. It keeps the nearest undo and redo steps even if they exceed the
 budget. Server version history is independent of this limit.
+
+During a large move, resize, rotation or skew, the editor can show the
+selection as one temporary layer. Point markers disappear during the
+gesture. The bounding box and snap guides remain visible. At high
+magnification the preview may look softer. Release to apply the exact
+transform in one history step, or press Escape to cancel.
+
+Images, text, groups, frames and styled paths can share this preview when
+they are consecutive siblings. Select a whole group or frame to include
+its contents. For a single text block, corner scaling can use a preview.
+Dragging a text edge still reflows the text. Resizing a single populated
+frame keeps constraints and Auto Layout live. Strokes and effects can
+look scaled during the gesture and return to their specified widths and
+blur values when released.
 
 For very dense paths, hold Space while dragging or use Hand (H) to hide
 point controls while navigating. Return to Move (V) to edit the points.
@@ -541,7 +584,7 @@ Use [instance settings](architecture.md#settings-and-setup) to configure access.
 ### Upgrading an existing installation
 
 Follow the upgrade and rollback guide for your starting version,
-[alpha.4](alpha-5-upgrade.md), [alpha.3](alpha-4-upgrade.md), [alpha.2](alpha-3-upgrade.md) or
+[alpha.5](alpha-6-upgrade.md), [alpha.4](alpha-5-upgrade.md), [alpha.3](alpha-4-upgrade.md), [alpha.2](alpha-3-upgrade.md) or
 [alpha.1](alpha-2-upgrade.md). The steps below
 cover the earlier transition to workspace storage.
 
@@ -868,6 +911,13 @@ Each stroke has its own settings in Appearance.
   along the path. For Custom, enter alternating dash and gap lengths separated
   by spaces or commas. Odd-length lists repeat twice, as in SVG.
   Try `40 24 0 24` with Round caps for alternating dashes and dots.
+- With a width profile, Dash and Gap measure distance along the original
+  centerline. Each cap uses the width at that end of its dash. Round and
+  Square caps extend into the gap, so increase Gap if adjacent strokes touch.
+  A zero-length dash with a Butt cap is invisible.
+- On a closed path, a dash crossing the first anchor continues through the
+  join. For very dense patterns exceeding 100,000 dash and gap intervals on
+  one contour, the editor draws the continuous profile instead.
 
 ### Image fills and patterns
 
@@ -1181,6 +1231,30 @@ Anchor coordinates and handle offsets have separate keys. Moving an anchor
 with its handles leaves their offsets unchanged. The shape can be animated
 inside a transformed frame. Adding or removing anchors still changes the base
 contour and is done outside Animate.
+
+### Animate stroke width
+
+Open **Animate**, move the playhead and press **W** or click **Width** in
+the timeline. If the Width Tool was already active it stays active.
+Press **V** to return to moving objects and editing anchors.
+
+- Drag a center dot along the contour to key **Position**. The timeline
+  shows distance from the start as a percentage of the total path length.
+- Drag a side handle to key both sides. Hold **Alt/Option** to key only
+  **Left** or **Right**. Each side uses half the stroke weight as 100%.
+- Drag across a stroke to add a point and record its width in one
+  undo step. The new point belongs to the base profile at every time,
+  which can change interpolation between its neighbors. For an existing
+  profile, edit its current points to preserve the original artwork.
+
+Each channel has its own keys and easing. The first edit after time zero
+also records the initial value at zero. **Escape** cancels a drag.
+
+To animate marching dashes, choose **Dashed** with a Dash of 20 and a Gap
+of 30. Set Offset to 0, open **Animate**, move the playhead to one second
+and change Offset to 50. The pattern travels one cycle while the profile
+stays in place. Use a negative offset to reverse direction. Dash and Gap
+also accept numeric keys. Cap changes switch at the key.
 
 ### Record appearance and text
 

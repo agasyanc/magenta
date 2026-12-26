@@ -9,6 +9,24 @@ The same editable document should travel between all three.
 This is a working list. The order reflects current priorities. Dates, pricing
 and plan limits are open questions.
 
+## Released · 0.1.0-alpha.6 · Variable-width strokes and large scenes
+
+- [x] Add the [Width Tool](docs/editor.md#width-tool), editable profiles,
+      one-sided adjustments, tapers, dashes and dots on open and closed paths.
+- [x] Animate the position and both sides of each point. Preserve edits
+      through reversal and duplication. Check SVG, PNG and Outline Stroke.
+- [x] Merge width edits from two editors after an offline interval and verify
+      the result in a new session.
+- [x] Reduce the memory cost of [bulk editing](docs/alpha-6-performance.md#bulk-editing)
+      and speed up [mixed selections](docs/alpha-6-performance.md#mixed-selections),
+      [pointer release](docs/alpha-6-performance.md#pointer-release-and-sync)
+      and [repeated layers](docs/alpha-6-performance.md#raster-cache).
+- [x] Measure [unique artwork](docs/alpha-6-performance.md#unique-artwork)
+      and [document switching](docs/alpha-6-performance.md#document-switching-after-history-eviction).
+      Navigation and final resize remain slow with thousands of distinct filters.
+- [x] Verify [upgrade, recovery and rollback](docs/alpha-6-upgrade.md) from alpha.5.
+- [x] Run [browser regression](docs/alpha-6-performance.md#browser-regression) and require a passing CI run before tagging.
+
 ## Released · 0.1.0-alpha.5 · Document organization and vector editing
 
 - [x] Add [pages and scene ownership](docs/document.md#pages-and-scene-ownership),

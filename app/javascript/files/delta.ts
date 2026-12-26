@@ -1,4 +1,5 @@
 import { parseDocument, snapshotContent, type MagentaDocument, type ImageAsset } from "../document"
+import type { Checkpoint } from "../editor"
 import { same, type Drawing } from "./merge"
 
 type Entry = {id:string}
@@ -14,6 +15,11 @@ export type DrawingDelta = {
 
 function diff<T extends Entry>(before:T[],after:T[]):Collection<T>|undefined {
   if (before===after) return
+  // Most gestures leave every collection in the same order.
+  if (before.length===after.length && before.every((item,i)=>item.id===after[i].id)) {
+    const put=after.filter((item,i)=>!same(before[i],item))
+    return put.length ? {put} : undefined
+  }
   const previous = new Map(before.map(item=>[item.id,item]))
   const ids = new Set(after.map(item=>item.id))
   const remove = before.filter(item=>!ids.has(item.id)).map(item=>item.id)
@@ -26,7 +32,16 @@ function diff<T extends Entry>(before:T[],after:T[]):Collection<T>|undefined {
   return Object.keys(result).length ? result : undefined
 }
 
-export function drawingDelta(base:Drawing,next:Drawing):DrawingDelta {
+type Revision=Drawing & Partial<Pick<Checkpoint,"session"|"version"|"vertices">>
+export function drawingDelta(base:Revision,next:Revision):DrawingDelta {
+  // A geometry checkpoint knows exactly which rows changed relative to its
+  // immediate predecessor. Never trust that list across a merge or skipped
+  // revision. Read the immutable checkpoint, not a later in-flight gesture.
+  if (next.vertices && next.vertices.from===base.version && base.session && base.session===next.session &&
+      base.assets===next.assets) {
+    const objects=JSON.parse(next.content).objects as Entry[]
+    return {objects:{put:next.vertices.indices.map(i=>objects[i])}}
+  }
   const before = JSON.parse(base.content), after = JSON.parse(next.content)
   if (before.id!==after.id) throw new Error("Document changed")
   const delta:DrawingDelta = {}

@@ -1,5 +1,28 @@
 # Release notes
 
+## 0.1.0-alpha.6 · Variable-width strokes and large scenes
+
+- Press **W** to edit [stroke width](docs/editor.md#width-tool) on the canvas.
+  Drag one side with Alt/Option, apply editable presets and adjust dashed
+  strokes, dots, caps and dash offset.
+- [Animate width points](docs/editor.md#animate-stroke-width) with Auto Key.
+  Position and both sides have independent tracks. Keep the centerline
+  editable or expand Outline Stroke into paths.
+- Move and resize large selections using a matrix preview. The editor shares
+  repeated painted layers and text layouts, stores compact geometry history
+  and can send changes for just the affected objects.
+
+**Compatibility.** Width points require native version 35. Older files
+without them keep the existing version selection rules. Before upgrading,
+save a backup for rollback to alpha.5. The database schema is unchanged.
+
+**Known limitation.** Thousands of distinct shadows and blurs can make pan,
+zoom, keyboard edits and the final redraw after resizing slow. On the test
+machine, resizing 6,000 mixed objects reached 60 FPS during the gesture and
+took 2.46 seconds to submit the final frame after release.
+
+[Upgrade and rollback](docs/alpha-6-upgrade.md) · [Measurements](docs/alpha-6-performance.md#unique-artwork)
+
 ## 0.1.0-alpha.5 · Document organization and vector editing
 
 - Split work into [pages](docs/editor.md#pages) with independent timelines.

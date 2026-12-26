@@ -38,7 +38,16 @@ export function knots(path: Contour) {
   }
   return result
 }
-export function shapeKnots(shape: Shape) { return shape.paths.flatMap(knots) }
+export function shapeKnots(shape:Shape) {
+  return shape.paths.length===1 ? knots(shape.paths[0]) : shape.paths.flatMap(knots)
+}
+
+export function hasSelection(shape:Shape,selected:Set<Anchor>) {
+  for (const path of shape.paths) for (const n of path.nodes) {
+    if (selected.has(n) || n.left && selected.has(handle(n,"left")) || n.right && selected.has(handle(n,"right"))) return true
+  }
+  return false
+}
 export function markerAt(items: Anchor[], p: Point, tolerance: number, project?: (p:Point)=>Point) {
   // Thin glyphs often have several anchors inside one hit area. Prefer
   // the closest point, with anchors and then paint order breaking ties.
@@ -75,7 +84,7 @@ export function translation(items: Anchor[], shapes: Shape[] = []) {
   const picked = new Set(items)
   const records = [...new Set(items.map(owner))].map(n => ({
     n, p: n.p, left: n.left, right: n.right, free: n.free,
-    anchor: picked.has(n), l: picked.has(handle(n, "left")), r: picked.has(handle(n, "right"))
+    anchor: picked.has(n), l: !!n.left && picked.has(handle(n, "left")), r: !!n.right && picked.has(handle(n, "right"))
   }))
   return (delta: Point, detach = false, restrict = false) => {
     for (const { n, p, left, right, free, anchor, l, r } of records) {
@@ -118,7 +127,7 @@ export function affine(items: Anchor[], rigid = false) {
   const selected = new Set(items)
   const initial = [...new Set(items.map(owner))].map(n => ({
     n, p: n.p, left: n.left, right: n.right,
-    anchor: selected.has(n), l: selected.has(handle(n, "left")), r: selected.has(handle(n, "right"))
+    anchor: selected.has(n), l: !!n.left && selected.has(handle(n, "left")), r: !!n.right && selected.has(handle(n, "right"))
   }))
   return (origin: Point, vector: (v: Point) => Point) => {
     const project = (p: Point) => origin.add(vector(p.subtract(origin)))

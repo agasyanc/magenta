@@ -20,7 +20,7 @@ function textBounds(text:TextObject, typography:Typography) {
   return {...text,width:text.width*(1+2*extraX/width),height:text.height*(1+2*extraY/height)}
 }
 
-function bounds(kit:CanvasKit, items:Item[], typography?:Typography) {
+export function artworkBounds(kit:CanvasKit, items:Item[], typography?:Typography) {
   // Generated copies can put a stroke or shadow beyond the fitted group.
   // Reserve extra space here, then crop the rendered alpha as usual.
   const generated=items.some(i=>i.type==="group" && i.vectorEffect)
@@ -96,7 +96,7 @@ export function crop(kit:CanvasKit, canvas:Canvas, width:number, height:number) 
 }
 
 export function selectionPNG(kit:CanvasKit,items:Item[],draw:(ctx:Canvas,item:Item)=>void,typography?:Typography) {
-  const box = bounds(kit,items,typography)
+  const box = artworkBounds(kit,items,typography)
   if (!(box.width>0 && box.height>0)) return
   const scale = Math.min(1,8192/Math.max(box.width,box.height),Math.sqrt(16_777_216/(box.width*box.height)))
   if (!(scale>0)) throw new Error("Selection too large")

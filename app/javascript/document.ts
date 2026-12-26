@@ -58,7 +58,7 @@ export type MagentaDocument = {
   book?: { pages:Scene[], current:Scene }
   timeline?: Timeline
   format: "magenta"
-  version: 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34
+  version: 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35
   id: string
   name: string
   objects: (VectorObject | Block)[]
@@ -94,6 +94,7 @@ function advancedMesh(group:GroupObject) {
     group.tracks?.some(t=>t.path[0]==="vectorEffect" && /^[xy][LRUD]/.test(t.path[1])))
 }
 function bookVersion(pages:Scene[],library?:Library):Exclude<MagentaDocument["version"],12> {
+  if (pages.some(page=>page.objects.some(hasWidths))) return 35
   if (pages.some(page=>page.objects.some(i=>i.type==="group" && usesSpineOptions(i)))) return 34
   if (pages.some(page=>page.objects.some(i=>i.type==="group" && usesDistribution(i)))) return 33
   if (pages.some(page=>page.objects.some(i=>i.type==="group" && usesAlignment(i)))) return 32
@@ -165,6 +166,7 @@ export function identifyParts(item: VectorObject | Block, strict = false) {
   if (item.type==="vector") for (const path of item.paths) {
     identify(path)
     path.nodes.forEach(identify)
+    path.widths?.forEach(identify)
   }
   if (item.type==="text") item.runs?.forEach(identify)
 }
@@ -206,7 +208,16 @@ function anchor(n: Anchor): Anchor {
 
 function contour(path: Contour): Contour {
   check(path && typeof path.closed === "boolean" && Array.isArray(path.nodes) && path.nodes.length)
-  return { id:path.id, closed: path.closed, nodes: path.nodes.map(anchor) }
+  const result:Contour={id:path.id,closed:path.closed,nodes:path.nodes.map(anchor)}
+  if (path.widths!==undefined) {
+    check(Array.isArray(path.widths) && path.widths.length>0 && path.widths.length<=1024)
+    result.widths=path.widths.map((w,i)=>{
+      check(w && typeof w.id==="string" && w.id.trim() && Number.isFinite(w.at) && w.at>=0 && w.at<=1 &&
+        (!i || path.widths![i-1].at<w.at) && [w.left,w.right].every(n=>Number.isFinite(n) && n>=0 && n<=1000))
+      return {id:w.id,at:w.at,left:w.left,right:w.right}
+    })
+  }
+  return result
 }
 
 export function duplicateVector(shape: Shape) {
@@ -242,8 +253,12 @@ export function hasCorners(item:VectorObject|Block) {
     item.tracks?.some(t=>t.path[0]==="node" && (t.path[2]==="radius" || t.path[2]==="smoothing")))
 }
 
+function hasWidths(item:VectorObject|Block) {
+  return item.type==="vector" && item.paths.some(path=>path.widths?.length)
+}
+
 export function hasGeometry(item:VectorObject|Block) {
-  return item.type==="vector" && (!!item.primitive || hasCorners(item))
+  return item.type==="vector" && (!!item.primitive || hasCorners(item) || hasWidths(item))
 }
 
 export function serializeDocument(doc: MagentaDocument) {
@@ -276,7 +291,7 @@ export function parseDocument(text: string, shared?: ImageAsset[]): MagentaDocum
   check(doc?.format === "magenta")
   check(doc.version>=21 || (doc.version===20 ? !!doc.library : doc.library===undefined))
   const legacy = doc.version === 1
-  if (![1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34].includes(doc.version)) throw new Error("Unsupported Magenta document version")
+  if (![1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35].includes(doc.version)) throw new Error("Unsupported Magenta document version")
   check(typeof doc.id === "string" && doc.id && typeof doc.name === "string")
   check(Array.isArray(doc.assets) && (!legacy || !doc.assets.length) && Array.isArray(doc.objects))
   const pages = new Map<string,Scene>()
@@ -443,6 +458,11 @@ export function parseDocument(text: string, shared?: ImageAsset[]): MagentaDocum
       item.tracks = validateTracks(item,tracks,assetIds)
     }
   })
+  for (const item of objects) if (item.type==="vector" && hasWidths(item)) {
+    check(doc.version>=35)
+    const ids=item.paths.flatMap(path=>path.widths?.map(point=>point.id) ?? [])
+    check(new Set(ids).size===ids.length)
+  }
   if (doc.version<23) check(!objects.some(hasCorners))
   if (pages.size) {
     const result=pageDocument({name:doc.name,id:doc.id,assets,library:doc.library},[...pages.values()],doc.pages![0].id)

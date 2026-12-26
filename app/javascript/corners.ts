@@ -59,20 +59,20 @@ function trimEdges(path: Contour, list: Anchor[], cuts: Map<Anchor, number>, rep
   }
 }
 
-export function corners(shapes: Shape[], selected: Set<Anchor>, zoom: number, recover=true) {
+export function corners(shapes: Shape[], selected: Set<Anchor>, zoom: number, recover=true, minScreenRadius=0) {
   const handles = []
   if (zoom < 1) return []
   for (const shape of shapes) for (const path of shape.paths) {
     if (path.nodes.length < 3) continue
     const arcs = new Map<Anchor, Arc>()
     const folded = new Set<Anchor>()
-    if (recover && !path.nodes.some(n=>n.radius || n.smoothing)) for (const [i,n] of path.nodes.entries()) {
+    if (recover && path.nodes.some(n=>n.right) && !path.nodes.some(n=>n.radius || n.smoothing)) for (const [i,n] of path.nodes.entries()) {
       const match = arc(path, i, selected)
       if (!match) continue
       arcs.set(n, match)
       folded.add(path.nodes[(i+1)%path.nodes.length])
     }
-    const list = path.nodes.flatMap(n => {
+    const list = !arcs.size ? path.nodes : path.nodes.flatMap(n => {
       const match = arcs.get(n)
       return match ? [match.vertex] : folded.has(n) ? [] : [n]
     })
@@ -98,6 +98,7 @@ export function corners(shapes: Shape[], selected: Set<Anchor>, zoom: number, re
       const shown=Math.min(radius ? radius/Math.sin(half) : 20/zoom,gripLimit)
       const center=node.p.add(axis.multiply(Math.max(shown,8/zoom)))
       const limit = Math.min((incoming?.length ?? a.length()) / (wanted(prev) ? 2 : 1), (outgoing?.length ?? b.length()) / (wanted(next) ? 2 : 1)) * Math.tan(half)
+      if (!old && !node.radius && limit*zoom<minScreenRadius) continue
       handles.push({ path, list, node, axis, center, half, u, v, limit, old, prev, next, incoming, outgoing })
     }
   }

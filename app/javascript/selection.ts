@@ -77,7 +77,7 @@ export function frameHit(list: Anchor[], start: Point, zoom: number) {
 }
 
 export function frameDrag(list: Anchor[], start: Point, zoom: number, skew: boolean,
-  snap?: ResizeSnap): Drag | undefined {
+  snap?: ResizeSnap, preview?:(origin:Point,vector:(v:Point)=>Point,apply:()=>void)=>void): Drag | undefined {
   const grip = frameHit(list, start, zoom)
   if (!grip || grip.type === "body") return
   const box = frame(list, zoom).bounds
@@ -108,7 +108,8 @@ export function frameDrag(list: Anchor[], start: Point, zoom: number, skew: bool
       origin = scale.origin
       vector = v => v.multiply(scale.factor)
     }
-    apply(origin, vector)
+    if (preview) preview(origin,vector,()=>apply(origin,vector))
+    else apply(origin, vector)
   }
 }
 

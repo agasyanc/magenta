@@ -1,0 +1,270 @@
+{
+  "before": {
+    "environment": {
+      "chrome": "159.0.8154.113",
+      "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version)",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "os": "darwin x64",
+      "cpu": "Intel(R) Core(TM) i5-8259U CPU @ 2.30GHz",
+      "ramMiB": 8192
+    },
+    "plain": [
+      {
+        "handler": 33.9,
+        "flush": 96.5
+      },
+      {
+        "handler": 23.1,
+        "flush": 50
+      },
+      {
+        "handler": 18.6,
+        "flush": 63.5
+      },
+      {
+        "handler": 11.6,
+        "flush": 37.2
+      },
+      {
+        "handler": 12.9,
+        "flush": 54.5
+      },
+      {
+        "handler": 11.7,
+        "flush": 34.1
+      },
+      {
+        "handler": 12.1,
+        "flush": 53.7
+      },
+      {
+        "handler": 13.3,
+        "flush": 35.8
+      }
+    ],
+    "mixed": [
+      {
+        "handler": 49.6,
+        "flush": 282.3
+      },
+      {
+        "handler": 12.4,
+        "flush": 35.1
+      },
+      {
+        "handler": 30.9,
+        "flush": 215.1
+      },
+      {
+        "handler": 10.1,
+        "flush": 34.8
+      },
+      {
+        "handler": 29,
+        "flush": 197.7
+      },
+      {
+        "handler": 8.8,
+        "flush": 35.8
+      },
+      {
+        "handler": 29.9,
+        "flush": 204
+      },
+      {
+        "handler": 12.4,
+        "flush": 33.7
+      }
+    ]
+  },
+  "after": [
+    {
+      "environment": {
+        "chrome": "159.0.8154.113",
+        "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version)",
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "os": "darwin x64",
+        "cpu": "Intel(R) Core(TM) i5-8259U CPU @ 2.30GHz",
+        "ramMiB": 8192
+      },
+      "plain": [
+        {
+          "handler": 27.5,
+          "flush": 83.2
+        },
+        {
+          "handler": 15.6,
+          "flush": 43.3
+        },
+        {
+          "handler": 18.1,
+          "flush": 58.5
+        },
+        {
+          "handler": 13.4,
+          "flush": 37.3
+        },
+        {
+          "handler": 9.9,
+          "flush": 49.5
+        },
+        {
+          "handler": 9.7,
+          "flush": 31.5
+        },
+        {
+          "handler": 13.4,
+          "flush": 64.2
+        },
+        {
+          "handler": 9.9,
+          "flush": 34.7
+        }
+      ],
+      "mixed": [
+        {
+          "handler": 42.6,
+          "flush": 119.8
+        },
+        {
+          "handler": 14.9,
+          "flush": 53.2
+        },
+        {
+          "handler": 33.9,
+          "flush": 99.4
+        },
+        {
+          "handler": 14.3,
+          "flush": 35.9
+        },
+        {
+          "handler": 35.1,
+          "flush": 96.6
+        },
+        {
+          "handler": 8.8,
+          "flush": 38.7
+        },
+        {
+          "handler": 34.9,
+          "flush": 97.4
+        },
+        {
+          "handler": 15.4,
+          "flush": 38.6
+        }
+      ]
+    },
+    {
+      "environment": {
+        "chrome": "159.0.8154.113",
+        "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version)",
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "os": "darwin x64",
+        "cpu": "Intel(R) Core(TM) i5-8259U CPU @ 2.30GHz",
+        "ramMiB": 8192
+      },
+      "plain": [
+        {
+          "handler": 29.7,
+          "flush": 90.2
+        },
+        {
+          "handler": 15,
+          "flush": 47.5
+        },
+        {
+          "handler": 15.9,
+          "flush": 54.4
+        },
+        {
+          "handler": 10,
+          "flush": 35.7
+        },
+        {
+          "handler": 9.9,
+          "flush": 48.2
+        },
+        {
+          "handler": 8.7,
+          "flush": 34.2
+        },
+        {
+          "handler": 9.3,
+          "flush": 48.7
+        },
+        {
+          "handler": 8.2,
+          "flush": 33.5
+        }
+      ],
+      "mixed": [
+        {
+          "handler": 42.3,
+          "flush": 121.9
+        },
+        {
+          "handler": 12.8,
+          "flush": 36
+        },
+        {
+          "handler": 32.7,
+          "flush": 99.1
+        },
+        {
+          "handler": 13.1,
+          "flush": 34.2
+        },
+        {
+          "handler": 51.1,
+          "flush": 151.8
+        },
+        {
+          "handler": 111.1,
+          "flush": 180.8
+        },
+        {
+          "handler": 33,
+          "flush": 179.9
+        },
+        {
+          "handler": 9.7,
+          "flush": 33
+        }
+      ]
+    }
+  ],
+  "continuous": {
+    "environment": {
+      "chrome": "159.0.8154.113",
+      "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version)",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "os": "darwin x64",
+      "cpu": "Intel(R) Core(TM) i5-8259U CPU @ 2.30GHz",
+      "ramMiB": 8192
+    },
+    "move": {
+      "fps": 59.5,
+      "p95": 18.1,
+      "frames": 132
+    },
+    "scale": {
+      "fps": 60,
+      "p95": 18,
+      "frames": 133
+    }
+  }
+}
