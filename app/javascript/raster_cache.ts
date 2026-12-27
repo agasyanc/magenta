@@ -1,3 +1,4 @@
+import type { RenderStats } from "./render_stats"
 import type { Canvas, CanvasKit, Image } from "canvaskit-wasm"
 import type { Appearance } from "@agasyanc/palka/appearance"
 import { encodeAppearance, layers } from "./appearance"
@@ -12,12 +13,12 @@ type Style={key:string,assets:string[]}
 
 // A tile contains painted pixels only. Selection ink, parent clips and
 // transforms are applied by the caller, outside the cached artwork.
-export function rasterCache(kit:CanvasKit,budget=32*1024*1024) {
+export function rasterCache(kit:CanvasKit,budget=32*1024*1024,stats?:RenderStats) {
   const tiles=new Map<string,Tile>()
   const owners=new Map<string,{tile:Tile,version?:object,stack:Appearance,density:number}>()
   const styles=new WeakMap<Appearance,Style|null>()
   const resources=new WeakMap<ImageAsset,number>()
-  let sequence=0,bytes=0,builds=0
+  let sequence=0,bytes=0,builds=0,bypass=false
 
   function style(stack:Appearance) {
     if (styles.has(stack)) return styles.get(stack)
@@ -37,6 +38,7 @@ export function rasterCache(kit:CanvasKit,budget=32*1024*1024) {
     for (const id of tile.owners) owners.delete(id)
     tiles.delete(key)
     bytes-=tile.bytes
+    if (stats?.frame) stats.frame.cache.evictions++
     tile.image.delete()
   }
   function forget(id:string) {
@@ -57,6 +59,7 @@ export function rasterCache(kit:CanvasKit,budget=32*1024*1024) {
 
   function draw(ctx:Canvas,shape:VectorObject,stack:Appearance,assets:Map<string,ImageAsset>,
     paint:(target:Canvas)=>void,version?:object) {
+    if (bypass) return false
     const spec=style(stack)
     if (!spec) { forget(shape.id);return false }
     const [density,c,,b,d]=ctx.getTotalMatrix()
@@ -69,6 +72,7 @@ export function rasterCache(kit:CanvasKit,budget=32*1024*1024) {
     const previous=stamp?.tile
     if (version && stamp?.version===version && stamp.stack===stack && stamp.density===density &&
         !spec.assets.length && previous) {
+      if (stats?.frame) stats.frame.cache.hits++
       tiles.delete(previous.key)
       tiles.set(previous.key,previous)
       return blit(ctx,previous,origin.x,origin.y)
@@ -89,6 +93,7 @@ export function rasterCache(kit:CanvasKit,budget=32*1024*1024) {
     const key=JSON.stringify([density,!!shape.evenOdd,geometry,refs,spec.key])
     if (previous && previous.key!==key) forget(shape.id)
     let tile=tiles.get(key)
+    if (stats?.frame) stats.frame.cache[tile ? "hits" : "misses"]++
     if (tile) tiles.delete(key)
     else {
       // Bound allocation work on cold frames with many unique layers.
@@ -115,6 +120,7 @@ export function rasterCache(kit:CanvasKit,budget=32*1024*1024) {
           left:left-origin.x,top:top-origin.y}
       } finally {surface.dispose()}
       while (tiles.size>=512 || bytes+cost>budget) evict(tiles.keys().next().value!)
+      if (stats?.frame) stats.frame.cache.builds++
       bytes+=cost
     }
     tiles.set(tile.key,tile)
@@ -130,5 +136,8 @@ export function rasterCache(kit:CanvasKit,budget=32*1024*1024) {
     ctx.restore()
     return true
   }
-  return {draw,retain,clear,beginFrame(){builds=0}}
+  function report() {
+    if (stats?.frame) Object.assign(stats.frame.cache,{entries:tiles.size,bytes})
+  }
+  return {draw,retain,clear,report,beginFrame(direct=false){builds=0;bypass=direct}}
 }

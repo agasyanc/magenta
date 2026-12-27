@@ -1,0 +1,1821 @@
+{
+  "environment": {
+    "chrome": "159.0.8154.113",
+    "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version)",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "os": "darwin x64",
+    "cpu": "Intel(R) Core(TM) i5-8259U CPU @ 2.30GHz",
+    "ramMiB": 8192
+  },
+  "scenes": [
+    {
+      "name": "mixed",
+      "cold": {
+        "kind": "detail",
+        "vector": {
+          "count": 800,
+          "ms": 6.8
+        },
+        "filtered": {
+          "count": 400,
+          "ms": 98.8
+        },
+        "image": {
+          "count": 400,
+          "ms": 11.5
+        },
+        "text": {
+          "count": 400,
+          "ms": 39.7
+        },
+        "cache": {
+          "hits": 399,
+          "misses": 1,
+          "builds": 1,
+          "evictions": 0,
+          "entries": 1,
+          "bytes": 11664
+        },
+        "zoom": 1,
+        "ratio": 1,
+        "gpu": true,
+        "input": "pointerup",
+        "inputMs": 379.9,
+        "intervalMs": 2579.4,
+        "frameMs": 238.2,
+        "flushMs": 27.3
+      },
+      "pan": [
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 800,
+            "ms": 6.3
+          },
+          "filtered": {
+            "count": 400,
+            "ms": 8.6
+          },
+          "image": {
+            "count": 400,
+            "ms": 5.1
+          },
+          "text": {
+            "count": 400,
+            "ms": 6.5
+          },
+          "cache": {
+            "hits": 400,
+            "misses": 0,
+            "builds": 0,
+            "evictions": 0,
+            "entries": 1,
+            "bytes": 11664
+          },
+          "zoom": 1,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 60.1,
+          "intervalMs": 83.2,
+          "frameMs": 59.4,
+          "flushMs": 3.3
+        },
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 800,
+            "ms": 3.2
+          },
+          "filtered": {
+            "count": 400,
+            "ms": 6.7
+          },
+          "image": {
+            "count": 400,
+            "ms": 4.7
+          },
+          "text": {
+            "count": 400,
+            "ms": 6.2
+          },
+          "cache": {
+            "hits": 400,
+            "misses": 0,
+            "builds": 0,
+            "evictions": 0,
+            "entries": 1,
+            "bytes": 11664
+          },
+          "zoom": 1,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 48.7,
+          "intervalMs": 49,
+          "frameMs": 46.5,
+          "flushMs": 2.4
+        },
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 800,
+            "ms": 3.3
+          },
+          "filtered": {
+            "count": 400,
+            "ms": 5.2
+          },
+          "image": {
+            "count": 400,
+            "ms": 4.1
+          },
+          "text": {
+            "count": 400,
+            "ms": 5.1
+          },
+          "cache": {
+            "hits": 400,
+            "misses": 0,
+            "builds": 0,
+            "evictions": 0,
+            "entries": 1,
+            "bytes": 11664
+          },
+          "zoom": 1,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 43.5,
+          "intervalMs": 43.6,
+          "frameMs": 41.5,
+          "flushMs": 3.1
+        },
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 800,
+            "ms": 2.7
+          },
+          "filtered": {
+            "count": 400,
+            "ms": 4.8
+          },
+          "image": {
+            "count": 400,
+            "ms": 4.6
+          },
+          "text": {
+            "count": 400,
+            "ms": 4.6
+          },
+          "cache": {
+            "hits": 400,
+            "misses": 0,
+            "builds": 0,
+            "evictions": 0,
+            "entries": 1,
+            "bytes": 11664
+          },
+          "zoom": 1,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 41.2,
+          "intervalMs": 41.4,
+          "frameMs": 39.2,
+          "flushMs": 2.4
+        },
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 800,
+            "ms": 3.2
+          },
+          "filtered": {
+            "count": 400,
+            "ms": 4.4
+          },
+          "image": {
+            "count": 400,
+            "ms": 4.7
+          },
+          "text": {
+            "count": 400,
+            "ms": 3.8
+          },
+          "cache": {
+            "hits": 400,
+            "misses": 0,
+            "builds": 0,
+            "evictions": 0,
+            "entries": 1,
+            "bytes": 11664
+          },
+          "zoom": 1,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 39.4,
+          "intervalMs": 39.6,
+          "frameMs": 37.6,
+          "flushMs": 2.4
+        },
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 800,
+            "ms": 2.4
+          },
+          "filtered": {
+            "count": 400,
+            "ms": 4.7
+          },
+          "image": {
+            "count": 400,
+            "ms": 5
+          },
+          "text": {
+            "count": 400,
+            "ms": 4.1
+          },
+          "cache": {
+            "hits": 400,
+            "misses": 0,
+            "builds": 0,
+            "evictions": 0,
+            "entries": 1,
+            "bytes": 11664
+          },
+          "zoom": 1,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 41.5,
+          "intervalMs": 41.6,
+          "frameMs": 39.2,
+          "flushMs": 2.6
+        },
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 800,
+            "ms": 2.9
+          },
+          "filtered": {
+            "count": 400,
+            "ms": 4.9
+          },
+          "image": {
+            "count": 400,
+            "ms": 3.2
+          },
+          "text": {
+            "count": 400,
+            "ms": 4.4
+          },
+          "cache": {
+            "hits": 400,
+            "misses": 0,
+            "builds": 0,
+            "evictions": 0,
+            "entries": 1,
+            "bytes": 11664
+          },
+          "zoom": 1,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 37.5,
+          "intervalMs": 37.6,
+          "frameMs": 35.5,
+          "flushMs": 2.4
+        },
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 800,
+            "ms": 4
+          },
+          "filtered": {
+            "count": 400,
+            "ms": 4.2
+          },
+          "image": {
+            "count": 400,
+            "ms": 5.4
+          },
+          "text": {
+            "count": 400,
+            "ms": 3.6
+          },
+          "cache": {
+            "hits": 400,
+            "misses": 0,
+            "builds": 0,
+            "evictions": 0,
+            "entries": 1,
+            "bytes": 11664
+          },
+          "zoom": 1,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 38.7,
+          "intervalMs": 38.8,
+          "frameMs": 36.8,
+          "flushMs": 2.5
+        }
+      ],
+      "zoom": [
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 800,
+            "ms": 3.9
+          },
+          "filtered": {
+            "count": 400,
+            "ms": 9.2
+          },
+          "image": {
+            "count": 400,
+            "ms": 3.9
+          },
+          "text": {
+            "count": 400,
+            "ms": 7.9
+          },
+          "cache": {
+            "hits": 399,
+            "misses": 1,
+            "builds": 1,
+            "evictions": 1,
+            "entries": 1,
+            "bytes": 11236
+          },
+          "zoom": 0.98,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 46.5,
+          "intervalMs": 50.5,
+          "frameMs": 44.3,
+          "flushMs": 1.7
+        },
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 800,
+            "ms": 3.8
+          },
+          "filtered": {
+            "count": 400,
+            "ms": 8.5
+          },
+          "image": {
+            "count": 400,
+            "ms": 3
+          },
+          "text": {
+            "count": 400,
+            "ms": 14.7
+          },
+          "cache": {
+            "hits": 399,
+            "misses": 1,
+            "builds": 1,
+            "evictions": 1,
+            "entries": 1,
+            "bytes": 10816
+          },
+          "zoom": 0.961,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 53.8,
+          "intervalMs": 53.9,
+          "frameMs": 51.4,
+          "flushMs": 1.5
+        },
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 800,
+            "ms": 3.5
+          },
+          "filtered": {
+            "count": 400,
+            "ms": 7.9
+          },
+          "image": {
+            "count": 400,
+            "ms": 5.4
+          },
+          "text": {
+            "count": 400,
+            "ms": 17.4
+          },
+          "cache": {
+            "hits": 399,
+            "misses": 1,
+            "builds": 1,
+            "evictions": 1,
+            "entries": 1,
+            "bytes": 10404
+          },
+          "zoom": 0.942,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 57,
+          "intervalMs": 57.2,
+          "frameMs": 54.9,
+          "flushMs": 1.4
+        },
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 800,
+            "ms": 4.9
+          },
+          "filtered": {
+            "count": 400,
+            "ms": 8.6
+          },
+          "image": {
+            "count": 400,
+            "ms": 3.2
+          },
+          "text": {
+            "count": 400,
+            "ms": 23.6
+          },
+          "cache": {
+            "hits": 399,
+            "misses": 1,
+            "builds": 1,
+            "evictions": 1,
+            "entries": 1,
+            "bytes": 10000
+          },
+          "zoom": 0.923,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 61.9,
+          "intervalMs": 62,
+          "frameMs": 59.4,
+          "flushMs": 1.6
+        },
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 800,
+            "ms": 2.5
+          },
+          "filtered": {
+            "count": 400,
+            "ms": 8.2
+          },
+          "image": {
+            "count": 400,
+            "ms": 4.2
+          },
+          "text": {
+            "count": 400,
+            "ms": 13.2
+          },
+          "cache": {
+            "hits": 399,
+            "misses": 1,
+            "builds": 1,
+            "evictions": 1,
+            "entries": 1,
+            "bytes": 10404
+          },
+          "zoom": 0.942,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 49,
+          "intervalMs": 49.1,
+          "frameMs": 46.9,
+          "flushMs": 1.2
+        },
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 800,
+            "ms": 2.5
+          },
+          "filtered": {
+            "count": 400,
+            "ms": 8.4
+          },
+          "image": {
+            "count": 400,
+            "ms": 4.1
+          },
+          "text": {
+            "count": 400,
+            "ms": 8
+          },
+          "cache": {
+            "hits": 399,
+            "misses": 1,
+            "builds": 1,
+            "evictions": 1,
+            "entries": 1,
+            "bytes": 10816
+          },
+          "zoom": 0.961,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 43.5,
+          "intervalMs": 43.6,
+          "frameMs": 41.4,
+          "flushMs": 1.3
+        },
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 800,
+            "ms": 3.2
+          },
+          "filtered": {
+            "count": 400,
+            "ms": 9.3
+          },
+          "image": {
+            "count": 400,
+            "ms": 3.7
+          },
+          "text": {
+            "count": 400,
+            "ms": 4.5
+          },
+          "cache": {
+            "hits": 399,
+            "misses": 1,
+            "builds": 1,
+            "evictions": 1,
+            "entries": 1,
+            "bytes": 11236
+          },
+          "zoom": 0.98,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 38.9,
+          "intervalMs": 39.1,
+          "frameMs": 36.8,
+          "flushMs": 1.2
+        },
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 800,
+            "ms": 2.4
+          },
+          "filtered": {
+            "count": 400,
+            "ms": 5.1
+          },
+          "image": {
+            "count": 400,
+            "ms": 3.6
+          },
+          "text": {
+            "count": 400,
+            "ms": 3.9
+          },
+          "cache": {
+            "hits": 399,
+            "misses": 1,
+            "builds": 1,
+            "evictions": 1,
+            "entries": 1,
+            "bytes": 11664
+          },
+          "zoom": 1,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 35.5,
+          "intervalMs": 35.6,
+          "frameMs": 33.5,
+          "flushMs": 1
+        }
+      ]
+    },
+    {
+      "name": "unique3000",
+      "cold": {
+        "kind": "detail",
+        "vector": {
+          "count": 0,
+          "ms": 0
+        },
+        "filtered": {
+          "count": 1800,
+          "ms": 503.8
+        },
+        "image": {
+          "count": 600,
+          "ms": 62.6
+        },
+        "text": {
+          "count": 600,
+          "ms": 138.8
+        },
+        "cache": {
+          "hits": 0,
+          "misses": 1800,
+          "builds": 24,
+          "evictions": 1,
+          "entries": 24,
+          "bytes": 174496
+        },
+        "zoom": 1,
+        "ratio": 1,
+        "gpu": true,
+        "input": "pointerup",
+        "inputMs": 1646,
+        "intervalMs": 1672.7,
+        "frameMs": 1403.6,
+        "flushMs": 675.6
+      },
+      "pan": [
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 0,
+            "ms": 0
+          },
+          "filtered": {
+            "count": 1800,
+            "ms": 273.7
+          },
+          "image": {
+            "count": 600,
+            "ms": 8.9
+          },
+          "text": {
+            "count": 600,
+            "ms": 8.8
+          },
+          "cache": {
+            "hits": 24,
+            "misses": 1776,
+            "builds": 24,
+            "evictions": 0,
+            "entries": 48,
+            "bytes": 391936
+          },
+          "zoom": 1,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 625.3,
+          "intervalMs": 632.1,
+          "frameMs": 618.8,
+          "flushMs": 318.8
+        },
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 0,
+            "ms": 0
+          },
+          "filtered": {
+            "count": 1800,
+            "ms": 195.7
+          },
+          "image": {
+            "count": 600,
+            "ms": 9
+          },
+          "text": {
+            "count": 600,
+            "ms": 6.6
+          },
+          "cache": {
+            "hits": 48,
+            "misses": 1752,
+            "builds": 24,
+            "evictions": 0,
+            "entries": 72,
+            "bytes": 605760
+          },
+          "zoom": 1,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 517,
+          "intervalMs": 517.2,
+          "frameMs": 516,
+          "flushMs": 297.6
+        },
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 0,
+            "ms": 0
+          },
+          "filtered": {
+            "count": 1800,
+            "ms": 194.3
+          },
+          "image": {
+            "count": 600,
+            "ms": 10.2
+          },
+          "text": {
+            "count": 600,
+            "ms": 9.7
+          },
+          "cache": {
+            "hits": 72,
+            "misses": 1728,
+            "builds": 24,
+            "evictions": 0,
+            "entries": 96,
+            "bytes": 798720
+          },
+          "zoom": 1,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 533.4,
+          "intervalMs": 533.6,
+          "frameMs": 532,
+          "flushMs": 309.9
+        },
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 0,
+            "ms": 0
+          },
+          "filtered": {
+            "count": 1800,
+            "ms": 183.7
+          },
+          "image": {
+            "count": 600,
+            "ms": 10
+          },
+          "text": {
+            "count": 600,
+            "ms": 7.2
+          },
+          "cache": {
+            "hits": 96,
+            "misses": 1704,
+            "builds": 24,
+            "evictions": 0,
+            "entries": 120,
+            "bytes": 1031936
+          },
+          "zoom": 1,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 487.9,
+          "intervalMs": 488.2,
+          "frameMs": 486.7,
+          "flushMs": 278.3
+        },
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 0,
+            "ms": 0
+          },
+          "filtered": {
+            "count": 1800,
+            "ms": 171.3
+          },
+          "image": {
+            "count": 600,
+            "ms": 9.2
+          },
+          "text": {
+            "count": 600,
+            "ms": 7.2
+          },
+          "cache": {
+            "hits": 120,
+            "misses": 1680,
+            "builds": 24,
+            "evictions": 0,
+            "entries": 144,
+            "bytes": 1219360
+          },
+          "zoom": 1,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 508.1,
+          "intervalMs": 508.2,
+          "frameMs": 507.1,
+          "flushMs": 311.7
+        },
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 0,
+            "ms": 0
+          },
+          "filtered": {
+            "count": 1800,
+            "ms": 166.1
+          },
+          "image": {
+            "count": 600,
+            "ms": 9.6
+          },
+          "text": {
+            "count": 600,
+            "ms": 8.9
+          },
+          "cache": {
+            "hits": 144,
+            "misses": 1656,
+            "builds": 24,
+            "evictions": 0,
+            "entries": 168,
+            "bytes": 1429760
+          },
+          "zoom": 1,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 517.9,
+          "intervalMs": 518.2,
+          "frameMs": 517,
+          "flushMs": 325.5
+        },
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 0,
+            "ms": 0
+          },
+          "filtered": {
+            "count": 1800,
+            "ms": 162.7
+          },
+          "image": {
+            "count": 600,
+            "ms": 10.2
+          },
+          "text": {
+            "count": 600,
+            "ms": 7.9
+          },
+          "cache": {
+            "hits": 168,
+            "misses": 1632,
+            "builds": 24,
+            "evictions": 0,
+            "entries": 192,
+            "bytes": 1657280
+          },
+          "zoom": 1,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 450.3,
+          "intervalMs": 450.5,
+          "frameMs": 449.2,
+          "flushMs": 262.7
+        },
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 0,
+            "ms": 0
+          },
+          "filtered": {
+            "count": 1800,
+            "ms": 156.1
+          },
+          "image": {
+            "count": 600,
+            "ms": 8.9
+          },
+          "text": {
+            "count": 600,
+            "ms": 6.1
+          },
+          "cache": {
+            "hits": 192,
+            "misses": 1608,
+            "builds": 24,
+            "evictions": 0,
+            "entries": 216,
+            "bytes": 1840128
+          },
+          "zoom": 1,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 421.4,
+          "intervalMs": 421.7,
+          "frameMs": 420.5,
+          "flushMs": 242.7
+        }
+      ],
+      "zoom": [
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 0,
+            "ms": 0
+          },
+          "filtered": {
+            "count": 1800,
+            "ms": 220.3
+          },
+          "image": {
+            "count": 600,
+            "ms": 8
+          },
+          "text": {
+            "count": 600,
+            "ms": 20.7
+          },
+          "cache": {
+            "hits": 0,
+            "misses": 1800,
+            "builds": 24,
+            "evictions": 216,
+            "entries": 24,
+            "bytes": 166600
+          },
+          "zoom": 0.98,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 667.2,
+          "intervalMs": 671.7,
+          "frameMs": 661.6,
+          "flushMs": 407.2
+        },
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 0,
+            "ms": 0
+          },
+          "filtered": {
+            "count": 1800,
+            "ms": 216.5
+          },
+          "image": {
+            "count": 600,
+            "ms": 11.7
+          },
+          "text": {
+            "count": 600,
+            "ms": 24.1
+          },
+          "cache": {
+            "hits": 0,
+            "misses": 1800,
+            "builds": 24,
+            "evictions": 24,
+            "entries": 24,
+            "bytes": 160720
+          },
+          "zoom": 0.961,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 693.1,
+          "intervalMs": 693.2,
+          "frameMs": 692.1,
+          "flushMs": 433.3
+        },
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 0,
+            "ms": 0
+          },
+          "filtered": {
+            "count": 1800,
+            "ms": 177.7
+          },
+          "image": {
+            "count": 600,
+            "ms": 9
+          },
+          "text": {
+            "count": 600,
+            "ms": 18.3
+          },
+          "cache": {
+            "hits": 0,
+            "misses": 1800,
+            "builds": 24,
+            "evictions": 24,
+            "entries": 24,
+            "bytes": 153728
+          },
+          "zoom": 0.942,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 547.4,
+          "intervalMs": 547.6,
+          "frameMs": 546.7,
+          "flushMs": 336.5
+        },
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 0,
+            "ms": 0
+          },
+          "filtered": {
+            "count": 1800,
+            "ms": 183.6
+          },
+          "image": {
+            "count": 600,
+            "ms": 10.1
+          },
+          "text": {
+            "count": 600,
+            "ms": 20.4
+          },
+          "cache": {
+            "hits": 0,
+            "misses": 1800,
+            "builds": 24,
+            "evictions": 24,
+            "entries": 24,
+            "bytes": 149048
+          },
+          "zoom": 0.923,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 568.2,
+          "intervalMs": 568.4,
+          "frameMs": 567.4,
+          "flushMs": 349.5
+        },
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 0,
+            "ms": 0
+          },
+          "filtered": {
+            "count": 1800,
+            "ms": 166
+          },
+          "image": {
+            "count": 600,
+            "ms": 7.8
+          },
+          "text": {
+            "count": 600,
+            "ms": 6.4
+          },
+          "cache": {
+            "hits": 0,
+            "misses": 1800,
+            "builds": 24,
+            "evictions": 24,
+            "entries": 24,
+            "bytes": 153728
+          },
+          "zoom": 0.942,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 526.5,
+          "intervalMs": 526.7,
+          "frameMs": 525.8,
+          "flushMs": 341.4
+        },
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 0,
+            "ms": 0
+          },
+          "filtered": {
+            "count": 1800,
+            "ms": 170.7
+          },
+          "image": {
+            "count": 600,
+            "ms": 7.9
+          },
+          "text": {
+            "count": 600,
+            "ms": 8.8
+          },
+          "cache": {
+            "hits": 0,
+            "misses": 1800,
+            "builds": 24,
+            "evictions": 24,
+            "entries": 24,
+            "bytes": 160720
+          },
+          "zoom": 0.961,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 526.5,
+          "intervalMs": 526.8,
+          "frameMs": 525.4,
+          "flushMs": 333.9
+        },
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 0,
+            "ms": 0
+          },
+          "filtered": {
+            "count": 1800,
+            "ms": 160.4
+          },
+          "image": {
+            "count": 600,
+            "ms": 8.3
+          },
+          "text": {
+            "count": 600,
+            "ms": 9
+          },
+          "cache": {
+            "hits": 0,
+            "misses": 1800,
+            "builds": 24,
+            "evictions": 24,
+            "entries": 24,
+            "bytes": 166600
+          },
+          "zoom": 0.98,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 533.9,
+          "intervalMs": 534.1,
+          "frameMs": 533,
+          "flushMs": 350.3
+        },
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 0,
+            "ms": 0
+          },
+          "filtered": {
+            "count": 1800,
+            "ms": 158.9
+          },
+          "image": {
+            "count": 600,
+            "ms": 8.5
+          },
+          "text": {
+            "count": 600,
+            "ms": 7.3
+          },
+          "cache": {
+            "hits": 0,
+            "misses": 1800,
+            "builds": 24,
+            "evictions": 24,
+            "entries": 24,
+            "bytes": 174496
+          },
+          "zoom": 1,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 498.1,
+          "intervalMs": 498.3,
+          "frameMs": 497.1,
+          "flushMs": 317.6
+        }
+      ]
+    },
+    {
+      "name": "unique6000",
+      "cold": {
+        "kind": "detail",
+        "vector": {
+          "count": 0,
+          "ms": 0
+        },
+        "filtered": {
+          "count": 3600,
+          "ms": 654.4
+        },
+        "image": {
+          "count": 1200,
+          "ms": 54.4
+        },
+        "text": {
+          "count": 1200,
+          "ms": 149.7
+        },
+        "cache": {
+          "hits": 0,
+          "misses": 3600,
+          "builds": 24,
+          "evictions": 48,
+          "entries": 24,
+          "bytes": 123256
+        },
+        "zoom": 1,
+        "ratio": 1,
+        "gpu": true,
+        "input": "pointerup",
+        "inputMs": 2626.9,
+        "intervalMs": 2634.1,
+        "frameMs": 2244.5,
+        "flushMs": 1352
+      },
+      "pan": [
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 0,
+            "ms": 0
+          },
+          "filtered": {
+            "count": 3600,
+            "ms": 334.1
+          },
+          "image": {
+            "count": 1200,
+            "ms": 14.8
+          },
+          "text": {
+            "count": 1200,
+            "ms": 16.9
+          },
+          "cache": {
+            "hits": 24,
+            "misses": 3576,
+            "builds": 24,
+            "evictions": 0,
+            "entries": 48,
+            "bytes": 284024
+          },
+          "zoom": 1,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 1890.6,
+          "intervalMs": 1896.3,
+          "frameMs": 1879.5,
+          "flushMs": 1501.6
+        },
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 0,
+            "ms": 0
+          },
+          "filtered": {
+            "count": 3600,
+            "ms": 776.1
+          },
+          "image": {
+            "count": 1200,
+            "ms": 47
+          },
+          "text": {
+            "count": 1200,
+            "ms": 37.3
+          },
+          "cache": {
+            "hits": 48,
+            "misses": 3552,
+            "builds": 24,
+            "evictions": 0,
+            "entries": 72,
+            "bytes": 441120
+          },
+          "zoom": 1,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 2336.5,
+          "intervalMs": 2336.6,
+          "frameMs": 2335.5,
+          "flushMs": 1458.8
+        },
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 0,
+            "ms": 0
+          },
+          "filtered": {
+            "count": 3600,
+            "ms": 627.8
+          },
+          "image": {
+            "count": 1200,
+            "ms": 29.4
+          },
+          "text": {
+            "count": 1200,
+            "ms": 23.6
+          },
+          "cache": {
+            "hits": 72,
+            "misses": 3528,
+            "builds": 24,
+            "evictions": 0,
+            "entries": 96,
+            "bytes": 580600
+          },
+          "zoom": 1,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 1950.8,
+          "intervalMs": 1951,
+          "frameMs": 1949.6,
+          "flushMs": 1252
+        },
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 0,
+            "ms": 0
+          },
+          "filtered": {
+            "count": 3600,
+            "ms": 299.3
+          },
+          "image": {
+            "count": 1200,
+            "ms": 14.9
+          },
+          "text": {
+            "count": 1200,
+            "ms": 14.6
+          },
+          "cache": {
+            "hits": 96,
+            "misses": 3504,
+            "builds": 24,
+            "evictions": 0,
+            "entries": 120,
+            "bytes": 754904
+          },
+          "zoom": 1,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 1551.5,
+          "intervalMs": 1551.7,
+          "frameMs": 1550.6,
+          "flushMs": 1211.5
+        },
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 0,
+            "ms": 0
+          },
+          "filtered": {
+            "count": 3600,
+            "ms": 304.1
+          },
+          "image": {
+            "count": 1200,
+            "ms": 14.2
+          },
+          "text": {
+            "count": 1200,
+            "ms": 15.5
+          },
+          "cache": {
+            "hits": 120,
+            "misses": 3480,
+            "builds": 24,
+            "evictions": 0,
+            "entries": 144,
+            "bytes": 889184
+          },
+          "zoom": 1,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 1665.9,
+          "intervalMs": 1666.1,
+          "frameMs": 1665.1,
+          "flushMs": 1322.4
+        },
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 0,
+            "ms": 0
+          },
+          "filtered": {
+            "count": 3600,
+            "ms": 294.7
+          },
+          "image": {
+            "count": 1200,
+            "ms": 15.3
+          },
+          "text": {
+            "count": 1200,
+            "ms": 15.2
+          },
+          "cache": {
+            "hits": 144,
+            "misses": 3456,
+            "builds": 24,
+            "evictions": 0,
+            "entries": 168,
+            "bytes": 1043864
+          },
+          "zoom": 1,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 1612.6,
+          "intervalMs": 1612.8,
+          "frameMs": 1611.8,
+          "flushMs": 1278.2
+        },
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 0,
+            "ms": 0
+          },
+          "filtered": {
+            "count": 3600,
+            "ms": 305.3
+          },
+          "image": {
+            "count": 1200,
+            "ms": 14.4
+          },
+          "text": {
+            "count": 1200,
+            "ms": 17.5
+          },
+          "cache": {
+            "hits": 168,
+            "misses": 3432,
+            "builds": 24,
+            "evictions": 0,
+            "entries": 192,
+            "bytes": 1212920
+          },
+          "zoom": 1,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 1560.9,
+          "intervalMs": 1561.1,
+          "frameMs": 1559.9,
+          "flushMs": 1214.3
+        },
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 0,
+            "ms": 0
+          },
+          "filtered": {
+            "count": 3600,
+            "ms": 307.3
+          },
+          "image": {
+            "count": 1200,
+            "ms": 14
+          },
+          "text": {
+            "count": 1200,
+            "ms": 15.9
+          },
+          "cache": {
+            "hits": 192,
+            "misses": 3408,
+            "builds": 24,
+            "evictions": 0,
+            "entries": 216,
+            "bytes": 1343520
+          },
+          "zoom": 1,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 1712.3,
+          "intervalMs": 1712.5,
+          "frameMs": 1711.1,
+          "flushMs": 1365.5
+        }
+      ],
+      "zoom": [
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 0,
+            "ms": 0
+          },
+          "filtered": {
+            "count": 3600,
+            "ms": 340.6
+          },
+          "image": {
+            "count": 1200,
+            "ms": 15.7
+          },
+          "text": {
+            "count": 1200,
+            "ms": 35.3
+          },
+          "cache": {
+            "hits": 0,
+            "misses": 3600,
+            "builds": 24,
+            "evictions": 216,
+            "entries": 24,
+            "bytes": 119200
+          },
+          "zoom": 0.98,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 1785.8,
+          "intervalMs": 1807.3,
+          "frameMs": 1785.5,
+          "flushMs": 1382.9
+        },
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 0,
+            "ms": 0
+          },
+          "filtered": {
+            "count": 3600,
+            "ms": 330.4
+          },
+          "image": {
+            "count": 1200,
+            "ms": 18.5
+          },
+          "text": {
+            "count": 1200,
+            "ms": 36.4
+          },
+          "cache": {
+            "hits": 0,
+            "misses": 3600,
+            "builds": 24,
+            "evictions": 24,
+            "entries": 24,
+            "bytes": 115776
+          },
+          "zoom": 0.961,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 1774,
+          "intervalMs": 1774.1,
+          "frameMs": 1772.8,
+          "flushMs": 1379
+        },
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 0,
+            "ms": 0
+          },
+          "filtered": {
+            "count": 3600,
+            "ms": 315.8
+          },
+          "image": {
+            "count": 1200,
+            "ms": 17.2
+          },
+          "text": {
+            "count": 1200,
+            "ms": 33.2
+          },
+          "cache": {
+            "hits": 0,
+            "misses": 3600,
+            "builds": 24,
+            "evictions": 24,
+            "entries": 24,
+            "bytes": 111768
+          },
+          "zoom": 0.942,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 1721.6,
+          "intervalMs": 1721.7,
+          "frameMs": 1720.6,
+          "flushMs": 1345.5
+        },
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 0,
+            "ms": 0
+          },
+          "filtered": {
+            "count": 3600,
+            "ms": 319.3
+          },
+          "image": {
+            "count": 1200,
+            "ms": 15.3
+          },
+          "text": {
+            "count": 1200,
+            "ms": 31.9
+          },
+          "cache": {
+            "hits": 0,
+            "misses": 3600,
+            "builds": 24,
+            "evictions": 24,
+            "entries": 24,
+            "bytes": 108152
+          },
+          "zoom": 0.923,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 1728.6,
+          "intervalMs": 1729,
+          "frameMs": 1727,
+          "flushMs": 1352.3
+        },
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 0,
+            "ms": 0
+          },
+          "filtered": {
+            "count": 3600,
+            "ms": 301.4
+          },
+          "image": {
+            "count": 1200,
+            "ms": 11.8
+          },
+          "text": {
+            "count": 1200,
+            "ms": 16
+          },
+          "cache": {
+            "hits": 0,
+            "misses": 3600,
+            "builds": 24,
+            "evictions": 24,
+            "entries": 24,
+            "bytes": 111768
+          },
+          "zoom": 0.942,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 1679.1,
+          "intervalMs": 1679.2,
+          "frameMs": 1678.2,
+          "flushMs": 1339.2
+        },
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 0,
+            "ms": 0
+          },
+          "filtered": {
+            "count": 3600,
+            "ms": 306.5
+          },
+          "image": {
+            "count": 1200,
+            "ms": 12.6
+          },
+          "text": {
+            "count": 1200,
+            "ms": 14.8
+          },
+          "cache": {
+            "hits": 0,
+            "misses": 3600,
+            "builds": 24,
+            "evictions": 24,
+            "entries": 24,
+            "bytes": 115776
+          },
+          "zoom": 0.961,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 1696.5,
+          "intervalMs": 1696.8,
+          "frameMs": 1695.7,
+          "flushMs": 1353.4
+        },
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 0,
+            "ms": 0
+          },
+          "filtered": {
+            "count": 3600,
+            "ms": 304
+          },
+          "image": {
+            "count": 1200,
+            "ms": 12.4
+          },
+          "text": {
+            "count": 1200,
+            "ms": 15.3
+          },
+          "cache": {
+            "hits": 0,
+            "misses": 3600,
+            "builds": 24,
+            "evictions": 24,
+            "entries": 24,
+            "bytes": 119200
+          },
+          "zoom": 0.98,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 1689.4,
+          "intervalMs": 1689.6,
+          "frameMs": 1688.3,
+          "flushMs": 1348.6
+        },
+        {
+          "kind": "detail",
+          "vector": {
+            "count": 0,
+            "ms": 0
+          },
+          "filtered": {
+            "count": 3600,
+            "ms": 294.6
+          },
+          "image": {
+            "count": 1200,
+            "ms": 14.3
+          },
+          "text": {
+            "count": 1200,
+            "ms": 15.6
+          },
+          "cache": {
+            "hits": 0,
+            "misses": 3600,
+            "builds": 24,
+            "evictions": 24,
+            "entries": 24,
+            "bytes": 123256
+          },
+          "zoom": 1,
+          "ratio": 1,
+          "gpu": true,
+          "input": "wheel",
+          "inputMs": 1709.5,
+          "intervalMs": 1709.7,
+          "frameMs": 1708.8,
+          "flushMs": 1375.3
+        }
+      ]
+    }
+  ]
+}

@@ -1,5 +1,18 @@
 # Release notes
 
+## 0.1.0-alpha.7 · Navigation and editing in large scenes
+
+- Pan and zoom large scenes using cached previews. The editor restores full detail progressively and redraws affected tiles after edits.
+- Move and resize large selections, nudge objects with the arrow keys and replay Undo and Redo with less waiting.
+- Edit dense curves at low zoom with fewer overlapping markers. Picking still uses the original geometry.
+- Recover from WebGL context loss without reloading the document.
+
+**Performance.** On the reference machine, a scene with 6,000 distinct objects reached a median 60 FPS during pan and zoom. The first frame after resize took 17 ms. Full detail took 739 ms, down from 1,230 ms in the initial alpha.7 measurements. Individual runs ranged from 677 to 888 ms. Large scenes with many effects can still take time to settle.
+
+**Compatibility.** Alpha.7 keeps the alpha.6 document format, database schema and server protocol. Back up your installation before upgrading.
+
+[Upgrade and rollback](docs/alpha-7-upgrade.md) · [Measurements](docs/alpha-7-rendering.md#optimized-release-targets)
+
 ## 0.1.0-alpha.6 · Variable-width strokes and large scenes
 
 - Press **W** to edit [stroke width](docs/editor.md#width-tool) on the canvas.

@@ -99,6 +99,134 @@ async function filterWorkload(page,environment,errors) {
   await writeFile("tmp/performance-unique-filters.json",JSON.stringify(result,null,2)+"\n")
 }
 
+async function renderWorkload(page,environment,errors) {
+  const result={environment,scenes:[]}
+  await page.evaluate(()=>{
+    window.samples=[]
+    document.querySelector("canvas").addEventListener("magenta:frame",e=>window.samples.push(e.detail))
+  })
+  for (const name of ["mixed","unique3000","unique6000"]) {
+    const doc=name==="mixed" ? await mixedScene(page) : await uniqueScene(page,Number(name.slice(6)))
+    await page.evaluate(()=>window.samples.length=0)
+    await open(page,doc)
+    const cold=await page.evaluate(count=>window.samples.find(s=>s.filtered.count===count),
+      doc.objects.filter(i=>i.appearance?.some(layer=>layer.kind==="effect")).length)
+    assert.ok(cold?.viewportBytes>0 && cold.cache.builds===0,name+" missing or double-cached first paint")
+    const row={name,cold}
+    for (const mode of ["pan","zoom"]) {
+      const gesture=await page.evaluate(async mode=>{
+        const canvas=document.querySelector("canvas")
+        const frames=[]
+        for (let i=0;i<8;i++) {
+          const frame=new Promise((resolve,reject)=>{
+            const timeout=setTimeout(()=>reject(Error("No wheel frame")),15000)
+            function collect({detail}) {
+              if (detail.input!=="wheel") return
+              clearTimeout(timeout)
+              canvas.removeEventListener("magenta:frame",collect)
+              resolve(detail)
+            }
+            canvas.addEventListener("magenta:frame",collect)
+          })
+          canvas.dispatchEvent(new WheelEvent("wheel",{ctrlKey:mode==="zoom",deltaY:(i<4?1:-1)*(mode==="zoom"?2:6),
+            clientX:640,clientY:400,cancelable:true}))
+          frames.push(await frame)
+        }
+        const last=performance.now()
+        const detail=await new Promise((resolve,reject)=>{
+          const timeout=setTimeout(()=>reject(Error("No settled frame")),20000)
+          function collect({detail}) {
+            if (detail.kind!=="detail") return
+            clearTimeout(timeout)
+            canvas.removeEventListener("magenta:frame",collect)
+            resolve(detail)
+          }
+          canvas.addEventListener("magenta:frame",collect)
+        })
+        return {frames,detail,settledMs:performance.now()-last}
+      },mode)
+      row[mode]=gesture.frames
+      row[mode+"Detail"]=gesture.detail
+      row[mode+"SettledMs"]=gesture.settledMs
+      assert.equal(gesture.detail.zoom,gesture.frames.at(-1).zoom)
+      assert.equal(gesture.detail.kind,"detail")
+      assert.ok(gesture.frames.some(f=>f.kind==="navigation"),name+" "+mode)
+      for (const f of row[mode]) {
+        assert.ok(f.inputMs>=f.frameMs && f.frameMs>=f.flushMs)
+        if (f.kind==="navigation" && !f.tiles.built) assert.equal(f.filtered.count+f.text.count+f.image.count,0)
+        assert.ok(f.cache.entries<=512 && f.cache.bytes<=32*1024*1024)
+      }
+    }
+    row.continuous={}
+    for (const mode of ["pan","zoom"]) {
+      await page.evaluate(()=>window.samples.length=0)
+      row.continuous[mode]=await sample(page,mode)
+      await page.waitForFunction(()=>window.samples.some(f=>f.kind==="navigation") &&
+        window.samples.at(-1)?.kind==="detail")
+      row.continuous[mode].diagnostics=await page.evaluate(()=>{
+        const frames=window.samples.slice(0,-1)
+        return {previews:frames.filter(f=>f.kind==="navigation").length,
+          redraws:frames.filter(f=>f.kind==="detail").length,
+          stalls:frames.slice(1).filter(f=>f.intervalMs>50).map(f=>
+            ({kind:f.kind,input:f.input,intervalMs:f.intervalMs,frameMs:f.frameMs,zoom:f.zoom}))}
+      })
+    }
+    row.travel=await page.evaluate(async()=>{
+      const canvas=document.querySelector("canvas")
+      async function wheel(deltaX,deltaY,ctrlKey=false) {
+        const ready=new Promise((resolve,reject)=>{
+          const timeout=setTimeout(()=>reject(Error("No navigation frame")),15000)
+          function collect({detail}) {
+            if (detail.input!=="wheel") return
+            clearTimeout(timeout)
+            canvas.removeEventListener("magenta:frame",collect)
+            resolve(detail)
+          }
+          canvas.addEventListener("magenta:frame",collect)
+        })
+        canvas.dispatchEvent(new WheelEvent("wheel",{ctrlKey,deltaX,deltaY,clientX:640,clientY:400,cancelable:true}))
+        return ready
+      }
+      window.samples=[]
+      for (let i=0;i<32;i++) await wheel(i<16 ? 40 : -40,0)
+      const pan=window.samples.slice()
+      window.samples=[]
+      await wheel(0,-27,true)
+      await new Promise((resolve,reject)=>{
+        const timeout=setTimeout(()=>reject(Error("Tile refinement stalled")),30000)
+        function collect({detail}) {
+          if (detail.kind!=="detail") return
+          clearTimeout(timeout)
+          canvas.removeEventListener("magenta:frame",collect)
+          resolve()
+        }
+        canvas.addEventListener("magenta:frame",collect)
+      })
+      const summarize=frames=>frames.map(f=>({kind:f.kind,ms:f.frameMs,interval:f.intervalMs,...f.tiles}))
+      return {pan:summarize(pan),zoom:summarize(window.samples)}
+    })
+    assert.ok(row.travel.pan.every(f=>f.kind==="navigation"))
+    assert.ok(row.travel.pan.some(f=>f.built>0))
+    assert.ok(row.travel.zoom.some(f=>f.kind==="refining"))
+    assert.equal(row.travel.zoom.at(-1).kind,"detail")
+    console.log(name,row.travel.zoom.length,"zoom frames",row.travel.pan.reduce((n,f)=>n+f.built,0),"pan tiles")
+    result.scenes.push(row)
+  }
+  assert.deepEqual(errors,[])
+  await writeFile("tmp/performance-render.json",JSON.stringify(result,(_,v)=>
+    typeof v==="number" ? Math.round(v*1000)/1000 : v,2)+"\n")
+}
+
+function checkTextureRelease(result) {
+  // Allow a small pool of reusable scratch textures across GPU backends.
+  for (const {switches,evicted} of result.rounds) {
+    for (const {textures} of [...switches,evicted]) {
+      assert.equal(textures.lost,0)
+      assert.ok(textures.deleted>0 && textures.live<=result.reference.textures.live+32)
+    }
+  }
+}
+
 async function switchWorkload({page,memory},environment,errors) {
   const result={environment,baseline:await memory(),rounds:[]}
   const large=await uniqueScene(page,6000)
@@ -115,18 +243,39 @@ async function switchWorkload({page,memory},environment,errors) {
     return memory()
   }
   result.reference=await evict(0)
-  for (let i=1;i<=3;i++) {
+  const rounds=Number(process.env.SWITCH_ROUNDS ?? 3)
+  assert.ok(Number.isInteger(rounds) && rounds>0)
+  const start=performance.now()
+  for (let i=1;i<=rounds;i++) {
     const switches=[]
     for (let j=0;j<4;j++) {
       const name="doc"+i+"-"+j
-      await open(page,{...large,id:name,name})
+      // Each visit has a different large decoded texture as well as the
+      // shared collection of small images from the mixed scene.
+      const photo=await page.evaluate(seed=>{
+        const canvas=document.createElement("canvas")
+        canvas.width=2048
+        canvas.height=1536
+        const ctx=canvas.getContext("2d")
+        const gradient=ctx.createLinearGradient(0,0,2048,1536)
+        gradient.addColorStop(0,"hsl("+seed*29+",75%,50%)")
+        gradient.addColorStop(1,"#eebbee")
+        ctx.fillStyle=gradient
+        ctx.fillRect(0,0,2048,1536)
+        return canvas.toDataURL("image/jpeg",.9).split(",")[1]
+      },i*4+j)
+      const assets=large.assets.slice()
+      assets[0]={...assets[0],data:photo}
+      await open(page,{...large,id:name,name,assets})
       await open(page,scene("blank"+name,0))
       switches.push(await memory())
     }
-    const row={switches,evicted:await evict(i)}
+    const row={switches,evicted:await evict(i),elapsedSeconds:Math.round((performance.now()-start)/1000)}
     console.log(row)
     result.rounds.push(row)
   }
+  console.log("Texture counts after eviction",result.rounds.map(r=>r.evicted.textures))
+  checkTextureRelease(result)
   assert.deepEqual(errors,[])
   await writeFile("tmp/performance-switch.json",JSON.stringify(result,null,2)+"\n")
 }
@@ -333,7 +482,42 @@ test("editor performance",async t=>{
   async function fresh() {
     const page=await browser.newPage({viewport,deviceScaleFactor:1})
     page.setDefaultTimeout(45000)
+    if (process.env.CHECK_SWITCH==="1" || process.env.CHECK_GPU==="1") await page.addInitScript(()=>{
+      // Count WebGL calls without retaining native objects. Context loss
+      // invalidates all outstanding names, including Skia scratch textures.
+      const counters=window.textures={created:0,deleted:0,lost:0,live:0,peak:0}
+      for (const api of [WebGLRenderingContext,WebGL2RenderingContext]) {
+        const proto=api.prototype
+        const create=proto.createTexture,dispose=proto.deleteTexture
+        let live=new WeakSet()
+        proto.createTexture=function() {
+          const image=create.call(this)
+          if (image && this.canvas.matches?.("canvas[data-wasm]")) {
+            live.add(image)
+            counters.created++
+            counters.peak=Math.max(counters.peak,++counters.live)
+          }
+          return image
+        }
+        proto.deleteTexture=function(image) {
+          if (live.delete(image)) {
+            counters.deleted++
+            counters.live--
+          }
+          dispose.call(this,image)
+        }
+        document.addEventListener("webglcontextlost",event=>{
+          if (!event.target.matches?.("canvas[data-wasm]")) return
+          live=new WeakSet()
+          counters.lost+=counters.live
+          counters.live=0
+        },true)
+      }
+    })
     page.on("pageerror",error=>errors.push(error.message))
+    if (process.env.CHECK_GPU==="1") page.on("console",msg=>{
+      if (msg.type()==="error") console.error(msg.text().slice(0,250))
+    })
     if (process.env.CHECK_RELEASE==="1" || process.env.CHECK_UNIQUE==="1") await page.addInitScript(()=>{
       window.releases=[]
       let start
@@ -349,7 +533,7 @@ test("editor performance",async t=>{
         window.releases.push(record)
       })
     })
-    await page.goto(url+"?canvas")
+    await page.goto(url+"?canvas"+(process.env.CHECK_TARGETS==="1" || process.env.CHECK_RENDER==="1" || process.env.CHECK_RELEASE==="1" || process.env.CHECK_GPU==="1" ? "&renderStats" : ""))
     await page.waitForSelector("#file-state.palka-button")
     await page.waitForFunction(()=>document.querySelector("#reset").textContent.includes("%"))
     const cdp=await page.context().newCDPSession(page)
@@ -360,7 +544,8 @@ test("editor performance",async t=>{
       const pids=processInfo.filter(p=>p.type==="renderer").map(p=>p.id)
       const rss=platform()==="darwin" && pids.length ? execFileSync("ps",["-o","rss=","-p",pids.join(",")],{encoding:"utf8"})
         .trim().split(/\s+/).reduce((a,b)=>a+Number(b),0)*1024 : undefined
-      return {js:mib(heap.usedSize),buffers:mib(heap.backingStorageSize),rendererRSS:rss && mib(rss)}
+      const textures=await page.evaluate(()=>window.textures)
+      return {js:mib(heap.usedSize),buffers:mib(heap.backingStorageSize),rendererRSS:rss && mib(rss),textures}
     }
     return {page,memory,cdp}
   }
@@ -373,6 +558,9 @@ test("editor performance",async t=>{
   })
   const environment={chrome:browser.version(),renderer,viewport,os:platform()+" "+arch(),cpu:cpus()[0].model,ramMiB:mib(totalmem())}
   console.log(environment)
+  if (process.env.CHECK_TARGETS==="1") return targetWorkload(first,environment,errors)
+  if (process.env.CHECK_GPU==="1") return gpuWorkload(first,environment,errors)
+  if (process.env.CHECK_RENDER==="1") return renderWorkload(first.page,environment,errors)
   if (process.env.CHECK_SWITCH==="1") return switchWorkload(first,environment,errors)
   if (process.env.CHECK_FILTERS==="1") return filterWorkload(first.page,environment,errors)
   if (process.env.CHECK_UNIQUE==="1") return uniqueWorkload(first,environment,errors)
@@ -393,16 +581,35 @@ test("editor performance",async t=>{
         await page.mouse.move(x+16,y+12)
         await page.mouse.move(x+30,y+20)
         await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
+        await page.evaluate(()=>{
+          window.releaseFrames=[]
+          const canvas=document.querySelector("canvas")
+          window.addEventListener("pointerup",()=>{
+            const start=performance.now()
+            const collect=({detail})=>{
+              const {kind,tiles}=detail
+              window.releaseFrames.push({kind,built:tiles.built,elapsed:Math.round(performance.now()-start)})
+              if (kind==="detail") canvas.removeEventListener("magenta:frame",collect)
+            }
+            canvas.addEventListener("magenta:frame",collect)
+          },{once:true,capture:true})
+        })
         await page.mouse.up()
         await page.waitForFunction(i=>window.releases[i]?.flush!==undefined,i)
+        await page.waitForFunction(()=>window.releaseFrames.at(-1)?.kind==="detail")
+        const frames=await page.evaluate(i=>window.releases[i].frames=window.releaseFrames,i)
+        assert.equal(frames[0].kind,"refining")
+        assert.equal(frames[0].built,0)
+        assert.ok(frames.slice(1).every(f=>f.built<=4))
+        assert.ok(frames.some(f=>f.built>0))
         if (i<7) {
           await page.keyboard.press("Control+z")
           await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
         }
       }
-      result[kind]=await page.evaluate(()=>window.releases.map(({handler,flush})=>
-        ({handler:+handler.toFixed(1),flush:+flush.toFixed(1)})))
-      console.log(kind,result[kind])
+      result[kind]=await page.evaluate(()=>window.releases.map(({handler,flush,frames})=>
+        ({handler:+handler.toFixed(1),flush:+flush.toFixed(1),detail:frames.at(-1).elapsed,frames})))
+      console.log(kind,result[kind].map(({handler,flush,detail})=>({handler,flush,detail})))
       const saved=await snapshot(page)
       assert.equal(saved.objects.length,doc.objects.length)
       const q=saved.objects[0].paths[0].nodes[0].p
@@ -447,6 +654,69 @@ test("editor performance",async t=>{
     }
     assert.deepEqual(errors,[])
     await writeFile(mixed ? "tmp/performance-mixed-drags.json" : "tmp/performance-drags.json",JSON.stringify(result,null,2))
+    return
+  }
+  if (process.env.CHECK_DENSE==="1") {
+    const {page}=first
+    const doc=scene("dense",80,"curve"),zoom=.2
+    const node=doc.objects[0].paths[0].nodes[0]
+    // Put the first node exactly on a CSS pixel for deterministic picking.
+    node.p={x:-475,y:-270}
+    await open(page,doc)
+    async function zoomOut() {
+      await page.evaluate(z=>document.querySelector("canvas").dispatchEvent(new WheelEvent("wheel",
+        {ctrlKey:true,deltaY:-Math.log(z)*100,clientX:640,clientY:400,cancelable:true})),zoom)
+      await page.locator("#reset").filter({hasText:"20%"}).waitFor()
+    }
+    await zoomOut()
+    const origin={x:640+node.p.x*zoom,y:400+node.p.y*zoom}
+    const hover=await page.evaluate(({x,y})=>{
+      const canvas=document.querySelector("canvas"),times=[]
+      for(let j=0;j<100;j++) {
+        const event=new PointerEvent("pointermove",{pointerType:"mouse",clientX:x+j%6,clientY:y+j%5,bubbles:true})
+        const start=performance.now()
+        canvas.dispatchEvent(event)
+        times.push(performance.now()-start)
+      }
+      return times.reduce((a,b)=>a+b)/times.length
+    },origin)
+    await page.mouse.move(origin.x,origin.y)
+    await page.mouse.down()
+    const drag=await sample(page,"drag",origin)
+    await page.keyboard.down("Control")
+    await page.mouse.move(origin.x+30,origin.y+20)
+    await page.mouse.up()
+    await page.keyboard.up("Control")
+    const edited=await snapshot(page)
+    const p=edited.objects[0].paths[0].nodes[0].p
+    assert.ok(Math.abs(p.x-node.p.x-150)<.001 && Math.abs(p.y-node.p.y-100)<.001,JSON.stringify(p))
+    await page.locator("canvas").first().focus()
+    await page.keyboard.press("Control+z")
+    await page.keyboard.press("Escape")
+    const pan=await sample(page,"pan")
+    await page.keyboard.press("Control+a")
+    const selected=await sample(page,"pan")
+    // Give one tangent a distinct screen position and exercise the real
+    // mouse path with snapping enabled until the final movement.
+    await page.click("#reset")
+    node.right={x:0,y:-50}
+    await open(page,{...doc,id:"handle",name:"handles"})
+    await zoomOut()
+    const grip={x:origin.x,y:origin.y-10}
+    await page.mouse.move(grip.x,grip.y)
+    await page.mouse.down()
+    const handle=await sample(page,"drag",grip)
+    await page.keyboard.down("Control")
+    await page.mouse.move(grip.x+20,grip.y-10)
+    await page.mouse.up()
+    await page.keyboard.up("Control")
+    const changed=(await snapshot(page)).objects[0].paths[0].nodes[0]
+    assert.deepEqual(changed.p,node.p)
+    assert.ok(Math.abs(changed.right.x-100)<.001 && Math.abs(changed.right.y+100)<.001,JSON.stringify(changed))
+    const result={environment,hoverMs:hover,drag,pan,selected,handle}
+    console.log(JSON.stringify(result))
+    assert.deepEqual(errors,[])
+    await writeFile("tmp/performance-dense.json",JSON.stringify(result,null,2))
     return
   }
   if (process.env.CHECK_EDITS==="1") {
@@ -514,6 +784,26 @@ test("editor performance",async t=>{
         assert.equal(node.p.y,before.y)
       }
     }
+    // No frame waits between inputs. Compare exact repeated additions.
+    await page.locator("canvas").first().focus()
+    for (let i=0;i<8;i++) await page.keyboard.down("ArrowDown")
+    await page.keyboard.up("ArrowDown")
+    const burst=await snapshot(page)
+    for (const [i,item] of burst.objects.entries()) {
+      for (const [j,node] of item.paths[0].nodes.entries()) {
+        const before=shifted.objects[i].paths[0].nodes[j].p
+        assert.equal(node.p.x,before.x)
+        let y=before.y
+        for (let k=0;k<8;k++) y+=1
+        assert.equal(node.p.y,y)
+      }
+    }
+    await page.locator("canvas").first().focus()
+    for (let i=0;i<8;i++) await page.keyboard.press("Control+z")
+    assert.deepEqual((await snapshot(page)).objects,shifted.objects)
+    await page.locator("canvas").first().focus()
+    for (let i=0;i<8;i++) await page.keyboard.press("Control+Shift+z")
+    assert.deepEqual((await snapshot(page)).objects,burst.objects)
     assert.deepEqual(errors,[])
     await writeFile("tmp/performance-edits.json",JSON.stringify(result,null,2))
     console.log(JSON.stringify(result))
@@ -588,3 +878,235 @@ test("editor performance",async t=>{
     assert.deepEqual(errors,[])
   }
 })
+
+async function gpuWorkload({page,cdp,memory},environment,errors) {
+  const result={environment,samples:[],losses:[],baseline:await memory()}
+  await open(page,await uniqueScene(page,250))
+  await page.evaluate(()=>{
+    const canvas=document.querySelector("canvas")
+    const gl=canvas.getContext("webgl2") || canvas.getContext("webgl")
+    function read() {
+      const data=new Uint8Array(canvas.width*canvas.height*4)
+      gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,data)
+      if (!data.some(v=>v>0 && v<200)) throw Error("Empty framebuffer")
+      return data
+    }
+    function compare(a,b,grid) {
+      if (a.length!==b.length) throw Error("Frame dimensions changed")
+      let sum=0,max=0,over=0,seam=0,seamSum=0,seamMax=0
+      const x0=grid && Math.round(grid.panX*grid.ratio)
+      const y0=grid && Math.round(grid.panY*grid.ratio)
+      const near=x=>((x+2)&255)<4
+      for (let i=0;i<a.length;i+=4) {
+        const d=Math.max(Math.abs(a[i]-b[i]),Math.abs(a[i+1]-b[i+1]),Math.abs(a[i+2]-b[i+2]))
+        max=Math.max(max,d)
+        sum+=d
+        if (grid && (near(i/4%canvas.width-x0) || near(canvas.height-1-Math.floor(i/4/canvas.width)-y0))) {
+          seam++
+          seamSum+=d
+          seamMax=Math.max(seamMax,d)
+        }
+        if (d>8) over++
+      }
+      return {mean:sum*4/a.length,max,over8:over*4/a.length,...(seam && {seamMean:seamSum/seam,seamMax})}
+    }
+    function frame(action,accept=()=>true) {
+      return new Promise((resolve,reject)=>{
+        const timeout=setTimeout(()=>reject(Error("No submitted frame: "+document.querySelector("p").textContent)),10000)
+        function collect({detail}) {
+          if (!accept(detail)) return
+          canvas.removeEventListener("magenta:frame",collect)
+          clearTimeout(timeout)
+          try {resolve({detail,pixels:read()})} catch(e) {reject(e)}
+        }
+        canvas.addEventListener("magenta:frame",collect)
+        action()
+      })
+    }
+    const redraw=()=>window.dispatchEvent(new Event("resize"))
+    const wheel=(deltaX,deltaY,ctrlKey)=>canvas.dispatchEvent(new WheelEvent("wheel",
+      {deltaX,deltaY,ctrlKey,clientX:412.25,clientY:299.75,cancelable:true}))
+    window.inspectGpu=async zoom=>{
+      const initial=await frame(redraw)
+      await frame(()=>wheel(7.25,-3.125,false))
+      const cached=await frame(()=>wheel(0,-100*Math.log(zoom/initial.detail.zoom),true),
+        f=>f.kind==="detail" && Math.abs(f.zoom-zoom)<1e-6)
+      canvas.setAttribute("data-direct","")
+      const direct=await frame(redraw)
+      canvas.removeAttribute("data-direct")
+      const {generation,ratio,tiles,viewportBytes,gpu}=cached.detail
+      if (direct.detail.cache.bytes || direct.detail.viewportBytes) throw Error("Reference frame used the cache")
+      const cold=await frame(redraw)
+      return {zoom,ratio,generation,gpu,tiles:tiles.retained,viewportBytes,
+        ...compare(cached.pixels,direct.pixels,tiles.retained ? cached.detail : null),
+        cold:compare(cold.pixels,direct.pixels)}
+    }
+    window.loseGpu=async()=>{
+      const ext=gl.getExtension("WEBGL_lose_context")
+      if (!ext) throw Error("WEBGL_lose_context unavailable")
+      const before=await frame(redraw)
+      await new Promise(resolve=>{
+        canvas.addEventListener("webglcontextlost",resolve,{once:true})
+        ext.loseContext()
+      })
+      const restored=await frame(()=>setTimeout(()=>ext.restoreContext(),50))
+      const {generation,gpu,viewportBytes}=restored.detail
+      return {generation,gpu,viewportBytes,...compare(before.pixels,restored.pixels)}
+    }
+    window.gpuState=async()=> (await frame(redraw)).detail
+  })
+  for (const deviceScaleFactor of [1,1.5,2]) {
+    const width=840
+    await cdp.send("Emulation.setDeviceMetricsOverride",{width,height:600,deviceScaleFactor,mobile:false})
+    await page.evaluate(()=>window.dispatchEvent(new Event("resize")))
+    await page.waitForFunction(w=>document.querySelector("canvas").width===w,Math.round(width*deviceScaleFactor),{timeout:5000})
+    for (const zoom of [.25,1.125,1.8]) {
+      const row=await page.evaluate(z=>window.inspectGpu(z),zoom)
+      console.log(row)
+      assert.ok(row.gpu && row.generation===result.losses.length+1 && row.ratio===deviceScaleFactor && row.viewportBytes>0)
+      assert.ok(row.mean<.25 && row.over8<.001 && row.max<64)
+      assert.ok(row.cold.mean<.25 && row.cold.over8<.001)
+      if (row.tiles) assert.ok(row.seamMean<.25 && row.seamMax<32)
+      result.samples.push(row)
+    }
+    const loss=await page.evaluate(()=>window.loseGpu())
+    console.log("restored",loss)
+    assert.ok(loss.gpu && loss.generation===result.losses.length+2 && loss.max<=2)
+    result.losses.push(loss)
+  }
+  await page.click("#reset")
+  const doc=scene("drag-loss",500)
+  await open(page,doc)
+  await page.keyboard.press("Control+a")
+  await page.mouse.move(420,300)
+  await page.mouse.down()
+  await page.mouse.move(444,314)
+  result.drag=await page.evaluate(()=>window.loseGpu())
+  console.log("drag recovery",result.drag)
+  assert.ok(result.drag.gpu && result.drag.generation===5 && result.drag.max<=2)
+  await page.mouse.up()
+  const moved=await snapshot(page)
+  const start=doc.objects[0].paths[0].nodes[0].p
+  const finish=moved.objects[0].paths[0].nodes[0].p
+  assert.ok(Math.abs(finish.x-start.x-24)<.001 && Math.abs(finish.y-start.y-14)<.001)
+  await page.locator("canvas").first().focus()
+  await page.keyboard.press("Control+z")
+  const restored=await snapshot(page)
+  assert.equal(restored.objects.length,doc.objects.length)
+  for(const [i,item] of restored.objects.entries()) assert.deepEqual(item.paths,doc.objects[i].paths)
+  await open(page,scene("empty",0))
+  const end=await page.evaluate(()=>window.gpuState())
+  result.empty={viewportBytes:end.viewportBytes,rasterBytes:end.cache.bytes,tiles:end.tiles.retained}
+  result.final=await memory()
+  console.log(result.empty,result.final)
+  assert.deepEqual(result.empty,{viewportBytes:0,rasterBytes:0,tiles:0})
+  assert.ok(result.final.textures.lost>0 && result.final.textures.deleted>0)
+  assert.equal(result.samples.filter(row=>row.tiles).length,3)
+  assert.deepEqual(errors,[])
+  await writeFile("tmp/performance-gpu.json",JSON.stringify(result,null,2)+"\n")
+}
+
+// Compare continuous gestures and isolated edits. Time each edit from the
+// native event through both the first submission and the last refinement.
+async function targetWorkload({page,memory},environment,errors) {
+  const result={environment,scenes:[]}
+  await page.evaluate(()=>{
+    document.querySelector("canvas").addEventListener("magenta:frame",({detail})=>{
+      window.lastFrame=detail.kind
+    })
+  })
+  async function measure(event,action) {
+    await page.evaluate(type=>{
+      window.editTimes={}
+      function begin(e) {
+        if (e.key==="Control" || e.key==="Shift") return
+        window.removeEventListener(type,begin,true)
+        const start=performance.now()
+        const canvas=document.querySelector("canvas")
+        function record({detail}) {
+          const elapsed=Math.round(performance.now()-start)
+          window.editTimes.first??=elapsed
+          if(detail.kind==="detail") {
+            window.editTimes.detail=elapsed
+            canvas.removeEventListener("magenta:frame",record)
+          }
+        }
+        canvas.addEventListener("magenta:frame",record)
+      }
+      window.addEventListener(type,begin,true)
+    },event)
+    await action()
+    await page.waitForFunction(()=>window.editTimes.detail!==undefined)
+    return page.evaluate(()=>window.editTimes)
+  }
+  for(const name of process.env.CHECK_PIXELS==="1" ? ["unique6000"] : ["plain","mixed","unique3000","unique6000"]) {
+    const doc=name==="plain" ? scene(name,5000) : name==="mixed" ? await mixedScene(page) : await uniqueScene(page,Number(name.slice(6)))
+    const row={name,open:await open(page,doc),active:await memory()}
+    for(const mode of ["pan","zoom"]) {
+      row[mode]=await sample(page,mode)
+      await page.waitForFunction(()=>window.lastFrame==="detail")
+      await page.click("#reset")
+    }
+    if(name==="unique6000") {
+      const p=doc.objects[0].paths[0].nodes[0].p
+      await page.keyboard.press("Control+a")
+      const key=code=>measure("keydown",()=>page.keyboard.press(code))
+      for(const [mode,x,y] of [["move",510,410],["resize",640+p.x,400+p.y]]) {
+        await page.mouse.move(x,y)
+        await page.mouse.down()
+        row[mode]=await sample(page,"drag",{x,y})
+        await page.mouse.move(x+30,y+20)
+        row[mode].release=await measure("pointerup",()=>page.mouse.up())
+        const saved=await snapshot(page)
+        assert.equal(saved.objects.length,6000)
+        const q=saved.objects[0].paths[0].nodes[0].p
+        assert.ok(Math.abs(q.x-p.x-30)<1 && Math.abs(q.y-p.y-20)<1)
+        if(mode==="resize") {
+          assert.ok(saved.objects.at(-1).width<doc.objects.at(-1).width)
+          if (process.env.CHECK_PIXELS==="1") {
+            row.pixels=await page.evaluate(async()=>{
+              const canvas=document.querySelector("canvas")
+              const gl=canvas.getContext("webgl2") || canvas.getContext("webgl")
+              function read() {
+                return new Promise(resolve=>{
+                  canvas.addEventListener("magenta:frame",()=>{
+                    const bytes=new Uint8Array(canvas.width*canvas.height*4)
+                    gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,bytes)
+                    resolve(bytes)
+                  },{once:true})
+                  window.dispatchEvent(new Event("resize"))
+                })
+              }
+              const cached=await read()
+              canvas.setAttribute("data-direct","")
+              const direct=await read()
+              canvas.removeAttribute("data-direct")
+              let peak=0,sum=0,over=0
+              for(let i=0;i<direct.length;i+=4) {
+                const d=Math.max(...[0,1,2].map(c=>Math.abs(cached[i+c]-direct[i+c])))
+                peak=Math.max(peak,d)
+                sum+=d
+                if(d>8) over++
+              }
+              return {mean:sum*4/direct.length,peak,over8:over*4/direct.length}
+            })
+            console.log("resize pixels",row.pixels)
+            assert.ok(row.pixels.mean<.25 && row.pixels.peak<64 && row.pixels.over8<.001)
+          }
+        }
+        await page.locator("canvas").first().focus()
+        await key("Control+z")
+      }
+      row.nudge=await key("ArrowRight")
+      row.undo=await key("Control+z")
+      row.redo=await key("Control+Shift+z")
+      const saved=await snapshot(page)
+      assert.ok(Math.abs(saved.objects[0].paths[0].nodes[0].p.x-p.x-1)<.01)
+    }
+    row.after=await memory()
+    console.log(row)
+    result.scenes.push(row)
+    await writeFile("tmp/performance-targets.json",JSON.stringify(result,null,2)+"\n")
+  }
+  assert.deepEqual(errors,[])
+}

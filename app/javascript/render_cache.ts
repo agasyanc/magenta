@@ -1,19 +1,58 @@
+import { Effect } from "./effects"
+import { textBounds } from "./copy_image"
+import type { textLayout } from "./text"
 import { profilePadding } from "./width_profile"
 import { pathEffect } from "./vector_effects"
 import { Stroke } from "@agasyanc/palka/appearance"
 import { Point, Rectangle, SpatialIndex } from "@agasyanc/palka/geometry"
 import type { CanvasKit, Path } from "canvaskit-wasm"
 import type { VectorObject } from "./document"
+import { roundedPath } from "./corners"
 import { pathData } from "./geometry"
 import { extent, type Item } from "./frames"
 import { bounds } from "./selection"
 import { appearance } from "./appearance"
 
+// Keep dense geometry in Skia's native precision. Avoid building and
+// parsing an SVG string on every intermediate point or tangent drag.
+function commands(kit:CanvasKit,shape:VectorObject) {
+  const paths=shape.paths.map(roundedPath)
+  const data=new Float32Array(paths.reduce((size,path)=>size+4+7*path.nodes.length,0))
+  let i=0
+  for (const {nodes,closed} of paths) {
+    if (!nodes.length) continue
+    data[i++]=kit.MOVE_VERB
+    data[i++]=nodes[0].p.x
+    data[i++]=nodes[0].p.y
+    for (let j=1;j<nodes.length+Number(closed);j++) {
+      const a=nodes[j-1],b=nodes[j%nodes.length]
+      if (a.right || b.left) {
+        data[i++]=kit.CUBIC_VERB
+        data[i++]=a.p.x+(a.right?.x ?? 0)
+        data[i++]=a.p.y+(a.right?.y ?? 0)
+        data[i++]=b.p.x+(b.left?.x ?? 0)
+        data[i++]=b.p.y+(b.left?.y ?? 0)
+      } else data[i++]=kit.LINE_VERB
+      data[i++]=b.p.x
+      data[i++]=b.p.y
+    }
+    if (closed) data[i++]=kit.CLOSE_VERB
+  }
+  return data.subarray(0,i)
+}
+
+function sameGeometry(a:string|Float32Array,b:string|Float32Array) {
+  if (typeof a==="string" || typeof b==="string") return a===b
+  if (a.length!==b.length) return false
+  for (let i=0;i<a.length;i++) if (a[i]!==b[i]) return false
+  return true
+}
+
 // Shared by hit testing and rendering. The source path is mutable during a
 // gesture, so only a committed document version permits a constant-time hit.
 export function pathCache(kit:CanvasKit) {
   type Profiles={stack:ReturnType<typeof appearance>,widths:number[],outlines:Map<Stroke,Path>}
-  type Entry={geometry:VectorObject["paths"],version?:object,d:string,evenOdd:boolean,path:Path,profiles?:Profiles}
+  type Entry={geometry:VectorObject["paths"],version?:object,d:string|Float32Array,evenOdd:boolean,path:Path,profiles?:Profiles}
   function matches(shape:VectorObject,profiles:Profiles) {
     if (appearance(shape)!==profiles.stack) return false
     const values=profiles.widths
@@ -54,14 +93,15 @@ export function pathCache(kit:CanvasKit) {
   function get(shape:VectorObject, version?:object) {
     const old = paths.get(shape.id)
     if (version && old?.version===version && old.geometry===shape.paths && old.evenOdd===!!shape.evenOdd) return old.path
-    const d = pathData(shape), evenOdd = !!shape.evenOdd
-    if (old && old.d===d && old.evenOdd===evenOdd) {
+    const d=shape.paths.some(path=>path.nodes.length>=256) ? commands(kit,shape) : pathData(shape)
+    const evenOdd=!!shape.evenOdd
+    if (old && sameGeometry(old.d,d) && old.evenOdd===evenOdd) {
       if (old.profiles && !matches(shape,old.profiles)) clearProfiles(old)
       old.version=version
       old.geometry=shape.paths
       return old.path
     }
-    const path = kit.Path.MakeFromSVGString(d)
+    const path=typeof d==="string" ? kit.Path.MakeFromSVGString(d) : kit.Path.MakeFromCmds(d)
     if (old) { clearProfiles(old); old.path.delete(); paths.delete(shape.id) }
     if (!path) return
     if (evenOdd) path.setFillType(kit.FillType.EvenOdd)
@@ -131,16 +171,55 @@ export function sceneIndex(items:Item[]) {
   // A commit invalidates both trees. The first draw only needs a linear
   // visibility pass. Build each index when subsequent queries need it.
   let index:SpatialIndex<Entry>|undefined,paint:SpatialIndex<Entry>|undefined
+  let tiles:SpatialIndex<Entry>|undefined
+  // Freeze paint extents before interactive tools mutate the source objects.
+  let boxes:Rectangle[]|undefined
+  function paintBounds(typography?:ReturnType<typeof textLayout>|null) {
+    return boxes ??= entries.map(e=>{
+      if (e.item.type==="text" && typography) return controlBounds(textBounds(e.item,typography))
+      if (Number.isFinite(e.padding)) return e.box.expanded(e.padding)
+      let stroke=0,fx=0
+      if (e.item.type==="vector") for (const layer of appearance(e.item).items) {
+        if (layer instanceof Stroke) stroke=Math.max(stroke,layer.width*(layer.join==="miter" ? Math.max(2,layer.miterLimit) : 2))
+        if (layer instanceof Effect && layer.visible)
+          fx+=Math.ceil(2*layer.blur)+Math.max(Math.abs(layer.x),Math.abs(layer.y))
+      }
+      return e.box.expanded(Math.max(stroke,e.profile)+fx)
+    })
+  }
+  const dependent=items.some(i=>i.type==="group" && (i.maskId || i.operation || i.vectorEffect || i.instanceOf))
+  const parents=items.map(i=>i.parentId)
   let first=true
   // Frames must always participate in ancestor clipping and label hits.
   const containers=entries.filter(e=>e.item.type==="frame")
   const uncullable=entries.filter(e=>!Number.isFinite(e.padding) || e.item.type==="text" || e.item.type==="frame")
   return {
+    paintBounds,
+    damage(ids:Set<string>) {
+      if (dependent || !boxes) return
+      // Scene order places parents before their descendants. Include
+      // children outside the container when a clip or visibility changes.
+      const affected=new Set(ids)
+      const result:Rectangle[]=[]
+      for (const {item,order} of entries) {
+        const parent=parents[order]
+        if (parent && affected.has(parent)) affected.add(item.id)
+        if (affected.has(item.id)) result.push(boxes[order])
+      }
+      return result
+    },
     query(area:Rectangle) {
       index ??= new SpatialIndex(entries,e=>e.profile ? e.box.expanded(e.profile) : e.box)
       const hits=index.query(area)
       if (!containers.length) return hits.map(e=>e.item)
       return [...hits.filter(e=>e.item.type!=="frame"),...containers].sort((a,b)=>a.order-b.order).map(e=>e.item)
+    },
+    // Tile queries use finite paint bounds. Keep containers in the
+    // traversal for clips and children extending beyond their frames.
+    tile(area:Rectangle,typography?:ReturnType<typeof textLayout>|null) {
+      const boxes=paintBounds(typography)
+      tiles ??= new SpatialIndex(entries,e=>boxes[e.order])
+      return new Set([...tiles.query(area),...containers].map(e=>e.item))
     },
     visible(area:Rectangle) {
       if (first) {

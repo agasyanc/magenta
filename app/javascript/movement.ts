@@ -2,7 +2,7 @@ import { Point, type Rectangle } from "@agasyanc/palka/geometry"
 import { extent, subtree, type Item } from "./frames"
 import type { Anchor } from "./geometry"
 import { spacing, type Measure } from "./spacing"
-import { Handle, shapeKnots } from "./knots"
+import { Handle, hasSelection, shapeKnots } from "./knots"
 import { bounds, references, type Modifiers } from "./selection"
 
 export type Guides = { measures?:Measure[], x?: number, y?: number, line?: { origin: Point, unit: Point } }
@@ -16,7 +16,7 @@ export function movementSnap(items:Item[],roots:Iterable<Item>,selected:Set<Anch
   // Keep partially selected contours outside the viewport for axis constraints.
   const visible=candidates && new Set(candidates)
   const stationary = items.filter(item=>!included.has(item) && (!visible || visible.has(item) ||
-    selected.size && item.type==="vector" && shapeKnots(item).some(n=>selected.has(n))))
+    selected.size && item.type==="vector" && hasSelection(item,selected)))
   const vectors = stationary.filter(item=>item.type==="vector")
   const resolver = references(vectors,selected,view,{project})
   const sources = partial?.slice() ?? [...selected].map(n=>n.p)
@@ -32,13 +32,10 @@ export function movementSnap(items:Item[],roots:Iterable<Item>,selected:Set<Anch
   let whole = !partial
   const boxes = new Map<Item,Rectangle>()
   for (const item of stationary) {
-    if (item.type==="vector") {
-      const knots=shapeKnots(item)
-      if (knots.some(n=>selected.has(n))) {
-        if (!knots.every(n=>selected.has(n))) whole=false
-        parents.add(item.parentId)
-        continue
-      }
+    if (item.type==="vector" && hasSelection(item,selected)) {
+      if (whole && !shapeKnots(item).every(n=>selected.has(n))) whole=false
+      parents.add(item.parentId)
+      continue
     }
     const points=magnets(item)
     if (item.type!=="vector") for (const p of points) if (view.contains(p)) resolver.addPoint(p)

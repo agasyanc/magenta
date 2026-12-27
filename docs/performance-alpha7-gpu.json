@@ -1,0 +1,228 @@
+{
+  "environment": {
+    "chrome": "159.0.8154.113",
+    "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version)",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "os": "darwin x64",
+    "cpu": "Intel(R) Core(TM) i5-8259U CPU @ 2.30GHz",
+    "ramMiB": 8192
+  },
+  "samples": [
+    {
+      "zoom": 0.25,
+      "ratio": 1,
+      "generation": 1,
+      "gpu": true,
+      "tiles": 0,
+      "viewportBytes": 3721536,
+      "mean": 0.0012638888888888888,
+      "max": 1,
+      "over8": 0,
+      "cold": {
+        "mean": 0.0012638888888888888,
+        "max": 1,
+        "over8": 0
+      }
+    },
+    {
+      "zoom": 1.125,
+      "ratio": 1,
+      "generation": 1,
+      "gpu": true,
+      "tiles": 0,
+      "viewportBytes": 3721536,
+      "mean": 0.004428571428571428,
+      "max": 1,
+      "over8": 0,
+      "cold": {
+        "mean": 0.004428571428571428,
+        "max": 1,
+        "over8": 0
+      }
+    },
+    {
+      "zoom": 1.8,
+      "ratio": 1,
+      "generation": 1,
+      "gpu": true,
+      "tiles": 16,
+      "viewportBytes": 4326400,
+      "mean": 0.0033472222222222224,
+      "max": 1,
+      "over8": 0,
+      "seamMean": 0.007177871148459383,
+      "seamMax": 1,
+      "cold": {
+        "mean": 0.0033472222222222224,
+        "max": 1,
+        "over8": 0
+      }
+    },
+    {
+      "zoom": 0.25,
+      "ratio": 1.5,
+      "generation": 2,
+      "gpu": true,
+      "tiles": 0,
+      "viewportBytes": 8373456,
+      "mean": 0.001027336860670194,
+      "max": 7,
+      "over8": 0,
+      "cold": {
+        "mean": 0.001027336860670194,
+        "max": 7,
+        "over8": 0
+      }
+    },
+    {
+      "zoom": 1.125,
+      "ratio": 1.5,
+      "generation": 2,
+      "gpu": true,
+      "tiles": 0,
+      "viewportBytes": 8373456,
+      "mean": 0.0028747795414462082,
+      "max": 2,
+      "over8": 0,
+      "cold": {
+        "mean": 0.0028747795414462082,
+        "max": 2,
+        "over8": 0
+      }
+    },
+    {
+      "zoom": 1.8,
+      "ratio": 1.5,
+      "generation": 2,
+      "gpu": true,
+      "tiles": 25,
+      "viewportBytes": 6760000,
+      "mean": 0.055191358024691356,
+      "max": 9,
+      "over8": 0.000006172839506172839,
+      "seamMean": 0.05069379664179104,
+      "seamMax": 5,
+      "cold": {
+        "mean": 0.03135978835978836,
+        "max": 4,
+        "over8": 0
+      }
+    },
+    {
+      "zoom": 0.25,
+      "ratio": 2,
+      "generation": 3,
+      "gpu": true,
+      "tiles": 0,
+      "viewportBytes": 14886144,
+      "mean": 0.0008214285714285715,
+      "max": 1,
+      "over8": 0,
+      "cold": {
+        "mean": 0.0008214285714285715,
+        "max": 1,
+        "over8": 0
+      }
+    },
+    {
+      "zoom": 1.125,
+      "ratio": 2,
+      "generation": 3,
+      "gpu": true,
+      "tiles": 0,
+      "viewportBytes": 14886144,
+      "mean": 0.010523809523809524,
+      "max": 10,
+      "over8": 0.000006944444444444445,
+      "cold": {
+        "mean": 0.010523809523809524,
+        "max": 10,
+        "over8": 0.000006944444444444445
+      }
+    },
+    {
+      "zoom": 1.8,
+      "ratio": 2,
+      "generation": 3,
+      "gpu": true,
+      "tiles": 42,
+      "viewportBytes": 11356800,
+      "mean": 0.11857242063492064,
+      "max": 33,
+      "over8": 0.0005600198412698413,
+      "seamMean": 0.09060077519379844,
+      "seamMax": 12,
+      "cold": {
+        "mean": 0.03796626984126984,
+        "max": 10,
+        "over8": 0.0002698412698412698
+      }
+    }
+  ],
+  "losses": [
+    {
+      "generation": 2,
+      "gpu": true,
+      "viewportBytes": 3721536,
+      "mean": 0,
+      "max": 0,
+      "over8": 0
+    },
+    {
+      "generation": 3,
+      "gpu": true,
+      "viewportBytes": 8373456,
+      "mean": 0,
+      "max": 0,
+      "over8": 0
+    },
+    {
+      "generation": 4,
+      "gpu": true,
+      "viewportBytes": 14886144,
+      "mean": 0.00011259920634920636,
+      "max": 1,
+      "over8": 0
+    }
+  ],
+  "baseline": {
+    "js": 5,
+    "buffers": 9.4,
+    "rendererRSS": 274.3,
+    "textures": {
+      "created": 0,
+      "deleted": 0,
+      "lost": 0,
+      "live": 0,
+      "peak": 0
+    }
+  },
+  "drag": {
+    "generation": 5,
+    "gpu": true,
+    "viewportBytes": 0,
+    "mean": 0,
+    "max": 0,
+    "over8": 0
+  },
+  "empty": {
+    "viewportBytes": 0,
+    "rasterBytes": 0,
+    "tiles": 0
+  },
+  "final": {
+    "js": 8.1,
+    "buffers": 9.4,
+    "rendererRSS": 252.6,
+    "textures": {
+      "created": 1856,
+      "deleted": 716,
+      "lost": 1139,
+      "live": 1,
+      "peak": 486
+    }
+  }
+}

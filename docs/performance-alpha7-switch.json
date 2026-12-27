@@ -1,0 +1,231 @@
+{
+  "environment": {
+    "chrome": "159.0.8154.113",
+    "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version)",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "os": "darwin x64",
+    "cpu": "Intel(R) Core(TM) i5-8259U CPU @ 2.30GHz",
+    "ramMiB": 8192
+  },
+  "baseline": {
+    "js": 5,
+    "buffers": 9.4,
+    "rendererRSS": 250.5,
+    "textures": {
+      "created": 0,
+      "deleted": 0,
+      "lost": 0,
+      "live": 0,
+      "peak": 0
+    }
+  },
+  "rounds": [
+    {
+      "switches": [
+        {
+          "js": 18.4,
+          "buffers": 9.7,
+          "rendererRSS": 429.6,
+          "textures": {
+            "created": 1214,
+            "deleted": 1212,
+            "lost": 0,
+            "live": 2,
+            "peak": 1212
+          }
+        },
+        {
+          "js": 24.1,
+          "buffers": 10,
+          "rendererRSS": 448,
+          "textures": {
+            "created": 2425,
+            "deleted": 2423,
+            "lost": 0,
+            "live": 2,
+            "peak": 1212
+          }
+        },
+        {
+          "js": 29.7,
+          "buffers": 10.3,
+          "rendererRSS": 407.9,
+          "textures": {
+            "created": 3636,
+            "deleted": 3634,
+            "lost": 0,
+            "live": 2,
+            "peak": 1212
+          }
+        },
+        {
+          "js": 35.4,
+          "buffers": 10.6,
+          "rendererRSS": 420.9,
+          "textures": {
+            "created": 4847,
+            "deleted": 4845,
+            "lost": 0,
+            "live": 2,
+            "peak": 1212
+          }
+        }
+      ],
+      "evicted": {
+        "js": 7.4,
+        "buffers": 9.4,
+        "rendererRSS": 402.4,
+        "textures": {
+          "created": 4848,
+          "deleted": 4845,
+          "lost": 0,
+          "live": 3,
+          "peak": 1212
+        }
+      }
+    },
+    {
+      "switches": [
+        {
+          "js": 18.8,
+          "buffers": 9.7,
+          "rendererRSS": 430.8,
+          "textures": {
+            "created": 6059,
+            "deleted": 6057,
+            "lost": 0,
+            "live": 2,
+            "peak": 1212
+          }
+        },
+        {
+          "js": 24.4,
+          "buffers": 10,
+          "rendererRSS": 430.8,
+          "textures": {
+            "created": 7270,
+            "deleted": 7268,
+            "lost": 0,
+            "live": 2,
+            "peak": 1212
+          }
+        },
+        {
+          "js": 30.1,
+          "buffers": 10.3,
+          "rendererRSS": 440.2,
+          "textures": {
+            "created": 8481,
+            "deleted": 8479,
+            "lost": 0,
+            "live": 2,
+            "peak": 1212
+          }
+        },
+        {
+          "js": 35.7,
+          "buffers": 10.6,
+          "rendererRSS": 443.1,
+          "textures": {
+            "created": 9692,
+            "deleted": 9690,
+            "lost": 0,
+            "live": 2,
+            "peak": 1212
+          }
+        }
+      ],
+      "evicted": {
+        "js": 7.7,
+        "buffers": 9.4,
+        "rendererRSS": 395,
+        "textures": {
+          "created": 9693,
+          "deleted": 9690,
+          "lost": 0,
+          "live": 3,
+          "peak": 1212
+        }
+      }
+    },
+    {
+      "switches": [
+        {
+          "js": 19,
+          "buffers": 9.7,
+          "rendererRSS": 421.4,
+          "textures": {
+            "created": 10904,
+            "deleted": 10902,
+            "lost": 0,
+            "live": 2,
+            "peak": 1212
+          }
+        },
+        {
+          "js": 24.6,
+          "buffers": 10,
+          "rendererRSS": 388.5,
+          "textures": {
+            "created": 12115,
+            "deleted": 12113,
+            "lost": 0,
+            "live": 2,
+            "peak": 1212
+          }
+        },
+        {
+          "js": 30.3,
+          "buffers": 10.3,
+          "rendererRSS": 422.7,
+          "textures": {
+            "created": 13326,
+            "deleted": 13324,
+            "lost": 0,
+            "live": 2,
+            "peak": 1212
+          }
+        },
+        {
+          "js": 35.9,
+          "buffers": 10.6,
+          "rendererRSS": 436,
+          "textures": {
+            "created": 14537,
+            "deleted": 14535,
+            "lost": 0,
+            "live": 2,
+            "peak": 1212
+          }
+        }
+      ],
+      "evicted": {
+        "js": 7.9,
+        "buffers": 9.4,
+        "rendererRSS": 404.7,
+        "textures": {
+          "created": 14538,
+          "deleted": 14535,
+          "lost": 0,
+          "live": 3,
+          "peak": 1212
+        }
+      }
+    }
+  ],
+  "reference": {
+    "js": 6.4,
+    "buffers": 9.4,
+    "rendererRSS": 211.5,
+    "textures": {
+      "created": 1,
+      "deleted": 0,
+      "lost": 0,
+      "live": 1,
+      "peak": 1
+    }
+  }
+}

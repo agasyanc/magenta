@@ -5,9 +5,10 @@ require "open3"
 require "tmpdir"
 
 legacy = ARGV.include?("--alpha1")
-from_five = ARGV.include?("--alpha5")
+from_six = ARGV.include?("--alpha6")
+from_five = from_six || ARGV.include?("--alpha5")
 from_four = from_five || ARGV.include?("--alpha4")
-tag = "v0.1.0-" + (from_five ? "alpha.5" : from_four ? "alpha.4" : legacy ? "alpha.1" : ARGV.include?("--alpha3") ? "alpha.3" : "alpha.2")
+tag = "v0.1.0-" + (from_six ? "alpha.6" : from_five ? "alpha.5" : from_four ? "alpha.4" : legacy ? "alpha.1" : ARGV.include?("--alpha3") ? "alpha.3" : "alpha.2")
 Dir.mktmpdir("magenta-personal-") do |dir|
   old, current, rollback = %w[original candidate rollback].map { |name| File.join(dir, name) }
   archive = File.join(dir, "source.tar")
@@ -98,7 +99,7 @@ Dir.mktmpdir("magenta-personal-") do |dir|
         book["objects"] << { type: "vector", id: "stroke", pageId: "new", fill: false, width: 2,
           paths: [ { id: "path", closed: false, nodes: [ { id: "a", p: { x: 0, y: 0 } }, { id: "b", p: { x: 100, y: 0 } } ],
             widths: [ { id: "middle", at: 0.5, left: 7, right: 3 } ] } ] }
-        file.update!(name: "Only in alpha.6", content: book.to_json)
+        file.update!(name: "Only in alpha.7", content: book.to_json)
         raise unless ServerFile.sole.versions.count == 3
       CODE
       backup = rails(target, "runner", <<~'CODE')
@@ -111,7 +112,7 @@ Dir.mktmpdir("magenta-personal-") do |dir|
       rails(target, "runner", <<~'CODE')
         file = ServerFile.sole
         raise unless RecentDocument.sole.server_file_id == file.id
-        raise unless file.name == "Only in alpha.6" && file.versions.count == 3 && WorkspaceResource.count.zero?
+        raise unless file.name == "Only in alpha.7" && file.versions.count == 3 && WorkspaceResource.count.zero?
         book = JSON.parse(file.snapshots.read)
         raise unless book.fetch("pages").size == 2 && book.fetch("version") == 35
         raise unless book.dig("objects", -1, "paths", 0, "widths", 0, "left") == 7
@@ -121,7 +122,7 @@ Dir.mktmpdir("magenta-personal-") do |dir|
         file.snapshots.restore!(file.versions.first)
         raise unless file.reload.versions.count == 4 && WorkspaceResource.count == 1
       CODE
-      puts "Personal alpha.6 · upgraded, restored standalone backup and saved an older version"
+      puts "Personal alpha.7 · upgraded, restored standalone backup and saved an older version"
     else
       rails(target, "runner", <<~CODE)
         raise unless ActiveRecord::Base.connection.table_exists?(:login_sessions) == #{from_four}

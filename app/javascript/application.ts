@@ -1,3 +1,4 @@
+import { RenderStats } from "./render_stats"
 import { bindRulers } from "./rulers"
 import { bindInspector } from "./inspector"
 import { bindLayers } from "./layer_controls"
@@ -14,7 +15,7 @@ import { bindAccount } from "./accounts"
 import { bindDocumentFiles } from "./files"
 import { createEditor } from "./editor"
 import { bindTimeline } from "./timeline"
-import CanvasKitInit, { type Surface } from "canvaskit-wasm"
+import CanvasKitInit, { type GrDirectContext, type Surface } from "canvaskit-wasm"
 import { Camera, CameraControls } from "@agasyanc/palka/camera"
 import { Point, Rectangle } from "@agasyanc/palka/geometry"
 
@@ -32,9 +33,36 @@ async function start() {
   const grid = kit.Color(185, 184, 194)
   const origin = kit.Color(237, 0, 124)
   let surface: Surface | null = null
+  const resourceBudget=64*1024*1024
+  let context:GrDirectContext|null=null
+  let handle=0,lost=false,generation=0
   let frame = 0
+  let navigating=false
+  let settleTimer:number|undefined
+  let settleFrame=0
+  function cancelSettle() {
+    window.clearTimeout(settleTimer)
+    settleTimer=undefined
+    if (settleFrame) cancelAnimationFrame(settleFrame)
+    settleFrame=0
+  }
+  function settle() {
+    cancelSettle()
+    navigating=false
+    refresh()
+  }
+  function navigate() {
+    cancelSettle()
+    navigating=true
+    refresh()
+  }
   const fonts = await loadFonts(kit, canvas.dataset.fonts!.split(" "))
-  const editor = createEditor(kit, camera, canvas, refresh, fonts,()=>inspector.open())
+  const stats=new URLSearchParams(location.search).has("renderStats") ? new RenderStats() : undefined
+  if (stats) for (const type of ["wheel","pointerdown","pointermove","pointerup","keydown"]) {
+    window.addEventListener(type,()=>stats.input(type),{capture:true,passive:true})
+  }
+  const editor = createEditor(kit, camera, canvas, refresh, fonts,()=>inspector.open(),stats)
+  let renderedSession=editor.fileSession()
   const timeline = bindTimeline(editor, refresh)
   const pages = bindPages(editor)
   const layers = bindLayers(editor,()=>inspector.open())
@@ -47,8 +75,46 @@ async function start() {
   const presence = bindPresence(canvas,camera,editor,change,comments,refresh)
   bindAccount((next,claimed,account)=>{change(next,claimed,account);comments.check();presence.check()},change.start)
 
+  // The drawing buffer changes size independently of its WebGL context.
+  // Own both handles so resizes only rebuild the on-screen surface.
+  function releaseGPU() {
+    editor.clearRasterCache()
+    surface?.dispose()
+    surface=null
+    if (context) {
+      context.releaseResourcesAndAbandonContext()
+      context.delete()
+      context=null
+    }
+    if (handle>0) kit.deleteContext(handle)
+    handle=0
+  }
+  canvas.addEventListener("webglcontextlost",event=>{
+    event.preventDefault()
+    lost=true
+    cancelSettle()
+    navigating=false
+    if (frame) cancelAnimationFrame(frame)
+    frame=0
+    status.textContent="Graphics context lost. Waiting for recovery…"
+    status.hidden=false
+    releaseGPU()
+  })
+  canvas.addEventListener("webglcontextrestored",()=>{
+    lost=false
+    refresh()
+  })
+  window.addEventListener("pagehide",event=>{
+    if (!event.persisted) {
+      lost=true
+      cancelSettle()
+      releaseGPU()
+    }
+  })
+
   function draw() {
     frame = 0
+    if (lost) return
     const ratio = window.devicePixelRatio
     const width = Math.round(canvas.clientWidth * ratio)
     const height = Math.round(canvas.clientHeight * ratio)
@@ -58,14 +124,31 @@ async function start() {
       surface?.dispose()
       canvas.width = width
       canvas.height = height
-      surface = kit.MakeWebGLCanvasSurface(canvas)
+      if (!context) {
+        handle=kit.GetWebGLContext(canvas)
+        if (handle>0) context=kit.MakeWebGLContext(handle)
+        if (context) {
+          generation++
+          context.setResourceCacheLimitBytes(resourceBudget)
+        }
+      }
+      surface=context && kit.MakeOnScreenGLSurface(context,width,height,kit.ColorSpace.SRGB)
       if (!surface) {
+        releaseGPU()
         status.textContent = "Canvas unavailable. Check WebGL support."
         status.hidden = false
         return
       }
     }
 
+    // Deleting SkImages leaves purgeable textures in Ganesh. Trim the
+    // previous file's resources before uploading the next scene.
+    if (renderedSession!==editor.fileSession() && context) {
+      renderedSession=editor.fileSession()
+      context.setResourceCacheLimitBytes(0)
+      context.setResourceCacheLimitBytes(resourceBudget)
+    }
+    stats?.begin()
     const ctx = surface.getCanvas()
     ctx.clear(background)
     const { zoom, pan } = camera
@@ -87,7 +170,9 @@ async function start() {
       ctx.drawPoints(kit.PointMode.Lines, [x-r, y, x+r, y, x, y-r, x, y+r], paint)
     }
     pages()
-    editor.draw(ctx, ratio, timeline())
+    const direct=!!stats && canvas.hasAttribute("data-direct")
+    if (direct) editor.clearRasterCache()
+    editor.draw(ctx, ratio, timeline(),direct ? undefined : navigating,direct)
     layers()
     inspector.sync()
     rulers()
@@ -102,18 +187,36 @@ async function start() {
       ctx.drawRect(kit.XYWHRect(corner.x * ratio, corner.y * ratio, region.width * zoom * ratio, region.height * zoom * ratio), paint)
       paint.setStyle(kit.PaintStyle.Fill)
     }
+    const beforeFlush=stats ? performance.now() : 0
     surface.flush()
+    // Start the idle period after submission. A busy compositor can
+    // delay the first preview beyond the entire debounce interval.
+    if (navigating && settleTimer===undefined) {
+      settleTimer=window.setTimeout(()=>{
+        settleFrame=requestAnimationFrame(()=>{
+          settleFrame=0
+          navigating=false
+          if (editor.navigationPending()) refresh()
+        })
+      },150)
+    }
+    if (stats) {
+      const detail=stats.finish(beforeFlush,zoom,ratio,surface.reportBackendTypeIsGPU())
+      canvas.dispatchEvent(new CustomEvent("magenta:frame",{detail:{
+        ...detail,generation,viewportBytes:editor.viewportBytes(),panX:pan.x,panY:pan.y
+      }}))
+    }
     reset.textContent = Math.round(zoom * 100) + "%"
     status.hidden = true
   }
 
   function refresh() {
-    frame ||= requestAnimationFrame(draw)
+    if (!lost) frame ||= requestAnimationFrame(draw)
   }
 
   function zoomBy(factor: number) {
     camera.zoomAt(center(), factor)
-    refresh()
+    navigate()
   }
 
   for (const element of document.querySelectorAll<HTMLElement>("#tools, nav, .alignment")) {
@@ -124,7 +227,7 @@ async function start() {
   }
   new Button({ element: reset, onClick: () => {
     camera.set(1, center())
-    refresh()
+    settle()
   } })
   new Button({ element: document.querySelector("#in")!, onClick: () => zoomBy(1.25) })
   new Button({ element: document.querySelector("#out")!, onClick: () => zoomBy(0.8) })
@@ -153,7 +256,7 @@ async function start() {
     } else {
       camera.panBy(new Point(-event.deltaX * unit, -delta))
     }
-    refresh()
+    navigate()
   }, { passive: false })
 
   const pointers = new Map<number, Point>()
@@ -179,7 +282,7 @@ async function start() {
       const distance = (p: Point) => Math.hypot(p.x - other.x, p.y - other.y)
       if (distance(prev) && distance(next)) camera.zoomAt(other, distance(next) / distance(prev))
     }
-    refresh()
+    navigate()
   }, true)
   function endNavigation(event: PointerEvent) {
     if (!pointers.delete(event.pointerId)) return
@@ -189,15 +292,22 @@ async function start() {
       if (box) camera.fit(box, new Rectangle(0, 0, canvas.clientWidth, canvas.clientHeight))
     }
     for (const point of pointers.values()) controls.begin("pan", position(point))
-    refresh()
+    settle()
   }
   window.addEventListener("pointerup", endNavigation, true)
   window.addEventListener("pointercancel", endNavigation, true)
   window.addEventListener("blur", () => {
     pointers.clear()
     controls.cancel()
-    refresh()
+    settle()
   })
+  function watchDensity() {
+    matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`).addEventListener("change",()=>{
+      watchDensity()
+      refresh()
+    },{once:true})
+  }
+  watchDensity()
   new ResizeObserver(refresh).observe(canvas)
   window.addEventListener("resize", refresh)
   draw()

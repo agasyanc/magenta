@@ -9,6 +9,70 @@ The same editable document should travel between all three.
 This is a working list. The order reflects current priorities. Dates, pricing
 and plan limits are open questions.
 
+## Released · 0.1.0-alpha.7 · Navigation and editing in large scenes
+
+Keep the canvas responsive while navigating, editing and undoing changes
+in documents with thousands of distinct objects. Keep the existing file
+format and server protocol. Use the [alpha.6 measurements](docs/alpha-6-performance.md#unique-artwork)
+as the baseline.
+
+### Implementation order
+
+1. **Measure redraws.** [Diagnostics and tile design](docs/alpha-7-rendering.md) cover the initial baseline. Extend the [browser benchmark](CONTRIBUTING.md#editor-performance)
+   to distinguish input, first submitted preview and final full-detail
+   submission. Record frame intervals, cache hits, evictions, bytes and
+   time spent on filters, text and images. Compare cold and warm runs.
+2. **Pan and zoom.** [Camera previews](docs/alpha-7-rendering.md#camera-previews) reuse the last rendered scene during gestures.
+   [Progressive tiles](docs/alpha-7-rendering.md#progressive-tiles) cover
+   exposed areas and refine the view from the center after zoom. A new
+   gesture cancels pending work. Controls stay on the live camera.
+3. **Local redraws.** [Paint bounds](docs/alpha-7-rendering.md#local-redraws)
+   cover moves, transforms, Undo/Redo and shared changes. Extend coverage
+   to masks, stacking order, backdrop blending and animated edits while
+   preserving full redraws for uncertain dependencies.
+4. **Large edits.** [Progressive release](docs/alpha-7-rendering.md#progressive-release)
+   retains the matrix preview during tile replacement after bulk transforms.
+   [Keyboard edits](docs/alpha-7-rendering.md#keyboard-edits) reuse the
+   selection bitmap while keeping individual history steps.
+   [Dense curves](docs/alpha-7-rendering.md#dense-curves) use screen-space
+   marker thinning with full-resolution picking at low zoom.
+5. **Memory and correctness.** Bound combined preview and tile memory.
+   [Memory and WebGL checks](docs/alpha-7-rendering.md#memory-and-webgl-recovery)
+   cover document switches, texture disposal, context recovery during
+   editing and pixel comparisons at three zooms and device scales.
+   Repeat on additional GPUs before generalizing the results.
+
+### Performance targets
+
+Use the same reference machine and viewport as alpha.6. Report the median
+of three runs plus p95 frame intervals. Measure pan and zoom independently.
+Track first response separately from the final full-detail submission.
+
+| Metric | Alpha.6 | Alpha.7 target |
+| --- | ---: | ---: |
+| Pan / zoom, 3,000 unique objects | 1.9 / 1.8 FPS | ≥ 45 FPS each |
+| Pan / zoom, 6,000 unique objects | 0.6 / 0.5 FPS | ≥ 30 FPS each |
+| Resize release to full detail, 6,000 objects | 2,465 ms | ≤ 750 ms |
+| Nudge / Undo / Redo, 6,000 objects | 1,958 / 4,095 / 4,595 ms | ≤ 500 ms each |
+| Move and resize previews, 6,000 objects | 60 FPS | ≥ 55 FPS each |
+
+### Release checks
+
+- [x] Record [three-run medians](docs/alpha-7-rendering.md#optimized-release-targets)
+      for plain, repeated and unique artwork and [peak memory observations](docs/alpha-7-rendering.md#extended-release-checks).
+      The medians met the targets. With 6,000 objects selected, resize took
+      739 ms to full detail (677–888 ms) and isolated arrow, Undo and Redo
+      actions took 251, 199 and 190 ms respectively.
+- [x] Verify immediate picking, cancellation, Undo/Redo, native and SVG
+      export and shared updates during progressive rendering in the
+      [editor suite](test/javascript/editor.test.mjs).
+- [x] Verify [alpha.6 compatibility, Personal and Team upgrades, backup,
+      restore and rollback](docs/alpha-7-upgrade.md#rehearsal-results).
+- [x] Run local CI and the clean Compose installation and recovery test.
+- [x] Run all 31 browser regression suites (52 passing tests after the
+      guest-page readiness fix in the sessions test).
+See [hosted CI results](https://github.com/agasyanc/magenta/actions/workflows/ci.yml) for the release commit.
+
 ## Released · 0.1.0-alpha.6 · Variable-width strokes and large scenes
 
 - [x] Add the [Width Tool](docs/editor.md#width-tool), editable profiles,

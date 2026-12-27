@@ -1,0 +1,65 @@
+{
+  "before": {
+    "environment": {
+      "chrome": "159.0.8154.113",
+      "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version)",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "os": "darwin x64",
+      "cpu": "Intel(R) Core(TM) i5-8259U CPU @ 2.30GHz",
+      "ramMiB": 8192
+    },
+    "hoverMs": 1.0060000000009313,
+    "drag": {
+      "fps": 17.4,
+      "p95": 75,
+      "frames": 40
+    },
+    "pan": {
+      "fps": 60.1,
+      "p95": 18.9,
+      "frames": 133
+    },
+    "selected": {
+      "fps": 20.4,
+      "p95": 52.9,
+      "frames": 46
+    }
+  },
+  "after": {
+    "environment": {
+      "chrome": "159.0.8154.113",
+      "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version)",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "os": "darwin x64",
+      "cpu": "Intel(R) Core(TM) i5-8259U CPU @ 2.30GHz",
+      "ramMiB": 8192
+    },
+    "hoverMs": 0.18899999999441205,
+    "drag": {
+      "fps": 59.5,
+      "p95": 19.1,
+      "frames": 132
+    },
+    "pan": {
+      "fps": 59.9,
+      "p95": 19,
+      "frames": 133
+    },
+    "selected": {
+      "fps": 60,
+      "p95": 19.1,
+      "frames": 133
+    },
+    "handle": {
+      "fps": 53.6,
+      "p95": 21.7,
+      "frames": 119
+    }
+  }
+}

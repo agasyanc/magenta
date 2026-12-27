@@ -8,10 +8,12 @@ editor without an account and keep editable files on your own device.
 
 [Editor guide](docs/editor.md) · [Roadmap](ROADMAP.md) · [Architecture](docs/architecture.md) · [Document format](docs/document.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
 
-**0.1.0-alpha.6 preview** · [Release notes](CHANGELOG.md) · [Upgrade and rollback](docs/alpha-6-upgrade.md)
+**0.1.0-alpha.7 preview** · [Release notes](CHANGELOG.md) · [Upgrade and rollback](docs/alpha-7-upgrade.md)
 
 Keep a separate copy of important work. Before updating an existing
 installation, follow the [backup and upgrade steps](docs/editor.md#upgrading-an-existing-installation).
+
+Explore [large-scene rendering and performance](docs/alpha-7-rendering.md#optimized-release-targets), including progressive redraws and WebGL recovery.
 
 Press **W** to shape [variable-width strokes](docs/editor.md#width-tool)
 and animate the position and thickness of individual width points.

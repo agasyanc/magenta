@@ -584,7 +584,7 @@ Use [instance settings](architecture.md#settings-and-setup) to configure access.
 ### Upgrading an existing installation
 
 Follow the upgrade and rollback guide for your starting version,
-[alpha.5](alpha-6-upgrade.md), [alpha.4](alpha-5-upgrade.md), [alpha.3](alpha-4-upgrade.md), [alpha.2](alpha-3-upgrade.md) or
+[alpha.6](alpha-7-upgrade.md), [alpha.5](alpha-6-upgrade.md), [alpha.4](alpha-5-upgrade.md), [alpha.3](alpha-4-upgrade.md), [alpha.2](alpha-3-upgrade.md) or
 [alpha.1](alpha-2-upgrade.md). The steps below
 cover the earlier transition to workspace storage.
 

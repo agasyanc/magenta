@@ -50,7 +50,7 @@ export function references<T extends Shape>(shapes: T[], exclude = new Set<Ancho
         }
         add(a.p)
         const b = list[i+1] ?? (path.closed ? list[0] : null)
-        if (!b || exclude.has(b) || exclude.has(handle(a, "right")) || exclude.has(handle(b, "left"))) return
+        if (!b || exclude.has(b) || handles && (exclude.has(handle(a, "right")) || exclude.has(handle(b, "left")))) return
         add(cubicPoint({
           p0: a.p, p1: a.right ? a.p.add(a.right) : a.p,
           p2: b.left ? b.p.add(b.left) : b.p, p3: b.p

@@ -105,7 +105,7 @@ test("revoked offline session keeps its own edits across an account switch",asyn
   await p.reload()
   await p.waitForSelector("#account:not(.avatar)")
   async function checkEmpty(){
-    await p.click("#file-state",{timeout:4000})
+    await p.click("#file-state.palka-button",{timeout:4000})
     await p.locator("#recovery").getByText("No other drafts in this browser.").waitFor({timeout:3000})
     await p.keyboard.press("Escape")
     assert.equal((await snapshot(p)).objects.length,0)
@@ -126,7 +126,11 @@ test("revoked offline session keeps its own edits across an account switch",asyn
   await rectangle(p,260,330)
   await p.waitForSelector('#file-state:has-text("Draft saved")')
   await p.click("#account")
+  // The old page also drops .avatar when it switches to Reconnect.
+  // Wait for the new guest document before opening its recovery dialog.
+  const guest=p.waitForEvent("framenavigated",frame=>frame===p.mainFrame())
   await p.getByRole("button",{name:"Sign out",exact:true}).click()
+  await guest
   await p.waitForSelector("#account:not(.avatar)")
   await checkEmpty()
   await login("mira")

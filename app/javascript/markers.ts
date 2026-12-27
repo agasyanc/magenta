@@ -54,14 +54,34 @@ export function drawMarkers(kit:CanvasKit,ctx:Canvas,paint:Paint,anchors:Anchor[
   let {sprites,transforms}=buffers
   let used=0
   const {left,right,top,bottom}=view
+  // Quantize only the overlay. World-aligned cells prevent markers
+  // changing identity during a pan. The winner keeps its exact position.
+  const dense=z<1 && anchors.length>=256
+  const cells=dense ? new Map<number,number>() : undefined
+  const step=z/4,originX=Math.floor(left*step),originY=Math.floor(top*step)
+  const columns=Math.floor(right*step)-originX+1
   const touched=!!selected.size || !!hovered
   const handleOwner=hovered instanceof Handle ? hovered.owner : undefined
-  const keep=selected.size && selected.size<anchors.length ? new Set<Anchor>() : undefined
+  const keep=selected.size && selected.size<anchors.length && (!dense || selected.size<=128) ? new Set<Anchor>() : undefined
   if (keep) for (const n of selected) if (n instanceof Handle) keep.add(n.owner)
   const offset=cell/(2*z),factor=1/(scale*z)
   function dot(n:Anchor|undefined,x:number,y:number,kind:number) {
     if (x<left || x>right || y<top || y>bottom) return
-    if (used===sprites.length) {
+    const slot=touched && n ? kind+3*Number(selected.has(n))+6*Number(n===hovered) : kind
+    let at=used
+    if (cells && n!==hovered) {
+      const key=(Math.floor(y*step)-originY)*columns+Math.floor(x*step)-originX
+      const old=cells.get(key)
+      if (old!==undefined) {
+        // Hover beats selection, selection beats ordinary controls, and
+        // anchors beat handles within the same state.
+        const prior=sprites[old]/tile
+        if (Math.floor(prior/3)>Math.floor(slot/3) ||
+            Math.floor(prior/3)===Math.floor(slot/3) && (prior%3!==0 || !kind)) return
+        at=old
+      } else cells.set(key,at)
+    }
+    if (at===sprites.length) {
       const larger={sprites:new Float32Array(size*3),transforms:new Float32Array(size*3)}
       larger.sprites.set(sprites)
       larger.transforms.set(transforms)
@@ -69,33 +89,40 @@ export function drawMarkers(kit:CanvasKit,ctx:Canvas,paint:Paint,anchors:Anchor[
       sprites=larger.sprites
       transforms=larger.transforms
     }
-    const slot=touched && n ? kind+3*Number(selected.has(n))+6*Number(n===hovered) : kind
-    sprites[used]=slot*tile
-    sprites[used+2]=(slot+1)*tile
-    sprites[used+3]=tile
-    transforms[used]=factor
-    transforms[used+2]=x-offset
-    transforms[used+3]=y-offset
-    used+=4
+    sprites[at]=slot*tile
+    sprites[at+2]=(slot+1)*tile
+    sprites[at+3]=tile
+    transforms[at]=factor
+    transforms[at+2]=x-offset
+    transforms[at+3]=y-offset
+    if (at===used) used+=4
   }
+  // With thousands of selected tangents, avoid creating a Handle or a
+  // connector for every subpixel offset hidden by the owning anchor.
+  const bulk=dense && selected.size>128
+  const sides=["left","right"] as const
   for (const n of anchors) {
     if (!n.left && !n.right) continue
     const {x,y}=n.p
-    for (const side of ["left","right"] as const) {
+    for (const side of sides) {
       const delta=n[side]
       if (!delta) continue
       const length2=(delta.x*delta.x+delta.y*delta.y)*z*z
-      // A regular handle is half a pixel smaller than the anchor drawn
-      // over it. Keep hovered and selected controls even at low zoom.
-      if (length2<=.25 && handleOwner!==n && (!selected.size || keep && !keep.has(n))) continue
+      if (length2<=.25 && handleOwner!==n && (!selected.size || keep && !keep.has(n) || bulk && selected.has(n))) continue
       const a=x+delta.x,b=y+delta.y
       if (Math.max(x,a)<left || Math.min(x,a)>right ||
           Math.max(y,b)<top || Math.min(y,b)>bottom) continue
       if (length2>4) lines.push(x,y,a,b)
-      dot(touched ? handle(n,side) : n,a,b,0)
+      const marker=touched ? handle(n,side) : n
+      if (!dense || marker!==hovered) dot(marker,a,b,0)
     }
   }
-  for (const n of anchors) dot(n,n.p.x,n.p.y,(n.free ?? (!n.left && !n.right)) ? 1 : 2)
+  for (const n of anchors) if (!dense || n!==hovered)
+    dot(n,n.p.x,n.p.y,(n.free ?? (!n.left && !n.right)) ? 1 : 2)
+  if (dense && hovered && anchors.includes(handleOwner ?? hovered)) {
+    const {x,y}=hovered.p
+    dot(hovered,x,y,handleOwner ? 0 : (hovered.free ?? (!hovered.left && !hovered.right)) ? 1 : 2)
+  }
   for (const {center} of corners) dot(undefined,center.x,center.y,2)
   if (lines.length) {
     paint.setStyle(kit.PaintStyle.Stroke)

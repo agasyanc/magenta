@@ -48,53 +48,13 @@ export function historyCodec() {
     const previous=encode(source)
     if (typeof previous==="string" || !previous.verticesOnly && !translateAll) return
     const base=previous
-    const slots:number[]=[]
-    let cursor=0,offset=0
-    function slot(key:"p"|"center"|"any") {
-      if (base.verticesOnly) {
-        const index=offset
-        offset+=2
-        return key==="p" ? index : -1
-      }
-      while (offset<base.values.length) {
-        const pos=base.layout.indexOf("\0",cursor)
-        cursor=pos+1
-        const index=offset
-        offset+=2
-        // Other pairs, such as a shadow offset or relative tangent,
-        // stay in the snapshot at their original values.
-        const kind=base.layout.startsWith('"p":{',pos-5) ? "p" :
-          base.layout.startsWith('"center":{',pos-10) ? "center" : undefined
-        if (kind) return kind===key || key==="any" ? index : -1
-      }
-      return -1
-    }
-    function match(p:Point,key:"p"|"center") {
-      const i=slot(key)
-      if (i<0 || p.x!==base.values[i] || p.y!==base.values[i+1]) return false
-      if (!base.verticesOnly) slots.push(i)
-      return true
-    }
-    for (const shape of doc.objects) {
-      if (shape.tracks || shape.parentId && !translateAll) return
-      if (shape.type==="group") {
-        if (!translateAll || shape.instanceOf || shape.component || shape.vectorEffect || shape.operation) return
-      } else if (shape.type!=="vector") {
-        if (!translateAll || shape.type==="frame" && shape.layout || !match(shape.center,"center")) return
-      } else {
-        if (shape.primitive || !translateAll && shape.appearance) return
-        for (const path of shape.paths) for (const n of path.nodes) {
-          if (!translateAll && (n.left || n.right) || !match(n.p,"p")) return
-        }
-      }
-    }
-    if (!base.verticesOnly && slot("any")>=0) return
-    if (offset!==base.values.length) return
+    const slots=coordinateSlots(doc,base,translateAll)
+    if (!slots) return
     return ()=>{
       const values=base.values.slice()
       const changed:number[]=[]
       let j=0,dirty=false,valid=true
-      function put(p:Point) {
+      const put=(p:Point)=>{
         const k=base.verticesOnly ? j*2 : slots[j]
         j++
         if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) valid=false
@@ -128,22 +88,85 @@ export function historyCodec() {
   return {store,read,decode,encode,vertices}
 }
 
-// Only replay coordinates directly when both snapshots have the same
-// structure and every pair maps, in order, to an unmodified polygon vertex.
-// More complex documents and collaborative merges use normal deserialization.
-export function restoreVertices(doc:MagentaDocument,from:Content,to:Content) {
-  if (typeof from==="string" || typeof to==="string" || !from.verticesOnly || !to.verticesOnly || from.layout!==to.layout || doc.book || doc.library) return false
-  let i=0
+// Match structured coordinates in the same order for capture and replay.
+function coordinateSlots(doc:MagentaDocument,base:Packed,translateAll:boolean) {
+  const slots:number[]=[]
+  let cursor=0,offset=0
+  function slot(key:"p"|"center"|"any") {
+    if (base.verticesOnly) {
+      const index=offset
+      offset+=2
+      return key==="p" ? index : -1
+    }
+    while (offset<base.values.length) {
+      const pos=base.layout.indexOf("\0",cursor)
+      cursor=pos+1
+      const index=offset
+      offset+=2
+      // Other pairs, such as a shadow offset or relative tangent,
+      // stay in the snapshot at their original values.
+      const kind=base.layout.startsWith('"p":{',pos-5) ? "p" :
+        base.layout.startsWith('"center":{',pos-10) ? "center" : undefined
+      if (kind) return kind===key || key==="any" ? index : -1
+    }
+    return -1
+  }
+  function match(p:Point,key:"p"|"center") {
+    const i=slot(key)
+    if (i<0 || p.x!==base.values[i] || p.y!==base.values[i+1]) return false
+    if (!base.verticesOnly) slots.push(i)
+    return true
+  }
   for (const shape of doc.objects) {
-    if (shape.type!=="vector" || shape.appearance || shape.tracks || shape.primitive) return false
-    for (const path of shape.paths) for (const n of path.nodes) {
-      if (n.left || n.right || n.p.x!==from.values[i++] || n.p.y!==from.values[i++]) return false
+    if (shape.tracks || shape.parentId && !translateAll) return
+    if (shape.type==="group") {
+      if (!translateAll || shape.instanceOf || shape.component || shape.vectorEffect || shape.operation) return
+    } else if (shape.type!=="vector") {
+      if (!translateAll || shape.type==="frame" && shape.layout || !match(shape.center,"center")) return
+    } else {
+      if (shape.primitive || !translateAll && shape.appearance) return
+      for (const path of shape.paths) for (const n of path.nodes) {
+        if (!translateAll && (n.left || n.right) || !match(n.p,"p")) return
+      }
     }
   }
-  if (i!==from.values.length || i!==to.values.length) return false
-  i=0
-  for (const shape of doc.objects) if (shape.type==="vector") {
-    for (const path of shape.paths) for (const n of path.nodes) n.p=new Point(to.values[i++],to.values[i++])
+  if (!base.verticesOnly && slot("any")>=0) return
+  if (offset!==base.values.length) return
+  return slots
+}
+
+// Only local whole-scene keyboard translations may use the mixed layout.
+// Verify untouched pairs before writing anything, including relative handles
+// and filter offsets. Read saved doubles to avoid accumulating rounding error.
+export function restoreVertices(doc:MagentaDocument,from:Content,to:Content,changed?:number[],translation=false) {
+  if (typeof from==="string" || typeof to==="string" || from.layout!==to.layout ||
+      from.values.length!==to.values.length || doc.library ||
+      doc.book && (!translation || doc.book.pages.length!==1) ||
+      !translation && (!from.verticesOnly || !to.verticesOnly)) return false
+  const slots=coordinateSlots(doc,from,translation)
+  if (!slots) return false
+  if (!from.verticesOnly) {
+    let j=0
+    for (let i=0;i<from.values.length;i+=2) {
+      if (slots[j]===i) { j++; continue }
+      if (from.values[i]!==to.values[i] || from.values[i+1]!==to.values[i+1]) return false
+    }
+  }
+  let cursor=0,dirty=false
+  const read=(p:Point)=>{
+    const k=from.verticesOnly ? cursor*2 : slots[cursor]
+    cursor++
+    const x=to.values[k],y=to.values[k+1]
+    if (p.x===x && p.y===y) return p
+    dirty=true
+    return new Point(x,y)
+  }
+  for (const [index,item] of doc.objects.entries()) {
+    dirty=false
+    if (item.type==="vector") {
+      for (const path of item.paths) for (const node of path.nodes) node.p=read(node.p)
+    } else if (item.type!=="group") item.center=read(item.center)
+    if (dirty) changed?.push(index)
   }
   return true
 }

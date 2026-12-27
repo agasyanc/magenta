@@ -43,8 +43,12 @@ export function shapeKnots(shape:Shape) {
 }
 
 export function hasSelection(shape:Shape,selected:Set<Anchor>) {
+  if (!selected.size) return false
   for (const path of shape.paths) for (const n of path.nodes) {
-    if (selected.has(n) || n.left && selected.has(handle(n,"left")) || n.right && selected.has(handle(n,"right"))) return true
+    if (selected.has(n)) return true
+    if (!n.left && !n.right) continue
+    const pair=cache.get(n)
+    if (n.left && pair?.left && selected.has(pair.left) || n.right && pair?.right && selected.has(pair.right)) return true
   }
   return false
 }
@@ -63,6 +67,28 @@ export function markerAt(items: Anchor[], p: Point, tolerance: number, project?:
     nearest = distance
   }
   return best
+}
+
+// Same traversal and tie order as shapeKnots + markerAt. Keep the hit
+// test independent of display density and materialize only the winning handle.
+export function shapeMarkerAt(shapes:Shape[],p:Point,tolerance:number) {
+  let nearest=tolerance*tolerance,node:Anchor|undefined,side:Side|undefined
+  function consider(n:Anchor,x:number,y:number,part?:Side) {
+    const dx=x-p.x,dy=y-p.y
+    const distance=dx*dx+dy*dy
+    if (distance<nearest || distance===nearest && (!node || side && !part)) {
+      nearest=distance
+      node=n
+      side=part
+    }
+  }
+  for (const shape of shapes) for (const path of shape.paths) for (const n of path.nodes) {
+    const {x,y}=n.p
+    if (n.left) consider(n,x+n.left.x,y+n.left.y,"left")
+    consider(n,x,y)
+    if (n.right) consider(n,x+n.right.x,y+n.right.y,"right")
+  }
+  return node && side ? handle(node,side) : node
 }
 
 // Resolve from a snapshot on every sample so changing Alt or Shift is reversible.

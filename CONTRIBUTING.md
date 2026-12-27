@@ -201,6 +201,20 @@ test output to stderr.
 
 ### Editor performance
 
+Run `bin/check-performance --targets` three times on an idle machine.
+Save each `tmp/performance-targets.json` before the next run. This measures
+navigation on plain, repeated and unique artwork plus 6,000-object changes.
+Run `CHECK_PIXELS=1 bin/check-performance --targets` separately to compare
+the settled 6,000-object resize with a direct GPU draw. The readback
+changes the cache state and overwrites the targets report.
+Use `SWITCH_ROUNDS=12 bin/check-performance --switch` for 48 large file
+visits in the same tab. Use `bin/check-performance --unique` for sustained
+keyboard edits and history replay.
+
+Run `bin/check-performance --render` to capture per-frame timings and
+object cache counters. Use `node test/javascript/tile_benchmark.mjs` to
+estimate viewport tile memory. See [render diagnostics](docs/alpha-7-rendering.md).
+
 Run `bin/check-performance` with Chrome and the browser prerequisites above.
 Keep the machine on a consistent power setting and avoid concurrent workloads.
 The check uses generated local files and a disposable Personal database.
@@ -225,7 +239,9 @@ parent links and block sizes and writes `tmp/performance-mixed-drags.json`.
 See [mixed selections](docs/alpha-6-performance.md#mixed-selections).
 
 Run `bin/check-performance --release` for pointer release timing on both
-scenes. It writes `tmp/performance-release.json`. Run
+scenes. It writes `tmp/performance-release.json` with handler duration,
+first submission, full detail and tile builds per frame. The check waits
+for detail before Undo and verifies the first preview builds no tiles. Run
 `node test/javascript/sync_benchmark.mjs` to compare patch preparation
 with and without coordinate change indices. See [release and sync
 measurements](docs/alpha-6-performance.md#pointer-release-and-sync).
@@ -237,12 +253,25 @@ several minutes on an idle machine. The harness writes checkpoints to
 results. Run `bin/check-performance --unique-filters` separately to compare
 pan with different subsets of the effects (`tmp/performance-unique-filters.json`).
 Run `bin/check-performance --switch` to compare memory before and after
-evicting documents from Undo (`tmp/performance-switch.json`).
+evicting documents from Undo (`tmp/performance-switch.json`). Each visit
+includes a distinct large JPEG. The test counts live WebGL textures.
+Run `bin/check-performance --gpu` with hardware acceleration and
+`WEBGL_lose_context` for context recovery and pixel comparisons at three
+device scales (`tmp/performance-gpu.json`). See the
+[measurement limits](docs/alpha-7-rendering.md#memory-and-webgl-recovery).
 See [unique artwork](docs/alpha-6-performance.md#unique-artwork).
+
+Run `bin/check-performance --dense` for 40,000 Bézier nodes and 80,000
+handles at 20% zoom. This checks exported node and tangent positions after
+dragging and records hover, drag and pan measurements in
+`tmp/performance-dense.json`. See [dense curves](docs/alpha-7-rendering.md#dense-curves).
 
 Run `bin/check-performance --edits` for Select All, scaling, moving,
 eight nudges, Undo/Redo and marquee selection on 5,000 rectangles at 90%.
-The test verifies a final nudge of all 20,000 vertices. It saves timings and
+The test checks all 20,000 vertices after a nudge, then verifies eight
+repeated arrow events, eight undos and eight redos without waiting for
+frames between keys in each burst. See the [keyboard measurements](docs/alpha-7-rendering.md#keyboard-edits).
+It saves timings and
 memory in `tmp/performance-edits.json` and the Select All and drag CPU profile
 in `tmp/performance-cpu-edits.json`. Compare runs on the same idle machine.
 
@@ -295,12 +324,12 @@ temporary checkout. Save timings and original sizes describe alpha.2.
 Backup, upload and restore measurements describe the migrated installation.
 
 
-From the repository root with the `v0.1.0-alpha.5` tag available, run
-`ruby test/upgrade_personal.rb --alpha5` with the project gems installed and
-`node test/upgrade.mjs --alpha5` with the Docker prerequisites above. The first
+From the repository root with the `v0.1.0-alpha.6` tag available, run
+`ruby test/upgrade_personal.rb --alpha6` with the project gems installed and
+`node test/upgrade.mjs --alpha6` with the Docker prerequisites above. The first
 check uses isolated local Rails checkouts. The second builds the tagged
 source and current checkout with the same Dockerfile, then tests HTTP
 access, variable-width saves and recovery across three temporary Compose
 projects. Both scripts remove their own test data on exit. See the
-[upgrade guide](docs/alpha-6-upgrade.md) for the manual procedure.
-Use `--alpha4` for alpha.4, `--alpha3` for alpha.3, omit the flag for alpha.2 or pass `--alpha1` for alpha.1.
+[upgrade guide](docs/alpha-7-upgrade.md) for the manual procedure.
+Use `--alpha5` for alpha.5, `--alpha4` for alpha.4, `--alpha3` for alpha.3, omit the flag for alpha.2 or pass `--alpha1` for alpha.1.

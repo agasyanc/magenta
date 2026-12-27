@@ -2,7 +2,11 @@
 require_relative "../test/browser/server"
 
 check_browser("performance", mode: "personal") do
-  { "CHECK_SWITCH" => ARGV.include?("--switch") ? "1" : nil,
+  { "CHECK_TARGETS" => ARGV.include?("--targets") ? "1" : nil,
+    "CHECK_GPU" => ARGV.include?("--gpu") ? "1" : nil,
+    "CHECK_DENSE" => ARGV.include?("--dense") ? "1" : nil,
+    "CHECK_RENDER" => ARGV.include?("--render") ? "1" : nil,
+    "CHECK_SWITCH" => ARGV.include?("--switch") ? "1" : nil,
     "CHECK_FILTERS" => ARGV.include?("--unique-filters") ? "1" : nil,
     "CHECK_UNIQUE" => ARGV.include?("--unique") ? "1" : nil,
     "CHECK_RELEASE" => ARGV.include?("--release") ? "1" : nil,

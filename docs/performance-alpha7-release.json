@@ -1,0 +1,1297 @@
+{
+  "before": {
+    "environment": {
+      "chrome": "159.0.8154.113",
+      "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version)",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "os": "darwin x64",
+      "cpu": "Intel(R) Core(TM) i5-8259U CPU @ 2.30GHz",
+      "ramMiB": 8192
+    },
+    "plain": [
+      {
+        "handler": 47.7,
+        "flush": 233.7
+      },
+      {
+        "handler": 26.5,
+        "flush": 47.8
+      },
+      {
+        "handler": 19.8,
+        "flush": 161.2
+      },
+      {
+        "handler": 20.2,
+        "flush": 37.2
+      },
+      {
+        "handler": 16.7,
+        "flush": 176.5
+      },
+      {
+        "handler": 25.1,
+        "flush": 49.9
+      },
+      {
+        "handler": 16.2,
+        "flush": 170.4
+      },
+      {
+        "handler": 20.2,
+        "flush": 45.3
+      }
+    ],
+    "mixed": [
+      {
+        "handler": 62.4,
+        "flush": 467.2
+      },
+      {
+        "handler": 21.3,
+        "flush": 42.6
+      },
+      {
+        "handler": 54.7,
+        "flush": 375.8
+      },
+      {
+        "handler": 15.6,
+        "flush": 35.2
+      },
+      {
+        "handler": 50.2,
+        "flush": 345.3
+      },
+      {
+        "handler": 22.1,
+        "flush": 41.5
+      },
+      {
+        "handler": 55.3,
+        "flush": 353.7
+      },
+      {
+        "handler": 17.3,
+        "flush": 52.2
+      }
+    ]
+  },
+  "after": {
+    "environment": {
+      "chrome": "159.0.8154.113",
+      "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version)",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "os": "darwin x64",
+      "cpu": "Intel(R) Core(TM) i5-8259U CPU @ 2.30GHz",
+      "ramMiB": 8192
+    },
+    "plain": [
+      {
+        "handler": 44.1,
+        "flush": 55,
+        "detail": 198,
+        "frames": [
+          {
+            "kind": "refining",
+            "built": 0,
+            "elapsed": 11
+          },
+          {
+            "kind": "refining",
+            "built": 2,
+            "elapsed": 54
+          },
+          {
+            "kind": "refining",
+            "built": 4,
+            "elapsed": 77
+          },
+          {
+            "kind": "refining",
+            "built": 3,
+            "elapsed": 94
+          },
+          {
+            "kind": "refining",
+            "built": 4,
+            "elapsed": 127
+          },
+          {
+            "kind": "refining",
+            "built": 4,
+            "elapsed": 141
+          },
+          {
+            "kind": "detail",
+            "built": 3,
+            "elapsed": 198
+          }
+        ]
+      },
+      {
+        "handler": 27.2,
+        "flush": 35.1,
+        "detail": 112,
+        "frames": [
+          {
+            "kind": "refining",
+            "built": 0,
+            "elapsed": 8
+          },
+          {
+            "kind": "refining",
+            "built": 4,
+            "elapsed": 25
+          },
+          {
+            "kind": "refining",
+            "built": 4,
+            "elapsed": 38
+          },
+          {
+            "kind": "refining",
+            "built": 4,
+            "elapsed": 53
+          },
+          {
+            "kind": "refining",
+            "built": 4,
+            "elapsed": 65
+          },
+          {
+            "kind": "detail",
+            "built": 4,
+            "elapsed": 112
+          }
+        ]
+      },
+      {
+        "handler": 22.2,
+        "flush": 31.3,
+        "detail": 113,
+        "frames": [
+          {
+            "kind": "refining",
+            "built": 0,
+            "elapsed": 9
+          },
+          {
+            "kind": "refining",
+            "built": 4,
+            "elapsed": 23
+          },
+          {
+            "kind": "refining",
+            "built": 4,
+            "elapsed": 35
+          },
+          {
+            "kind": "refining",
+            "built": 4,
+            "elapsed": 50
+          },
+          {
+            "kind": "refining",
+            "built": 4,
+            "elapsed": 65
+          },
+          {
+            "kind": "detail",
+            "built": 4,
+            "elapsed": 113
+          }
+        ]
+      },
+      {
+        "handler": 14.2,
+        "flush": 20.4,
+        "detail": 118,
+        "frames": [
+          {
+            "kind": "refining",
+            "built": 0,
+            "elapsed": 6
+          },
+          {
+            "kind": "refining",
+            "built": 4,
+            "elapsed": 31
+          },
+          {
+            "kind": "refining",
+            "built": 4,
+            "elapsed": 44
+          },
+          {
+            "kind": "refining",
+            "built": 4,
+            "elapsed": 62
+          },
+          {
+            "kind": "refining",
+            "built": 4,
+            "elapsed": 75
+          },
+          {
+            "kind": "detail",
+            "built": 4,
+            "elapsed": 118
+          }
+        ]
+      },
+      {
+        "handler": 16.4,
+        "flush": 23.1,
+        "detail": 103,
+        "frames": [
+          {
+            "kind": "refining",
+            "built": 0,
+            "elapsed": 7
+          },
+          {
+            "kind": "refining",
+            "built": 4,
+            "elapsed": 22
+          },
+          {
+            "kind": "refining",
+            "built": 4,
+            "elapsed": 34
+          },
+          {
+            "kind": "refining",
+            "built": 4,
+            "elapsed": 48
+          },
+          {
+            "kind": "refining",
+            "built": 4,
+            "elapsed": 65
+          },
+          {
+            "kind": "detail",
+            "built": 4,
+            "elapsed": 103
+          }
+        ]
+      },
+      {
+        "handler": 24.1,
+        "flush": 33.6,
+        "detail": 110,
+        "frames": [
+          {
+            "kind": "refining",
+            "built": 0,
+            "elapsed": 9
+          },
+          {
+            "kind": "refining",
+            "built": 4,
+            "elapsed": 26
+          },
+          {
+            "kind": "refining",
+            "built": 4,
+            "elapsed": 39
+          },
+          {
+            "kind": "refining",
+            "built": 4,
+            "elapsed": 52
+          },
+          {
+            "kind": "refining",
+            "built": 4,
+            "elapsed": 63
+          },
+          {
+            "kind": "detail",
+            "built": 4,
+            "elapsed": 110
+          }
+        ]
+      },
+      {
+        "handler": 19.9,
+        "flush": 27,
+        "detail": 115,
+        "frames": [
+          {
+            "kind": "refining",
+            "built": 0,
+            "elapsed": 7
+          },
+          {
+            "kind": "refining",
+            "built": 4,
+            "elapsed": 27
+          },
+          {
+            "kind": "refining",
+            "built": 4,
+            "elapsed": 39
+          },
+          {
+            "kind": "refining",
+            "built": 4,
+            "elapsed": 55
+          },
+          {
+            "kind": "refining",
+            "built": 4,
+            "elapsed": 69
+          },
+          {
+            "kind": "detail",
+            "built": 4,
+            "elapsed": 115
+          }
+        ]
+      },
+      {
+        "handler": 16,
+        "flush": 23.4,
+        "detail": 121,
+        "frames": [
+          {
+            "kind": "refining",
+            "built": 0,
+            "elapsed": 7
+          },
+          {
+            "kind": "refining",
+            "built": 4,
+            "elapsed": 28
+          },
+          {
+            "kind": "refining",
+            "built": 4,
+            "elapsed": 42
+          },
+          {
+            "kind": "refining",
+            "built": 4,
+            "elapsed": 61
+          },
+          {
+            "kind": "refining",
+            "built": 4,
+            "elapsed": 73
+          },
+          {
+            "kind": "detail",
+            "built": 4,
+            "elapsed": 121
+          }
+        ]
+      }
+    ],
+    "mixed": [
+      {
+        "handler": 48.4,
+        "flush": 62,
+        "detail": 608,
+        "frames": [
+          {
+            "kind": "refining",
+            "built": 0,
+            "elapsed": 13
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 76
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 116
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 163
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 203
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 226
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 251
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 288
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 320
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 354
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 387
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 410
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 432
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 453
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 474
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 495
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 515
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 536
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 556
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 575
+          },
+          {
+            "kind": "detail",
+            "built": 1,
+            "elapsed": 608
+          }
+        ]
+      },
+      {
+        "handler": 19.8,
+        "flush": 28.6,
+        "detail": 494,
+        "frames": [
+          {
+            "kind": "refining",
+            "built": 0,
+            "elapsed": 9
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 40
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 71
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 103
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 137
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 160
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 180
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 209
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 237
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 268
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 295
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 317
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 337
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 357
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 376
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 393
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 410
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 430
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 449
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 466
+          },
+          {
+            "kind": "detail",
+            "built": 1,
+            "elapsed": 494
+          }
+        ]
+      },
+      {
+        "handler": 37.4,
+        "flush": 46.7,
+        "detail": 502,
+        "frames": [
+          {
+            "kind": "refining",
+            "built": 0,
+            "elapsed": 9
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 47
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 78
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 113
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 145
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 166
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 185
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 216
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 244
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 274
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 303
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 324
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 343
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 364
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 383
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 400
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 419
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 439
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 457
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 473
+          },
+          {
+            "kind": "detail",
+            "built": 1,
+            "elapsed": 502
+          }
+        ]
+      },
+      {
+        "handler": 18.8,
+        "flush": 28.9,
+        "detail": 481,
+        "frames": [
+          {
+            "kind": "refining",
+            "built": 0,
+            "elapsed": 10
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 40
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 69
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 99
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 129
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 153
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 172
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 200
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 227
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 257
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 284
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 304
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 325
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 347
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 365
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 382
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 399
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 417
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 435
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 452
+          },
+          {
+            "kind": "detail",
+            "built": 1,
+            "elapsed": 481
+          }
+        ]
+      },
+      {
+        "handler": 37.8,
+        "flush": 47.1,
+        "detail": 497,
+        "frames": [
+          {
+            "kind": "refining",
+            "built": 0,
+            "elapsed": 9
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 42
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 73
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 105
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 136
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 156
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 174
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 203
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 230
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 258
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 285
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 305
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 325
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 353
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 373
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 391
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 409
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 428
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 446
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 467
+          },
+          {
+            "kind": "detail",
+            "built": 1,
+            "elapsed": 497
+          }
+        ]
+      },
+      {
+        "handler": 17.2,
+        "flush": 25.6,
+        "detail": 471,
+        "frames": [
+          {
+            "kind": "refining",
+            "built": 0,
+            "elapsed": 8
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 40
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 67
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 94
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 122
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 140
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 158
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 186
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 211
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 239
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 268
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 287
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 308
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 329
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 350
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 367
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 387
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 407
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 426
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 443
+          },
+          {
+            "kind": "detail",
+            "built": 1,
+            "elapsed": 471
+          }
+        ]
+      },
+      {
+        "handler": 41.6,
+        "flush": 50.6,
+        "detail": 472,
+        "frames": [
+          {
+            "kind": "refining",
+            "built": 0,
+            "elapsed": 9
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 42
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 72
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 100
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 131
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 150
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 168
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 199
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 225
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 253
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 279
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 298
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 316
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 334
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 354
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 372
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 389
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 408
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 425
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 443
+          },
+          {
+            "kind": "detail",
+            "built": 1,
+            "elapsed": 472
+          }
+        ]
+      },
+      {
+        "handler": 16.9,
+        "flush": 24.9,
+        "detail": 445,
+        "frames": [
+          {
+            "kind": "refining",
+            "built": 0,
+            "elapsed": 8
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 37
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 67
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 94
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 121
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 138
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 156
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 182
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 208
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 234
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 260
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 278
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 296
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 314
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 332
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 350
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 366
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 384
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 402
+          },
+          {
+            "kind": "refining",
+            "built": 1,
+            "elapsed": 418
+          },
+          {
+            "kind": "detail",
+            "built": 1,
+            "elapsed": 445
+          }
+        ]
+      }
+    ]
+  }
+}

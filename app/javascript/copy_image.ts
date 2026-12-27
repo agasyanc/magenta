@@ -12,7 +12,7 @@ type Item = Block | VectorObject
 type Typography = ReturnType<typeof textLayout>
 
 // Text may overflow a fixed frame. Leave room for glyph overhang before trimming.
-function textBounds(text:TextObject, typography:Typography) {
+export function textBounds(text:TextObject, typography:Typography) {
   const {paragraph,width,height} = typography.layout(text)
   const margin = (text.runs ?? [text]).reduce((max,run)=>Math.max(max,run.size),text.size)
   const extraX = Math.max(0,paragraph.getLongestLine()-width)+margin

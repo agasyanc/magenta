@@ -1,3 +1,4 @@
+import { effectAtlas } from "./effect_atlas"
 import { blendSources, blendResult } from "./blend"
 import type { RecordedChange } from "./auto_points"
 import { presets, clampIntensity, type Preset } from "./envelope_presets"
@@ -14,6 +15,8 @@ import { resolveItems, overrideFields, validValue, address, imageField, type Ove
 import { definitions, validateComponents, instanceOf, projectInstance, artwork, detachedChildren, portableItems } from "./components"
 import { properties, radians, type Field, type Axis, type Alignment } from "./properties"
 import { layerName, layerState, moveLayers, type LayerChange } from "./layers"
+import { navigationPreview } from "./navigation_preview"
+import type { RenderStats } from "./render_stats"
 import { rasterCache } from "./raster_cache"
 import { pathCache, sceneIndex, around, plainRect } from "./render_cache"
 import { transformPreview } from "./transform_preview"
@@ -23,6 +26,7 @@ import { textResizeDelta, type ResizeSnap } from "./resize"
 import { inspectDistances } from "./distances"
 import { drawMeasures } from "./spacing"
 import { movementSnap, type Guides } from "./movement"
+import { drawingDelta } from "./files/delta"
 import { mergeDrawing, type Drawing } from "./files/merge"
 import { commentScene } from "./comment_anchors"
 import { reconcileMotion } from "./motion"
@@ -56,7 +60,7 @@ import { profileOutline } from "./strokes"
 import { cutPaths, knifeHits, type Cut } from "./knife"
 import { connect, breakEdge, removePoints } from "./contours"
 import { curvePull, toggleSmooth } from "./curves"
-import { affine, hasSelection, shapeKnots, knots, edgeKnots, markerAt, translation, selectedParts, handle, Handle, owner } from "./knots"
+import { affine, hasSelection, shapeKnots, knots, edgeKnots, markerAt, shapeMarkerAt, translation, selectedParts, handle, Handle, owner } from "./knots"
 import { primitive, primitiveKind, basisOf, generate, grips, local, drawPrimitive, clampParameter, type Parameter, type Basis, type Primitive } from "./primitives"
 import { roundedPath, corners, liveRoundDrag, setCorner, type CornerField } from "./corners"
 import { setTextSizing, textBlock, textLayout } from "./text"
@@ -74,9 +78,10 @@ import { groupBlocks, blockCorners, imageCache, imageFiles, encodeImage, placeme
 
 export type Checkpoint = { session: object, version:object, assets: ImageAsset[], content: string, name:string,
   vertices?:{from:object,indices:number[]} }
-type Snapshot = Omit<Checkpoint,"name"|"vertices"> & {page:string, isolation?:string, blocks:string[], active?:string, whole:string[], selected:string[], expected?:Drawing}
+type Snapshot = Omit<Checkpoint,"name"|"vertices"> & {page:string, isolation?:string, blocks:string[], active?:string, whole:string[], selected:string[], expected?:Drawing, step?:Point}
 
-export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasElement, refresh: () => void, fonts?: TypefaceFontProvider, openProperties?:()=>void) {
+export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasElement, refresh: () => void, fonts?: TypefaceFontProvider, openProperties?:()=>void,stats?:RenderStats) {
+  const navigation=navigationPreview(kit)
   let revision = 0
   let previewing = false
   let timelineView:TimelineView | undefined
@@ -89,11 +94,46 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
   let version = {}
   let checkpoint:string|undefined
   let observer: ((state:Checkpoint)=>void) | undefined
-  function publish(content?:string, identity = {},vertices?:Checkpoint["vertices"]) {
+  let cachedAssets:ImageAsset[]=[]
+  function updateTiles(content:string|undefined,vertices:Checkpoint["vertices"],allTransformed:boolean) {
+    if (!navigation.ready || !spatial || !content || !checkpoint || doc.objects.length<200) return false
+    let ids:Set<string>
+    if (allTransformed && cachedAssets===doc.assets) {
+      // A full-scene transform keeps membership and paint order. Skip
+      // decoding two snapshots while still preserving untouched cells.
+      ids=new Set(doc.objects.map(item=>item.id))
+    } else if (vertices?.from===version && cachedAssets===doc.assets) {
+      ids=new Set(vertices.indices.map(i=>doc.objects[i].id))
+    } else {
+      const delta=drawingDelta({content:checkpoint,assets:cachedAssets},{content,assets:doc.assets})
+      if (delta.assets || delta.library || delta.objects?.order) return false
+      ids=new Set(delta.objects?.put?.map(item=>item.id))
+      for (const id of delta.objects?.remove ?? []) ids.add(id)
+    }
+    const before=spatial.damage(ids)
+    if (!before) return false
+    spatial=sceneIndex(doc.objects)
+    spatial.paintBounds(typography)
+    const after=spatial.damage(ids)
+    if (!after) return false
+    cachedAssets=doc.assets
+    navigation.invalidate(before.concat(after))
+    return true
+  }
+  let shifted=false
+  function publish(content?:string, identity = {},vertices?:Checkpoint["vertices"],allTransformed=false,delta?:Point) {
+    shifted=!!delta && !released && vertices?.from===version && cachedAssets===doc.assets &&
+      vertices.indices.length===doc.objects.length && !doc.objects.some(i=>i.parentId) &&
+      navigation.translate(delta.x,delta.y)
+    if (shifted) spatial=undefined
+    else if (!updateTiles(content,vertices,allTransformed)) {
+      navigation.clear()
+      spatial=undefined
+      cachedAssets=[]
+    }
     discardRelease()
     version = identity
     checkpoint=content ?? (observer ? snapshotContent(doc) : undefined)
-    spatial=undefined
     snapVersion=undefined
     paths.retain(doc.objects)
     rasters.retain(doc.objects)
@@ -146,7 +186,7 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     return editable().filter(s => s.type === "vector")
   }
   const paths=pathCache(kit)
-  const rasters=rasterCache(kit)
+  const rasters=rasterCache(kit,undefined,stats)
   let spatial:ReturnType<typeof sceneIndex>|undefined
   let snapVersion:object|undefined
   function index() { return spatial ??= sceneIndex(doc.objects) }
@@ -257,10 +297,46 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
   let hand = false
   let preview: Point | undefined
   let batch:ReturnType<typeof transformPreview>
-  let released:ReturnType<NonNullable<typeof batch>["takeTranslation"]>
+  let released:ReturnType<NonNullable<typeof batch>["takePreview"]>
+  let releaseFrame:Anchor[]|undefined
+  let atlasWork:MessageChannel|undefined
+  function stopAtlasWork() {
+    atlasWork?.port1.close()
+    atlasWork?.port2.close()
+    atlasWork=undefined
+  }
+  let atlas:ReturnType<typeof effectAtlas>|undefined
+  let keyboardFrame=false
+  let keyboardTimer:ReturnType<typeof setTimeout>|undefined
   function discardRelease() {
+    releaseFrame=undefined
+    stopAtlasWork()
+    atlas?.dispose()
+    atlas=undefined
+    keyboardFrame=false
+    clearTimeout(keyboardTimer)
+    keyboardTimer=undefined
     released?.bitmap.delete()
     released=undefined
+  }
+  // Keep the keyboard bitmap only across verified translations of the
+  // same selection. History and collaboration still see every checkpoint.
+  function takeKeyboard(snapshot:Snapshot,delta?:Point) {
+    if (!released?.keyboard || !delta || snapshot.selected.length) return
+    const {whole,blocks}=snapshot
+    const layer=released
+    if (layer.whole) {
+      if (whole.length+blocks.length!==doc.objects.filter(item=>!item.parentId).length) return
+    } else if (layer.ids.size!==whole.length+blocks.length ||
+        !whole.every(id=>layer.ids.has(id)) || !blocks.every(id=>layer.ids.has(id))) return
+    released=undefined
+    layer.shift(delta)
+    return layer
+  }
+  function keyboardEdit(saved:typeof released) {
+    discardRelease()
+    released=saved
+    keyboardFrame=!shifted && doc.objects.length>=200 && (selected.size>=128 || blocks.size>=128)
   }
   function startBatch() {
     if (!comments.enabled && !previewing && !editing) batch=transformPreview(doc.objects,selected,blocks,typography)
@@ -268,11 +344,18 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
   function noSnapTargets() {
     return batch?.members.size===doc.objects.length && (!showRulers || !pageGuides().length)
   }
+  let movingCurves:Set<VectorObject>|undefined
   let drag: Drag | undefined
   let finish: (() => void) | undefined
   let pointer: number | undefined
   let before: Snapshot|undefined
-  const selected = new Set<Anchor>()
+  // Selection changes independently of document commits (e.g. Shift-click).
+  let selectionRevision=0
+  const selected = new class extends Set<Anchor> {
+    add(n:Anchor) { selectionRevision++; return super.add(n) }
+    delete(n:Anchor) { selectionRevision++; return super.delete(n) }
+    clear() { selectionRevision++; super.clear() }
+  }()
   const history=historyCodec()
   const undo:Stored<Snapshot>[] = [], redo:Stored<Snapshot>[] = []
   const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-tool]"), element =>
@@ -1163,7 +1246,7 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     return {session,version,page:activePage(doc),isolation,content,assets:doc.assets,
       blocks:[...blocks].map(item=>item.id),active:active?.id,whole,selected:partial}
   }
-  function commit(snapshot: Snapshot,transformed=false) {
+  function commit(snapshot: Snapshot,transformed=false,allTransformed=false) {
     componentCache=undefined
     flags = undefined
     doc.objects=fitGroups(orderFrames(doc.objects))
@@ -1187,10 +1270,10 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     }
     pruneImages(doc)
     cache.retain(doc.assets)
-    recordCheckpoint(snapshot,snapshotContent(doc))
+    recordCheckpoint(snapshot,snapshotContent(doc),undefined,allTransformed)
   }
   function recordCheckpoint(snapshot:Snapshot,content:string,
-    pair?:VertexCheckpoint) {
+    pair?:VertexCheckpoint,allTransformed=false) {
     if (snapshot.content === content && snapshot.assets === doc.assets && session === snapshot.session) {
       if (version!==snapshot.version) publish(content,snapshot.version)
       return
@@ -1200,11 +1283,11 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     undo.push(history.store(snapshot,pair))
     redo.length = 0
     trimHistory(undo,redo)
-    publish(content,{},pair && {from:snapshot.version,indices:pair.changed})
+    publish(content,{},pair && {from:snapshot.version,indices:pair.changed},allTransformed,snapshot.step?.multiply(-1))
   }
   const cameras = new WeakMap<object,Map<string,{zoom:number,pan:Point}>>()
   function switchScene(next:typeof doc, nextSession=session) {
-    if (session!==nextSession || activePage(next)!==activePage(doc)) {
+    if (session!==nextSession || next.id!==doc.id || activePage(next)!==activePage(doc)) {
       const views = cameras.get(session) ?? new Map()
       views.set(activePage(doc),{zoom:camera.zoom,pan:new Point(camera.pan.x,camera.pan.y)})
       cameras.set(session,views)
@@ -1218,6 +1301,9 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
       autoKey.configure()
       timelineView = clipDraft = curveDraft = animatedText = undefined
       isolation = undefined
+      discardRelease()
+      navigation.clear()
+      cachedAssets=[]
       spatial = snapVersion = undefined
       preview = marquee = undefined
       select()
@@ -1244,8 +1330,8 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     }
     refresh()
   }
-  function restore(state: Snapshot,verticesRestored=false) {
-    const next = verticesRestored ? doc : parseDocument(state.content,state.assets)
+  function restore(state: Snapshot,vertices?:Checkpoint["vertices"],keepSelection=false,delta?:Point) {
+    const next = vertices ? doc : parseDocument(state.content,state.assets)
     try {
       for (const asset of next.assets) cache.get(asset)
     } catch (error) {
@@ -1253,30 +1339,38 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
       throw error
     }
     revision++
-    switchScene(viewPage(next,state.page),state.session)
-    isolation=state.isolation
-    reconcileIsolation()
-    cache.retain(doc.assets)
-    select(vectors().find(s => s.id === state.active))
-    const blockIds=new Set(state.blocks),whole=new Set(state.whole),keys=new Set(state.selected)
-    for (const item of editable()) {
-      if (item.type!=="vector") {
-        if (blockIds.has(item.id)) blocks.add(item)
-      } else if (whole.has(item.id)) {
-        selectKnots(item)
-      } else if (keys.size) {
-        shapeKnots(item).forEach((n,i)=>{if (keys.has(pointKey(item,n,i))) selected.add(n)})
+    if (vertices && keepSelection) {
+      // Packed replay updates existing nodes in place. The selected
+      // anchors and blocks are still valid, including their handles.
+      hovered=undefined
+      componentCache=undefined
+    } else {
+      switchScene(viewPage(next,state.page),state.session)
+      isolation=state.isolation
+      reconcileIsolation()
+      cache.retain(doc.assets)
+      select(vectors().find(s => s.id === state.active))
+      const blockIds=new Set(state.blocks),whole=new Set(state.whole),keys=new Set(state.selected)
+      for (const item of editable()) {
+        if (item.type!=="vector") {
+          if (blockIds.has(item.id)) blocks.add(item)
+        } else if (whole.has(item.id)) {
+          selectKnots(item)
+        } else if (keys.size) {
+          shapeKnots(item).forEach((n,i)=>{if (keys.has(pointKey(item,n,i))) selected.add(n)})
+        }
       }
     }
     preview = marquee = undefined
     guides = {}
-    publish(state.content,state.version)
+    publish(state.content,state.version,vertices,false,delta)
   }
   function cancel() {
     if (pointer === undefined) return
     autoPan.stop()
     batch?.end(false)
     batch=undefined
+    movingCurves=undefined
     pointer = drag = finish = undefined
     blade=undefined
     guides = {}
@@ -1787,6 +1881,31 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     handles.forEach(n => selected.add(handle(n.owner, n.side === "left" ? "right" : "left")))
   }
 
+  function nudgeSelection(snapshot:Snapshot,delta:Point) {
+    if (snapshot.selected.length || snapshot.whole.length+blocks.size<128 || active && !selected.size) return false
+    const descendants=blocks.size ? subtree(doc.objects,blocks) : undefined
+    const all=descendants ? doc.objects.every(item=>descendants.has(item) ||
+      item.type==="vector" && hasSelection(item,selected)) : snapshot.whole.length===doc.objects.length
+    const capture=history.vertices(doc,snapshot.content,all)
+    if (!capture) return false
+    // Whole paths move with their handles. Keep offsets relative and
+    // visit children only once when both a frame and a child are selected.
+    for (const n of selected) if (!(n instanceof Handle)) n.p=n.p.add(delta)
+    if (descendants) for (const item of descendants) {
+      if (item.type!=="vector") item.center=item.center.add(delta)
+      else for (const node of nodes(item)) if (!selected.has(node)) node.p=node.p.add(delta)
+    }
+    const pair=capture()
+    if (!pair || !pair.changed.length) commit(snapshot)
+    else {
+      const saved=takeKeyboard(snapshot,delta)
+      snapshot.step=delta.multiply(-1)
+      recordCheckpoint(snapshot,pair.content,pair)
+      keyboardEdit(saved)
+    }
+    return true
+  }
+
   function edit(shape: Shape, cmd: NonNullable<ReturnType<typeof binding>>) {
     const targets = selected.size ? [...selected] : shapeKnots(shape)
     if (cmd.action==="nudge") {
@@ -1924,7 +2043,7 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
         if (grip && item.type==="group" && (item.maskId || item.operation || item.vectorEffect) && !maskedHit(item,p)) continue
         if (grip) return { item, grip }
       } else {
-        if (markerAt(shapeKnots(item), p, 4/z) || item.paths.some(path => segmentAt(path,p,4/z))) return inspect ? {vector:item} : undefined
+        if (shapeMarkerAt([item], p, 4/z) || item.paths.some(path => segmentAt(path,p,4/z))) return inspect ? {vector:item} : undefined
         if (item.paths.some(path=>path.widths)) for (const layer of layers(appearance(item))) {
           if (!(layer instanceof Stroke) || !layer.visible) continue
           const outline=profileOutline(kit,item,layer)
@@ -1987,7 +2106,7 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
       return
     }
     const control = keys.shiftKey ? null : grip
-    const marker = control ? undefined : markerAt(nearby(p).filter(s=>s.type==="vector").flatMap(shapeKnots), p, 4 / camera.zoom)
+    const marker = control ? undefined : shapeMarkerAt(nearby(p).filter(s=>s.type==="vector"), p, 4 / camera.zoom)
     if (marker !== hovered) { hovered = marker; refresh() }
     if (!control) canvas.style.cursor = marker ? "pointer" : "default"
     else if (control.type === "body") canvas.style.cursor = "move"
@@ -2007,7 +2126,6 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     refresh()
   }
   window.addEventListener("keydown", e => {
-    discardRelease()
     if (e.isComposing || e.defaultPrevented) return
     if (e.target instanceof HTMLElement) {
       if (e.target.closest("#layers input, #layers select, #inspector input, #inspector select, #inspector textarea, dialog, [role=menu], #notifications, #appearance input, #appearance select")) return
@@ -2159,7 +2277,7 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
       const entry=stack.at(-1)
       if (entry) {
         const current=save(true)
-        const {expected,content,...state}=entry
+        const {expected,content,step,...state}=entry
         const local=expected && current.assets===expected.assets &&
           (history.encode(current.content)===expected.content || current.content===history.decode(expected.content))
         const snapshot:Snapshot={...state,content:history.read(content)}
@@ -2177,13 +2295,23 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
           current.expected = {content:target.content,assets:target.assets}
         }
         stack.pop()
+        const translation=local && step && snapshot.session===session &&
+          current.selected.length===0 && snapshot.selected.length===0 &&
+          current.whole.length===snapshot.whole.length && current.whole.every((id,i)=>id===snapshot.whole[i]) &&
+          current.blocks.length===snapshot.blocks.length && current.blocks.every((id,i)=>id===snapshot.blocks[i])
+          ? step : undefined
         const inverse=local && expected && snapshot.session===session ?
-          {...current,content:expected.content,expected:{content,assets:snapshot.assets}} : history.store(current)
+          {...current,step:translation?.multiply(-1),content:expected.content,expected:{content,assets:snapshot.assets}} : history.store(current)
         ;(cmd.redo ? undo : redo).push(inverse)
         trimHistory(undo,redo)
+        const indices:number[]=[]
         const replay=!!local && expected && snapshot.session===session && snapshot.assets===current.assets &&
-          restoreVertices(doc,expected.content,content)
-        restore(target,replay)
+          restoreVertices(doc,expected.content,content,indices,!!step)
+        if (replay && step && doc.book) fitGroups(doc.objects)
+        const saved=takeKeyboard(current,translation)
+        restore(target,replay ? {from:version,indices} : undefined,
+          !!translation && current.active===snapshot.active && current.isolation===snapshot.isolation && current.page===snapshot.page,translation)
+        keyboardEdit(saved)
       }
     } else if (cmd.action === "enter") {
       const block = singleBlock()
@@ -2203,6 +2331,10 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
       }
     } else if (active || blocks.size) {
       const snapshot = save(true)
+      if (cmd.action==="nudge" && nudgeSelection(snapshot,new Point(cmd.x,cmd.y))) {
+        refresh()
+        return
+      }
       if (cmd.action === "duplicate") duplicate()
       else {
         if (blocks.size) {
@@ -2219,6 +2351,7 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
         if (active) edit(active, cmd)
       }
       commit(snapshot)
+      if (cmd.action==="nudge") keyboardEdit(undefined)
     }
     refresh()
   })
@@ -2235,7 +2368,17 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     hand = primary = shift = false
     updateCursor()
   })
+  let frameCache:{version:object,revision:number,points:Anchor[]}|undefined
   function targets() {
+    // All callers only need the gizmo bounds. Keep the actual anchors
+    // for small selections, especially the two-point line hit test.
+    if (!blocks.size && selected.size>=1024 && pointer===undefined) {
+      if (frameCache?.version!==version || frameCache.revision!==selectionRevision) {
+        const box=bounds(Array.from(selected,n=>n.p))
+        frameCache={version,revision:selectionRevision,points:[box.a,box.b,box.c,box.d].map(p=>({p}))}
+      }
+      return frameCache.points
+    }
     return singleBlock() ? [] : [...selected, ...[...blocks].flatMap(blockCorners)]
   }
   function resizeTargets(item?: Block): ResizeSnap {
@@ -2394,15 +2537,19 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
       return
     }
     if (!e.shiftKey) blocks.clear()
-    const all = ordered.slice().reverse().flatMap(shapeKnots)
-    const marker = markerAt(all, start, 4 / z)
-    const edge = marker ? undefined : ordered.flatMap(s => s.paths)
-      .map(path => segmentAt(path, start, 4 / z)).find(Boolean)
+    const marker = shapeMarkerAt(ordered.slice().reverse(),start,4/z)
+    let edge:ReturnType<typeof segmentAt>
+    if (!marker) outer: for (const shape of ordered) for (const path of shape.paths) {
+      edge=segmentAt(path,start,4/z)
+      if (edge) break outer
+    }
     const group = marker ? [marker] : edge ? edgeKnots(edge.a, edge.b) : []
     const included = group.length > 0 && group.every(n => selected.has(n))
     if (edge?.curved && included && !e.shiftKey) {
-      const pull = curvePull(vectors(), selected, edge)
+      const sources=pickedShapesFromPoints()
+      const pull = curvePull(sources, selected, edge)
       if (pull && pull.count > 1) {
+        movingCurves=new Set(sources)
         drag = (p, keys) => pull.apply(p.subtract(start), keys.shiftKey)
         return
       }
@@ -2449,7 +2596,8 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     group.forEach(n => selected.add(n))
     active = pickedShapesFromPoints()[0]
     if (edge?.curved && !(e.shiftKey && included)) {
-      const pull = curvePull(vectors(), new Set(group), edge)!
+      movingCurves=new Set(pickedShapesFromPoints())
+      const pull = curvePull([...movingCurves], new Set(group), edge)!
       let moved = false
       drag = (p, keys) => {
         if (!moved && p.distance(start) * z <= 4) return
@@ -2474,6 +2622,10 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     // Capture a heavy selection on pointerdown instead of first drawing
     // every effect to the screen and repeating that work on first motion.
     if (!e.altKey && !e.ctrlKey && !e.metaKey && (blocks.size>1 || selected.size>=1024)) startBatch()
+    // During a point drag only its owning curves can change. Other paths
+    // remain valid at the committed version throughout the gesture.
+    if (!batch && !blocks.size && !e.altKey && !e.ctrlKey && !e.metaKey)
+      movingCurves=new Set(pickedShapesFromPoints())
     let update: ReturnType<typeof translation> | undefined
     let movement:ReturnType<typeof movementSnap>|undefined
     let placements: { item: Block, center: Point }[] = []
@@ -2529,6 +2681,7 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
   }
 
   function pull(node: Anchor, start: Point, side?: "left" | "right") {
+    if (active) movingCurves=new Set([active])
     const gesture = new PenTool()
     gesture.pointerdown(start.multiply(camera.zoom), {
       kind: "edit", side: side && (side === "left" ? "incoming" : "outgoing"),
@@ -2547,7 +2700,7 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
 
   function penDown(start: Point, constrain: boolean, keys: Modifiers) {
     const end = endpoint()
-    const hit = markerAt(nearby(start).filter(s=>s.type==="vector").flatMap(shapeKnots), start, 3 / camera.zoom)
+    const hit = shapeMarkerAt(nearby(start).filter(s=>s.type==="vector"), start, 3 / camera.zoom)
     if (hit instanceof Handle) {
       select(vectors().find(s => nodes(s).includes(hit.owner)))
       selected.add(hit)
@@ -2628,7 +2781,7 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
       return
     }
     if (!active) return
-    const hit = markerAt(shapeKnots(active), p, 4 / camera.zoom)
+    const hit = shapeMarkerAt([active], p, 4 / camera.zoom)
     if (!hit) {
       const contour = active.paths.find(path => segmentAt(path, p, 4 / camera.zoom))
       if (contour) knots(contour).forEach(node => selected.add(node))
@@ -2868,10 +3021,12 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     const translateAll=batch?.moving && batch.members.size===doc.objects.length
     const capture=batch && before && before.version===version && before.assets===doc.assets
       ? history.vertices(doc,before.content,translateAll) : undefined
-    const reuse=capture && translateAll && !comments.highlighted.size ? batch?.takeTranslation() : undefined
+    const reuse=batch && batch.members.size>=128 && doc.objects.length>=200 && !comments.highlighted.size
+      ? batch.takePreview() : undefined
     batch?.end(true)
     batch=undefined
     finish?.()
+    movingCurves=undefined
     pointer = drag = finish = undefined
     blade=undefined
     guides = {}
@@ -2880,15 +3035,13 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     restoreFrame = undefined
     if (!editing && before) {
       const pair=capture?.()
-      if (pair) {
-        recordCheckpoint(before,pair.content,pair)
-        discardRelease()
-        released=reuse
-      } else {
-        reuse?.bitmap.delete()
-        commit(before,transformed)
-      }
+      if (pair) recordCheckpoint(before,pair.content,pair)
+      else commit(before,transformed,reuse?.whole)
     } else publish()
+    if (reuse) {
+      if (before && version!==before.version && before.session===session) released=reuse
+      else reuse.bitmap.delete()
+    }
     before=undefined
     refresh()
   }, true)
@@ -2896,29 +3049,33 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     if (pointer === e.pointerId) cancel()
   }, true)
 
-  function drawItem(ctx:Canvas,shape:Item,assets:Map<string,ImageAsset>,interactive:boolean,children:()=>void,source:Item=shape,maskedOutlines?:VectorObject[]) {
+  function drawItem(ctx:Canvas,shape:Item,assets:Map<string,ImageAsset>,interactive:boolean,children:()=>void,source:Item=shape,maskedOutlines?:VectorObject[],artworkOnly=false,tile=false) {
     if (shape.type==="group") {children();return}
     if (shape.type==="frame") {
       drawContainer(kit,ctx,paint,shape,children,interactive ? frames?.preview(shape) : undefined)
       if (interactive && !maskedOutlines && showGrids && shape.grids) drawGrids(kit,ctx,paint,shape,camera.zoom)
       return
     }
+    const started=stats?.frame ? performance.now() : 0
     if (shape.type === "text") {
       const z = camera.zoom
       typography!.draw(ctx, interactive ? controls!.preview(shape) : shape, z, interactive && editing?.item === shape ? controls!.input : undefined)
+      stats?.record("text",started)
       return
     }
     if (shape.type === "image") {
       drawImage(kit, ctx, shape, cache.get(assets.get(shape.assetId)!))
+      stats?.record("image",started)
       return
     }
     if (!shape.paths.length) return
     // Transform-only samples share the source contours. Animated nodes
     // and live drags require a geometry check even on the same revision.
-    const stable=pointer===undefined && source.type==="vector" && source.paths===shape.paths
+    const stable=source.type==="vector" && source.paths===shape.paths &&
+      (pointer===undefined || !!movingCurves && !movingCurves.has(source))
     const previewStack=interactive ? inspector?.preview.get(shape) : undefined
-    const outlined=interactive && !hand && tool!=="hand" &&
-      (shape===active || selected.size>0 && hasSelection(shape,selected))
+    const outlined=!artworkOnly && interactive && !hand && tool!=="hand" &&
+      (shape===active || selected.size>0 && (movingCurves ? movingCurves.has(shape) : hasSelection(shape,selected)))
     const rect=!previewStack && plainRect(shape)
     const path=rect ? undefined : paths.get(shape,stable ? version : undefined)
     if (!rect && !path) return
@@ -2936,7 +3093,11 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
         shape.appearance===source.appearance && shape.paths.some(p=>p.widths?.length)
       const render=(target:Canvas)=>paintLayers(kit,target,paint,path!,shape,stack,assets,cache,cacheStroke ? paths : undefined)
       if (!interactive || previewStack || maskedOutlines || pointer!==undefined && !batch ||
-          !shape.appearance || !rasters.draw(ctx,shape,stack,assets,render,stable ? version : undefined)) render(ctx)
+          tile || !shape.appearance || !rasters.draw(ctx,shape,stack,assets,render,stable ? version : undefined)) render(ctx)
+    }
+    if (stats?.frame) {
+      const stack=previewStack ?? shape.appearance
+      stats.record(stack?.items.some(i=>i.kind==="effect" && i.visible) ? "filtered" : "vector",started)
     }
     if (outlined && maskedOutlines) maskedOutlines.push(shape)
     else if (outlined) {
@@ -3282,16 +3443,20 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
   const blendCache=new WeakMap<GroupObject,{version:object,shapes:VectorObject[]}>()
   const booleanCache=new WeakMap<GroupObject,{version:object,result?:VectorObject}>()
   let componentCache:{revision:number,sources:ReturnType<typeof definitions>,drawings:Map<string|GroupObject,ReturnType<typeof artwork>>}|undefined
-  function draw(ctx: Canvas, ratio: number, time?: number) {
-    rasters.beginFrame()
+  let inkCache:{revision:number,active?:VectorObject}|undefined
+  function draw(ctx: Canvas, ratio: number, time?: number, navigating?:boolean,direct=false) {
+    rasters.beginFrame(direct)
     const z = camera.zoom
     ctx.save()
     ctx.scale(ratio, ratio)
     ctx.translate(camera.pan.x, camera.pan.y)
     ctx.scale(z, z)
     const layer=time===undefined ? batch : undefined
-    const shapes = layer?.shapes ?? (time === undefined && (tool === "move" || tool === "brush" || tool === "pen") ? pickedShapes() : [])
-    if (time === undefined && !layer) {
+    if (layer && stats?.frame) stats.frame.kind="transform"
+    const refining=!!released?.whole && !released.fresh && !navigating && time===undefined && !hand && tool==="move"
+    const shapes = layer?.shapes ?? (movingCurves && time===undefined && selected.size ? [...movingCurves] :
+      time === undefined && (tool === "move" || tool === "brush" || tool === "pen") ? pickedShapes() : [])
+    if (time === undefined && !layer && !refining) {
       const text = singleBlock()
       const frameItems=!state().frames.size && pointer===undefined ? [] :
         state().groups.size ? visibleItems().filter(item=>state().scopes.get(item.id)===isolation) : visibleItems()
@@ -3304,7 +3469,7 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     typography?.retain(new Set(doc.objects.filter(s => s.type === "text").map(s => s.id)))
     const assets = new Map(doc.assets.map(asset => [asset.id, asset]))
     const view=camera.visibleRect(canvas.clientWidth,canvas.clientHeight).expanded(7/z)
-    const visible=time===undefined && pointer===undefined && !editing ? index().visible(view) : undefined
+    let visible=time===undefined && pointer===undefined && !editing ? index().visible(view) : undefined
     const groups = (pointer===undefined || layer) && !editing && !state().frames.size && !state().groups.size ?
       new Map<string|undefined,Item[]>([[undefined,doc.objects]]) : childrenOf(doc.objects)
     if (time !== undefined && previewing) {
@@ -3398,10 +3563,16 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
       }
       if (result) drawShape(result,opacity)
     }
+    let capturing=false,tile=false
     let copying=0
     const editingSources=new Set<string>()
     if (time===undefined) for (let id=isolation;id;id=state().scopes.get(id)) editingSources.add(id)
+    let replacing=false
     function render(ctx:Canvas,source:Item,projection?:Projection,insideMask=false) {
+      if (replacing && !projection && released?.ids.has(source.id)) {
+        if (source.id===released.first) released.draw(kit,ctx)
+        return
+      }
       if (layer && !projection && source.parentId===layer.parentId && layer.members.has(source)) {
         if (source===layer.roots[0]) layer.draw(kit,ctx,z*ratio,target=>{
           for (const root of layer.roots) renderSource(target,root)
@@ -3412,6 +3583,10 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     }
     function renderSource(ctx:Canvas,source:Item,projection?:Projection,insideMask=false) {
       if (source.hidden) return
+      if (tile && atlas && fallback && source.type==="vector" && !projection && !copying) {
+        if (visible && !visible.has(source)) return
+        if (atlas.draw(ctx,source)) return
+      }
       let container=source
       const children = ()=>{
         if (container.type==="group" && container.vectorEffect?.kind==="blend") {
@@ -3458,7 +3633,7 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
       if (time===undefined || (!source.tracks?.length && !autoKey.active())) {
         if (!copying && !projection) comments.collect(source,ctx,ratio)
         if (copying || projection || source.type==="group" || !visible || visible.has(source) || source.type==="vector" && inspector?.preview.has(source))
-          drawItem(ctx,source,assets,!copying && !projection && time===undefined,children,source,insideMask ? maskedOutlines : undefined)
+          drawItem(ctx,source,assets,!copying && !projection && time===undefined,children,source,insideMask ? maskedOutlines : undefined,capturing,tile)
         return
       }
       const preview = curveDraft?.id === source.id ? curveDraft : source
@@ -3497,20 +3672,136 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
       if (pose.opacity<1) ctx.restore()
       ctx.restore()
     }
-    // The full-selection translation already painted the final artwork.
-    // Reuse it for one flush, with fresh handles and selection UI below.
-    if (released && time===undefined && pointer===undefined && !hand && tool==="move" &&
-        !comments.enabled && !comments.highlighted.size && released.scale===z*ratio) {
-      ctx.save()
-      ctx.translate(released.x,released.y)
-      ctx.scale(1/released.scale,1/released.scale)
-      ctx.drawImageOptions(released.bitmap,0,0,kit.FilterMode.Linear,kit.MipmapMode.None)
-      ctx.restore()
+    const roots=groups.get(undefined)
+    // Keep controls and selection ink in the live pass. Nested outlines
+    // need their ancestor clips, and backdrop blends need the real grid.
+    // A few very dense paths can cost more to stroke than thousands of
+    // simple objects. Reuse their exact selection ink on the same surface.
+    const denseInk=doc.objects.length<200 && selected.size>=4096 && z<1 &&
+      !hand && tool==="move" && !blocks.size
+    if (inkCache && (!denseInk || inkCache.revision!==selectionRevision || inkCache.active!==active)) {
+      navigation.clear()
+      inkCache=undefined
+    }
+    const cacheable=navigating!==undefined && (doc.objects.length>=200 || denseInk) && visible &&
+      !layer && !isolation && !comments.enabled && !comments.highlighted.size && !inspector?.preview.size &&
+      !doc.objects.some(item=>{
+        if (item.type==="group") return !!item.instanceOf
+        if (item.type==="frame") return !!(showGrids && item.grids?.length || frames?.preview(item))
+        if (item.type==="text") return !!controls && controls.preview(item)!==item
+        return item.type==="vector" && (!!item.parentId && (item===active || !!selected.size && hasSelection(item,selected)) ||
+          !!item.appearance && layers(item.appearance).some(l=>l.visible && l.blendMode!=="normal"))
+      })
+    if (cacheable) {
+      if (denseInk) inkCache={revision:selectionRevision,active}
+      else {
+        checkpoint ??= snapshotContent(doc)
+        cachedAssets=doc.assets
+        index().paintBounds(typography)
+      }
+    } else if (pointer===undefined) {
+      navigation.clear()
+      cachedAssets=[]
+    }
+    // Keep unselected siblings in paint order. Only the missing regions
+    // use this matrix layer, never the committed tile captures.
+    function drawRelease(target:Canvas) {
+      if (!released) return
+      if (released.whole) return released.draw(kit,target)
+      capturing=replacing=true
+      try { roots?.forEach(item=>render(target,item)) }
+      finally { capturing=replacing=false }
+    }
+    if (keyboardFrame && cacheable && !navigating && !hand && tool==="move") {
+      if (!released) {
+        const selection=transformPreview(doc.objects,selected,blocks,typography)
+        if (selection && selection.members.size>=128) {
+          const original=visible
+          visible=undefined
+          capturing=true
+          try {
+            selection.capture(kit,ctx,z*ratio,target=>selection.roots.forEach(item=>renderSource(target,item)))
+            released=selection.takePreview(true)
+          } finally {
+            capturing=false
+            visible=original
+            selection.end(false)
+          }
+        }
+      }
+      if (released && keyboardTimer===undefined) {
+        keyboardTimer=setTimeout(()=>{
+          keyboardTimer=undefined
+          keyboardFrame=false
+          refresh()
+        },120)
+      }
+    }
+    const fallback=cacheable && released && !navigating && !hand && tool==="move" ? drawRelease : undefined
+    // Submit the final pointer position before spending time on detail.
+    let first=fallback && (keyboardFrame || released?.fresh)
+    if (fallback && !first && released?.whole && doc.objects.length>=1000) {
+      const scale=z*ratio,px=camera.pan.x*ratio,py=camera.pan.y*ratio
+      if (atlas && !atlas.matches(scale,px,py)) {
+        stopAtlasWork()
+        atlas.dispose()
+        atlas=undefined
+      }
+      if (!atlas) {
+        const batch=atlas=effectAtlas(kit,doc.objects,index().paintBounds(typography),view,scale,px,py)
+        // The committed preview stays on screen while the GPU inputs are
+        // prepared. Yield to input without resubmitting identical frames.
+        if (batch.pending) {
+          const work=atlasWork=new MessageChannel()
+          work.port1.onmessage=()=>{
+            if (atlasWork!==work) return
+            const done=batch.prepare(ctx,(target,item)=>{
+              const path=paths.get(item,version)
+              if (path) paintLayers(kit,target,paint,path,item,item.appearance!,assets,cache,undefined,true)
+            })
+            if (done) {
+              stopAtlasWork()
+              refresh()
+            } else work.port2.postMessage(null)
+          }
+          work.port2.postMessage(null)
+        }
+      }
+      first=!!atlasWork
+    }
+    if (first && released) {
+      released.fresh=false
+      drawRelease(ctx)
+    }
+    const painted=first ? "refining" : cacheable && navigation.draw(ctx,camera,ratio,canvas.clientWidth,canvas.clientHeight,navigating,
+      (target,area,tiled)=>{
+        const original=visible
+        visible=tiled ? index().tile(area.expanded(3/z),typography) : index().visible(area.expanded(7/z))
+        capturing=!denseInk
+        // The viewport already stores these pixels. A second raster pass
+        // changes antialiasing between the cold snapshot and its tiles.
+        tile=true
+        try {roots?.forEach(item=>render(target,item))}
+        finally {capturing=tile=false;visible=original}
+      },fallback)
+    if (painted) {
+      if (stats?.frame) {
+        stats.frame.kind=painted
+        stats.frame.tiles={built:first ? 0 : navigation.builds,retained:navigation.count}
+      }
+      if (painted==="refining" && (!fallback || !keyboardTimer && !atlasWork)) refresh()
+      if (!denseInk && !(fallback && painted==="refining") && !hand && tool!=="hand" && (active || selected.size)) {
+        for (const shape of roots ?? []) {
+          if (shape.type==="vector" && !shape.hidden && visible?.has(shape) &&
+              (shape===active || selected.size && hasSelection(shape,selected))) maskedOutlines.push(shape)
+        }
+      }
     } else if (layer?.members.size===doc.objects.length) render(ctx,layer.roots[0])
-    else groups.get(undefined)?.forEach(item=>render(ctx,item))
-    discardRelease()
-    if (layer) {
-      if (comments.highlighted.size) {
+    else roots?.forEach(item=>render(ctx,item))
+    rasters.report()
+    if (painted!=="refining" || !fallback) discardRelease()
+    if (layer || released) {
+      if (layer && comments.highlighted.size) {
         ctx.save()
         layer.concat(ctx)
         for (const shape of layer.members) if (comments.highlighted.has(shape.id)) comments.collect(shape,ctx,ratio)
@@ -3522,9 +3813,16 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
         paint.setStyle(kit.PaintStyle.Stroke)
         paint.setStrokeWidth(1/z)
         paint.setColor(pink)
-        drawBlockFrame(kit,ctx,layer.outline(single),z,paint)
-      } else drawSelectionFrame(ctx,layer.extent().map(p=>({p})),z)
-      if (controls && panel) controls.show(single?.type==="text" ? single : undefined,undefined,canvas.clientHeight,layer.project)
+        drawBlockFrame(kit,ctx,layer ? layer.outline(single) : single,z,paint)
+      } else {
+        if (released?.whole && !releaseFrame) {
+          const box=bounds(targets().map(n=>n.p))
+          releaseFrame=[box.a,box.b,box.c,box.d].map(p=>({p}))
+        }
+        const points=layer ? layer.extent().map(p=>({p})) : releaseFrame ?? targets()
+        if (points.length>1) drawSelectionFrame(ctx,points,z)
+      }
+      if (controls && panel) controls.show(single?.type==="text" ? single : undefined,undefined,canvas.clientHeight,layer?.project)
       if (state().frames.size) frames?.show(visibleItems(),single?.type==="frame" ? single : undefined,layer)
       ctx.restore()
       return
@@ -3540,12 +3838,15 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     }
     // Selection ink must never contribute to the mask's alpha.
     for (const shape of maskedOutlines) {
-      const path=paths.get(shape,pointer===undefined ? version : undefined)
-      if (!path) continue
       paint.setStyle(kit.PaintStyle.Stroke)
       paint.setStrokeWidth(1/z)
       paint.setColor(pink)
-      ctx.drawPath(path,paint)
+      const rect=plainRect(shape)
+      if (rect) ctx.drawRect(rect,paint)
+      else {
+        const path=paths.get(shape,pointer===undefined ? version : undefined)
+        if (path) ctx.drawPath(path,paint)
+      }
     }
     const isolated = isolation && state().groups.get(isolation)
     if (isolated && (isolated.operation || isolated.vectorEffect)) {
@@ -3906,5 +4207,7 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     overrideImage:(id:string)=>doc.assets.find(a=>a.id===id)?.data, componentLibrary, componentAction, goToComponent, selectionProperties, changeProperty, alignSelection, groupSelection, primitiveSelection, changePrimitive, expandPrimitive, highlightCorner, cornerSelection, changeCorner, resetCorners, pointActions, pointAction, maskAction, selectedMask, exitGroup, isolatedGroup:()=>!previewing && isolation ? state().groups.get(isolation) : undefined,
     layerItems:()=>doc.objects, selectLayers, updateLayer, layerSelection,
     pageAction, pageId:()=>activePage(doc), pages:()=>scenes(doc).map(({id,name})=>({id,name})),
-    down, draw, clearRasterCache:rasters.clear, animation, copyImage, exportFile, openFile, watchDocument, comments, sharedSelection, sharedReady, applyShared, gesturePaths, fileSession: () => session }
+    down, draw, navigationPending:()=>!!released || navigation.previewing || navigation.refining, clearRasterCache(){batch?.clearImage();discardRelease();navigation.clear();rasters.clear()},
+    viewportBytes:()=>navigation.bytes,
+    animation, copyImage, exportFile, openFile, watchDocument, comments, sharedSelection, sharedReady, applyShared, gesturePaths, fileSession: () => session }
 }

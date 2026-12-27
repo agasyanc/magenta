@@ -105,7 +105,7 @@ export function transformPreview(items:Item[],selected:Set<Anchor>,blocks=new Se
     }
     return [new Point(l,t),new Point(r,h)]
   }
-  function draw(kit:CanvasKit,ctx:Canvas,density:number,paint:(target:Canvas)=>void) {
+  function capture(kit:CanvasKit,ctx:Canvas,density:number,paint:(target:Canvas)=>void) {
     if (!attempted && !direct) {
       attempted=true
       // Cap the temporary RGBA layer at 4 megapixels, including HiDPI.
@@ -130,6 +130,9 @@ export function transformPreview(items:Item[],selected:Set<Anchor>,blocks=new Se
         } finally {surface.dispose()}
       }
     }
+  }
+  function draw(kit:CanvasKit,ctx:Canvas,density:number,paint:(target:Canvas)=>void) {
+    capture(kit,ctx,density,paint)
     ctx.save()
     ctx.concat(matrix)
     if (image) {
@@ -139,22 +142,40 @@ export function transformPreview(items:Item[],selected:Set<Anchor>,blocks=new Se
     } else paint(ctx)
     ctx.restore()
   }
-  // Only an unscaled, full-resolution translation can supply the final
-  // artwork. Transfer ownership for one frame, never for a resize.
-  function takeTranslation() {
-    if (!moving || !image) return
+  // Transfer the bitmap and the final pointerup matrix. Geometry may
+  // already be committed when this temporary layer is drawn again.
+  function takePreview(keyboard=false) {
+    if (!image || !keyboard && !commit) return
     const bitmap=image
     image=undefined
-    const x=left+matrix[2],y=top+matrix[5]
-    return {bitmap,scale,x,y}
+    const whole=members.size===items.length
+    const ids=new Set(whole ? [] : roots.map(item=>item.id))
+    return {bitmap,ids,first:roots[0].id,whole,fresh:true,keyboard,
+      shift(delta:Point) {
+        matrix[2]+=delta.x
+        matrix[5]+=delta.y
+        this.fresh=true
+      },
+      draw(kit:CanvasKit,ctx:Canvas) {
+        ctx.save()
+        ctx.concat(matrix)
+        ctx.translate(left,top)
+        ctx.scale(1/scale,1/scale)
+        ctx.drawImageOptions(bitmap,0,0,kit.FilterMode.Linear,kit.MipmapMode.None)
+        ctx.restore()
+      }}
   }
-  function end(apply:boolean) {
+  function clearImage() {
     image?.delete()
     image=undefined
+    attempted=false
+  }
+  function end(apply:boolean) {
+    clearImage()
     if (apply) commit?.()
     commit=undefined
   }
-  return {shapes,roots,members,parentId,move,takeTranslation,get moving(){return moving},transform,block,project,extent,draw,end,
+  return {shapes,roots,members,parentId,move,capture,takePreview,clearImage,get moving(){return moving},transform,block,project,extent,draw,end,
     outline:(item:Block)=>proxy ?? {...item,center:project(item.center)},
     concat:(ctx:Canvas)=>ctx.concat(matrix)}
 }

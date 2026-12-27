@@ -16,8 +16,8 @@ import type { pathCache } from "./render_cache"
 import type { textLayout } from "./text"
 
 export function paintLayers(kit:CanvasKit,ctx:Canvas,paint:Paint,path:Path,shape:VectorObject,stack:Appearance,
-  assets:Map<string,ImageAsset>,cache:ReturnType<typeof imageCache>,paths?:ReturnType<typeof pathCache>) {
-  const finishEffects = beginEffects(kit,ctx,stack,shape.paths.some(p=>p.widths?.length) ? undefined : path)
+  assets:Map<string,ImageAsset>,cache:ReturnType<typeof imageCache>,paths?:ReturnType<typeof pathCache>,skipEffects=false) {
+  const finishEffects = skipEffects ? undefined : beginEffects(kit,ctx,stack,shape.paths.some(p=>p.widths?.length) ? undefined : path)
   for (const layer of layers(stack)) {
     if (!layer.visible) continue
     const fill = isTexture(layer.paint) ? textureShader(kit,layer.paint,cache.get(assets.get(layer.paint.asset)!),

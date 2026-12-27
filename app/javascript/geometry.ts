@@ -244,6 +244,12 @@ export function segmentAt(path: Contour, p: Point, radius: number) {
   const list = path.nodes
   for (let i = 0; i < list.length - Number(!path.closed); i++) {
     const a = list[i], b = list[(i + 1) % list.length]
+    // A cubic stays inside its control hull. Reject distant segments
+    // before allocating Points or running the nearest-point solver.
+    const x1=a.p.x+(a.right?.x ?? 0),y1=a.p.y+(a.right?.y ?? 0)
+    const x2=b.p.x+(b.left?.x ?? 0),y2=b.p.y+(b.left?.y ?? 0)
+    if (p.x+radius<Math.min(a.p.x,b.p.x,x1,x2) || p.x-radius>Math.max(a.p.x,b.p.x,x1,x2) ||
+        p.y+radius<Math.min(a.p.y,b.p.y,y1,y2) || p.y-radius>Math.max(a.p.y,b.p.y,y1,y2)) continue
     const edge = b.p.subtract(a.p)
     const curved = a.right || b.left
     const curve = {
