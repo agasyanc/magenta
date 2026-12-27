@@ -70,7 +70,7 @@ async function start() {
   const rulers=bindRulers(editor,camera,refresh)
   const token = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? ""
   const change = bindDocumentFiles(editor,editorFormats(kit,fonts),new LocalStorageAdapter(),
-    canvas.dataset.files && !document.getElementById("account") ? new ServerStorageAdapter(canvas.dataset.files,token,canvas.dataset.workspace) : undefined)
+    canvas.dataset.files && !document.getElementById("account") ? new ServerStorageAdapter(canvas.dataset.files,token,canvas.dataset.workspace) : undefined,canvas)
   const comments = bindComments(editor.comments,camera,change,refresh)
   const presence = bindPresence(canvas,camera,editor,change,comments,refresh)
   bindAccount((next,claimed,account)=>{change(next,claimed,account);comments.check();presence.check()},change.start)

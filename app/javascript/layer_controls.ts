@@ -140,6 +140,9 @@ export function bindLayers(editor:ReturnType<typeof createEditor>,openOverrides:
       else next.add(id)
       editor.selectLayers([...next])
     }
+    // Update the component picker before the next input event. A delayed
+    // selection refresh could otherwise overwrite a new Swap choice.
+    sync()
   }
   function rename(index:number,button:HTMLButtonElement) {
     const {item,locked}=rows[index]

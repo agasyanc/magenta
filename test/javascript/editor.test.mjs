@@ -4,6 +4,7 @@ import { build } from "esbuild"
 
 const result = await build({
   stdin: { contents: `
+    export { thumbnailPNG } from "./app/javascript/thumbnail"
     export { RenderStats } from "./app/javascript/render_stats"
     export { navigationPreview } from "./app/javascript/navigation_preview"
     export { viewportTiles } from "./app/javascript/viewport_tiles"
@@ -48,7 +49,7 @@ const result = await build({
   `, resolveDir: process.cwd() },
   bundle: true, write: false, format: "esm", platform: "node"
 })
-const { layerState, layerRows, moveLayers, changePage, pruneImages, RenderStats, navigationPreview, viewportTiles, Rectangle, rasterCache, pathCache, sceneIndex, around, trimHistory, historyCodec, restoreVertices, shareAssets, transformPreview, drawMarkers, distances, drawingDelta, applyDelta, mergeDrawing, EditConflict, commentScene, DraftManager, recordChanges, paintChanges, textChanges, editTracks, offsetKeys, playbackTime, snapTime, frameTimes, timelineScopes, localTime, clipTime, defaultTimeline, sampleObject, animationProperties, validateTracks, pruneTracks, reverse, sharedLayers, decodeAppearance, editorFormats, ServerStorageAdapter, pathData, outlineText, registerFont, replaceText, commonStyle, formatRange, textLayout, textBlock, bindDocumentFiles, newDocument, vector, serializeDocument, parseDocument, removePoints, knots, handle, markerAt, shapeMarkerAt, translation, curvePull, selectedParts, edgeKnots, breakEdge, connect, segmentAt, toggleSmooth, frameHit,
+const { thumbnailPNG, layerState, layerRows, moveLayers, changePage, pruneImages, RenderStats, navigationPreview, viewportTiles, Rectangle, rasterCache, pathCache, sceneIndex, around, trimHistory, historyCodec, restoreVertices, shareAssets, transformPreview, drawMarkers, distances, drawingDelta, applyDelta, mergeDrawing, EditConflict, commentScene, DraftManager, recordChanges, paintChanges, textChanges, editTracks, offsetKeys, playbackTime, snapTime, frameTimes, timelineScopes, localTime, clipTime, defaultTimeline, sampleObject, animationProperties, validateTracks, pruneTracks, reverse, sharedLayers, decodeAppearance, editorFormats, ServerStorageAdapter, pathData, outlineText, registerFont, replaceText, commonStyle, formatRange, textLayout, textBlock, bindDocumentFiles, newDocument, vector, serializeDocument, parseDocument, removePoints, knots, handle, markerAt, shapeMarkerAt, translation, curvePull, selectedParts, edgeKnots, breakEdge, connect, segmentAt, toggleSmooth, frameHit,
   widthPreset, applyWidthPreset, widthAt, profileOutline, EditorStroke, roundedPath, knifeHits, cutPaths, createEditor, Camera, binding, Point, box, corners, roundDrag, frame, frameDrag, references, extrude, insertAt, transformNodes, brush } =
   await import("data:text/javascript;base64," + Buffer.from(result.outputFiles[0].contents).toString("base64"))
 
@@ -8370,4 +8371,211 @@ test("shifted viewport grids invalidate in world space and reject subpixel reuse
   artwork(ctx)
   surface.flush()
   assert.ok(result.equals(pixels()))
+})
+
+test("package thumbnail repaints only intersecting roots, preserves overlap and falls back on refit",async t=>{
+  const paint=new skia.Paint()
+  t.after(()=>paint.delete())
+  const session={}
+  const item=(id,x,color)=>({id,type:"image",color,rotation:0,center:new Point(x,70),width:50,height:80})
+  const items=[item("min",0,skia.RED),item("a",130,skia.BLUE),item("b",140,skia.Color(41,151,31,.37)),
+    item("other",300,skia.BLACK),item("max",450,skia.RED)]
+  const painted=[]
+  async function render(old,fail=false){
+    const snapshot={session,version:{},assets:[],content:JSON.stringify({objects:items}),
+      candidates:{from:old?.version,indices:[1]}}
+    const rows=new Map(items.map((item,i)=>[item.id,i]))
+    return thumbnailPNG(skia,items,"main",rows,snapshot,old,()=>(ctx,item)=>{
+      painted.push(item.id)
+      paint.setColor(item.color)
+      ctx.drawRect(skia.XYWHRect(item.center.x-25,30,50,80),paint)
+      if(fail) throw Error("interrupted")
+    },undefined,async()=>{})
+  }
+  let previous=await render()
+  async function verify(expected){
+    painted.length=0
+    const next=await render(previous)
+    assert.deepEqual(painted,expected)
+    assert.deepEqual(next.bytes,(await render()).bytes)
+    previous=next
+  }
+  await verify([])
+  items[1].center.x=305
+  const pixels=previous.raster.pixels.slice()
+  await assert.rejects(render(previous,true),/interrupted/)
+  assert.deepEqual(previous.raster.pixels,pixels)
+  await verify(["a","b","other"])
+  items.splice(1,1)
+  await verify(["other"])
+  items.splice(1,0,item("new",155,skia.RED))
+  await verify(["new","b"])
+  // The selection hint misses a second edit.
+  items[1].center.x+=2
+  items[3].color=skia.WHITE
+  await verify(["new","b","other"])
+  items.at(-1).center.x+=200
+  await verify(items.map(i=>i.id))
+  items.reverse()
+  await verify(items.map(i=>i.id))
+})
+
+test("package thumbnail matches a cold render after edits, cancellation, Undo, Redo and shared updates",async t=>{
+  const {editor,key,read,insert}=rasterScene(t)
+  const cold=rasterScene(t).editor
+  for(const instance of [editor,cold]) instance.watchDocument(()=>{})
+  const signal=new AbortController().signal
+  const preview=instance=>instance.packageThumbnail(instance.packageCheckpoint(),signal,()=>{})
+  async function verify(){
+    const png=await preview(editor)
+    assert.ok(png?.length)
+    assert.equal(await preview(editor),png)
+    cold.openFile(editor.exportFile().content)
+    assert.deepEqual(png,await preview(cold))
+    return png
+  }
+  const doc=read()
+  const shape=doc.objects[0]
+  shape.appearance=[{id:"body",kind:"fill",visible:true,blendMode:"normal",color:"#3030ff"},
+    {...shadow,blur:10,x:18,y:7}]
+  doc.objects.unshift({type:"frame",id:"back",name:"Base",center:{x:400,y:300},width:800,height:600,
+    rotation:0,clip:false,color:"#ebf1ff"})
+  editor.openFile(JSON.stringify(doc))
+  await insert()
+  const first=await verify()
+  key("ArrowRight",{shiftKey:true})
+  const stop=new AbortController()
+  await assert.rejects(editor.packageThumbnail(editor.packageCheckpoint(),stop.signal,()=>stop.abort()),{name:"AbortError"})
+  const moved=await verify()
+  assert.notDeepEqual(first,moved)
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(await verify(),first)
+  key("KeyZ",{metaKey:true,shiftKey:true})
+  assert.deepEqual(await verify(),moved)
+  const next=editor.packageCheckpoint()
+  const content=JSON.parse(next.content)
+  content.objects.find(item=>item.id===shape.id).appearance[0].color="#ff3030"
+  editor.applyShared({content:JSON.stringify(content),assets:next.assets})
+  assert.notDeepEqual(await verify(),moved)
+})
+
+test("package thumbnail respects nested clips, asset replacement, visibility and overflowing children",async t=>{
+  const {editor}=rasterScene(t)
+  const cold=rasterScene(t).editor
+  for(const instance of [editor,cold]) instance.watchDocument(()=>{})
+  const signal=new AbortController().signal
+  function asset(color){
+    const surface=skia.MakeSurface(8,8)
+    surface.getCanvas().clear(color)
+    const image=surface.makeImageSnapshot()
+    const data=Buffer.from(image.encodeToBytes()).toString("base64")
+    image.delete()
+    surface.dispose()
+    return {id:"picture",data}
+  }
+  const preview=instance=>instance.packageThumbnail(instance.packageCheckpoint(),signal,()=>{})
+  const frame={type:"frame",rotation:0,clip:true,color:"#ddddff",center:{x:400,y:300},width:800,height:600}
+  const objects=[{...frame,id:"outer",name:"Outer"},
+    {...frame,id:"inner",name:"Inner",parentId:"outer",width:220,height:180,color:"#318ec3"},
+    {id:"photo",type:"image",parentId:"inner",assetId:"picture",rotation:.1,width:90,height:90,center:{x:300,y:300}},
+    {...frame,id:"corner",name:"Corner",parentId:"outer",width:30,height:30,center:{x:80,y:100}}]
+  const data={format:"magenta",version:13,id:"nested",name:"Clips",assets:[asset(skia.RED)],
+    pages:[{id:"first",name:"First"},{id:"second",name:"Second"}],
+    objects:objects.map(o=>({...o,pageId:"second"}))}
+  editor.openFile(JSON.stringify(data))
+  let last=await preview(editor)
+  for(const change of [
+    d=>d.objects[2].center.y+=15,
+    d=>d.objects[1].clip=false,
+    (d,s)=>s.assets=[asset(skia.BLUE)],
+    d=>d.objects[2].hidden=true,
+    d=>delete d.objects[2].hidden,
+    d=>d.objects[1].clip=true
+  ]){
+    const state=editor.packageCheckpoint()
+    const doc=JSON.parse(state.content)
+    change(doc,state)
+    editor.applyShared({content:JSON.stringify(doc),assets:state.assets})
+    const png=await preview(editor)
+    assert.ok(png?.length)
+    assert.notDeepEqual(png,last)
+    cold.openFile(editor.exportFile().content)
+    assert.deepEqual(png,await preview(cold))
+    last=png
+  }
+})
+
+test("package tiles use only transparent artwork and reject gaps, stale cells and insufficient detail",async t=>{
+  const cache=navigationPreview(skia)
+  const camera=new Camera()
+  const surface=skia.MakeSurface(800,600)
+  const ctx=surface.getCanvas()
+  const paint=new skia.Paint()
+  t.after(()=>{cache.clear();paint.delete();surface.dispose()})
+  let color=skia.RED
+  function draw(){
+    ctx.clear(skia.BLACK)
+    cache.draw(ctx,camera,1,800,600,false,target=>{
+      paint.setColor(color)
+      target.drawRect(skia.XYWHRect(216,210,120,100),paint)
+    })
+    ctx.clear(skia.GREEN)
+    surface.flush()
+  }
+  const read=()=>cache.thumbnail(480,300,400,300,.5)
+  assert.equal(await read(),undefined)
+  draw()
+  const before=await read()
+  assert.equal(await cache.thumbnail(480,300,400,300,.5,async()=>cache.clear()),undefined)
+  draw()
+  await assert.rejects(cache.thumbnail(480,300,400,300,.5,async()=>{throw Error("cancel")}),/cancel/)
+  assert.ok(before instanceof Uint8Array)
+  assert.equal(before[3],0)
+  assert.equal(before[(130*480+170)*4],255)
+  assert.equal(await cache.thumbnail(480,300,400,300,2),undefined)
+  assert.equal(await cache.thumbnail(480,300,950,300,.5),undefined)
+  color=skia.BLUE
+  cache.invalidate([new Rectangle(216,210,120,100)])
+  assert.equal(await read(),undefined)
+  draw()
+  const updated=await read()
+  assert.equal(updated[(130*480+170)*4+2],255)
+  assert.ok(cache.count>0)
+  cache.clear()
+  assert.equal(await read(),undefined)
+  draw()
+  assert.ok(Buffer.from(updated).equals(Buffer.from(await read())))
+})
+
+test("package thumbnail switches from tiles to full painting without patching incompatible pixels",async()=>{
+  const items=[0,200,400].map((x,i)=>({type:"image",id:String(i),rotation:0,center:new Point(x,0),width:50,height:80}))
+  const rows=new Map(items.map((item,i)=>[item.id,i]))
+  const session={}
+  let count=0
+  const render=(old,tiles)=>thumbnailPNG(skia,items,"main",rows,{
+    session,version:{},assets:[],content:JSON.stringify({objects:items})
+  },old,()=>()=>{count++},undefined,async()=>{},tiles)
+  const tiled=await render(undefined,(w,h)=>new Uint8Array(w*h*4).fill(255))
+  assert.equal(count,0)
+  assert.equal(tiled.raster.pixels,undefined)
+  items[1].center.x+=10
+  const full=await render(tiled,()=>{throw Error("Lost context")})
+  assert.equal(count,3)
+  assert.ok(full.raster.pixels)
+  assert.ok(Buffer.from(full.bytes).equals(Buffer.from((await render()).bytes)))
+  assert.ok(!Buffer.from(full.bytes).equals(Buffer.from(tiled.bytes)))
+  count=0
+  items[1].center.x+=10
+  const local=await render(full,()=>{throw Error("Unexpected readback")})
+  assert.equal(count,1)
+  assert.ok(Buffer.from(full.bytes).equals(Buffer.from(local.bytes)))
+})
+
+test("package cancellation after fitting cannot start a tile readback",async()=>{
+  const item={id:"p",type:"image",rotation:0,center:new Point(10,20),width:500,height:300}
+  let requested=false
+  await assert.rejects(thumbnailPNG(skia,[item],"main",new Map([["p",0]]),
+    {session:{},version:{},assets:[],content:JSON.stringify({objects:[item]})},undefined,
+    ()=>()=>{},undefined,async()=>{throw Error("cancelled")},()=>{requested=true}),/cancelled/)
+  assert.equal(requested,false)
 })

@@ -1,0 +1,10 @@
+#!/usr/bin/env ruby
+require_relative "../test/browser/team"
+
+require_relative "../script/storage_benchmark"
+
+check_browser("packages", mode: "team") do
+  path = File.join(File.dirname(ActiveRecord::Base.connection_db_config.database), "original.png")
+  File.binwrite(path, StorageBenchmark.image)
+  studio_fixture.merge("CHECK_IMAGE" => path)
+end

@@ -8,7 +8,7 @@ editor without an account and keep editable files on your own device.
 
 [Editor guide](docs/editor.md) · [Roadmap](ROADMAP.md) · [Architecture](docs/architecture.md) · [Document format](docs/document.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
 
-**0.1.0-alpha.7 preview** · [Release notes](CHANGELOG.md) · [Upgrade and rollback](docs/alpha-7-upgrade.md)
+**0.1.0-alpha.8 preview** · [Release notes](CHANGELOG.md) · [Upgrade and rollback](docs/alpha-8-upgrade.md)
 
 Keep a separate copy of important work. Before updating an existing
 installation, follow the [backup and upgrade steps](docs/editor.md#upgrading-an-existing-installation).
@@ -28,7 +28,7 @@ Try [two local users](docs/teams.md#test-with-two-users-locally) to draw togethe
 
 | Mode | Availability | How it works |
 | --- | --- | --- |
-| Local files | Available | Open a file in the browser and download a portable `.magenta` copy. You decide when to send it to a server. |
+| Local files | Available | Open and download native `.magenta` documents or [`.magentapack` packages](docs/editor.md#documents) with separate image originals. You decide when to send a copy to a server. |
 | Self-hosted | Early preview | Run your own instance and save files to its database. Manage [team workspaces](docs/teams.md), invitations and project or file access. |
 | Managed hosting | Planned | An optional paid service for people who want Magenta to handle hosting, updates and backups. |
 

@@ -16,12 +16,14 @@ const covers=(outer:Rectangle,inner:Rectangle)=>outer.left<=inner.left && outer.
 // a time. Never composite a transparent replacement over its old pixels.
 export function navigationPreview(kit:CanvasKit) {
   let base:Level|undefined,next:Level|undefined
+  let parent:Canvas|undefined
   let previewing=false,builds=0
   function release(level?:Level) {
     level?.seed?.image.delete()
     level?.tiles.forEach(tile=>tile.image.delete())
   }
   function clear() {
+    parent=undefined
     release(base)
     release(next)
     base=next=undefined
@@ -95,30 +97,30 @@ export function navigationPreview(kit:CanvasKit) {
     ctx.clipRect(kit.LTRBRect(box.left,box.top,box.right,box.bottom),
       exclude ? kit.ClipOp.Difference : kit.ClipOp.Intersect,false)
   }
-  function blit(ctx:Canvas,piece:Piece,scale:number) {
+  function blit(ctx:Canvas,piece:Piece,scale:number,native=false) {
     ctx.save()
     clip(ctx,piece.bounds)
     ctx.translate(piece.bounds.x,piece.bounds.y)
     ctx.scale(1/scale,1/scale)
-    ctx.drawImageOptions(piece.image,-gutter,-gutter,kit.FilterMode.Linear,kit.MipmapMode.None)
+    ctx.drawImageOptions(piece.image,-gutter,-gutter,native ? kit.FilterMode.Nearest : kit.FilterMode.Linear,kit.MipmapMode.None)
     ctx.restore()
   }
 
-  function compose(ctx:Canvas,level:Level,view:Rectangle) {
+  function compose(ctx:Canvas,level:Level,view:Rectangle,native=false) {
     if (level.seed) {
       ctx.save()
       for (const id of level.seed.dirty) {
         const tile=level.tiles.get(id)
         if (tile) clip(ctx,tile.bounds,true)
       }
-      blit(ctx,level.seed,level.scale)
+      blit(ctx,level.seed,level.scale,native)
       ctx.restore()
     }
     for (const [id,tile] of level.tiles) {
       if (!tile.bounds.intersects(view)) continue
       ctx.save()
       if (level.seed && !level.seed.dirty.has(id)) clip(ctx,level.seed.bounds,true)
-      blit(ctx,tile,level.scale)
+      blit(ctx,tile,level.scale,native)
       ctx.restore()
     }
   }
@@ -174,7 +176,7 @@ export function navigationPreview(kit:CanvasKit) {
     return true
   }
 
-  function draw(ctx:Canvas,camera:Camera,ratio:number,w:number,h:number,moving:boolean,paint:Paint,preview?:(ctx:Canvas)=>void) {
+  function render(ctx:Canvas,camera:Camera,ratio:number,w:number,h:number,moving:boolean,paint:Paint,preview?:(ctx:Canvas)=>void) {
     builds=0
     const scale=camera.zoom*ratio
     const width=Math.round(w*ratio),height=Math.round(h*ratio)
@@ -277,12 +279,81 @@ export function navigationPreview(kit:CanvasKit) {
     return "detail"
   }
 
+  function draw(...args:Parameters<typeof render>) {
+    parent=undefined
+    const result=render(...args)
+    if (result==="detail") parent=args[0]
+    return result
+  }
+
+  // Borrow the on-screen context only until its owner clears the grid.
+  // Never read the on-screen pixels (they include the grid and controls).
+  async function thumbnail(width:number,height:number,x:number,y:number,scale:number,pause?:()=>Promise<void>) {
+    if (!parent || !base || next || previewing || base.scale<scale || base.scale>scale*4) return
+    const view=new Rectangle(x-width/(2*scale),y-height/(2*scale),width/scale,height/scale)
+    const {seed,tiles,dx,dy}=base
+    if (!seed || seed.dirty.size || !covers(seed.bounds,view)) {
+      const cells=viewportTiles(new Rectangle(view.x-dx,view.y-dy,view.width,view.height),base.scale,side,0)
+      if (!cells?.length) return
+      for (const cell of cells) {
+        const id=key(cell)
+        if (tiles.has(id)) continue
+        if (!seed || seed.dirty.has(id)) return
+        const b=cell.bounds
+        if (Math.max(view.left,b.left+dx)<seed.bounds.left || Math.min(view.right,b.right+dx)>seed.bounds.right ||
+            Math.max(view.top,b.top+dy)<seed.bounds.top || Math.min(view.bottom,b.bottom+dy)>seed.bounds.bottom) return
+      }
+    }
+    // First join the original texels at their native pixel phase. Scaling
+    // individual tiles introduces different sampling errors at each origin.
+    const left=Math.floor((view.x-dx)*base.scale),top=Math.floor((view.y-dy)*base.scale)
+    const info={width:Math.ceil((view.right-dx)*base.scale)-left,
+      height:Math.ceil((view.bottom-dy)*base.scale)-top,colorType:kit.ColorType.RGBA_8888,
+      alphaType:kit.AlphaType.Premul,colorSpace:kit.ColorSpace.SRGB}
+    const surface=parent.makeSurface(info)
+    if (!surface) return
+    try {
+      const ctx=surface.getCanvas()
+      ctx.clear(kit.TRANSPARENT)
+      ctx.translate(-left-dx*base.scale,-top-dy*base.scale)
+      ctx.scale(base.scale,base.scale)
+      compose(ctx,base,view,true)
+      const snapshot=surface.makeImageSnapshot()
+      try {
+        const image=snapshot.makeCopyWithDefaultMipmaps()
+        if (!image) return
+        try {
+          const small={...info,width,height}
+          const output=parent.makeSurface(small)
+          if (!output) return
+          try {
+            const target=output.getCanvas()
+            target.clear(kit.TRANSPARENT)
+            target.scale(scale/base.scale,scale/base.scale)
+            target.drawImageOptions(image,left-(view.x-dx)*base.scale,top-(view.y-dy)*base.scale,
+              kit.FilterMode.Linear,kit.MipmapMode.Linear)
+            // Submit first, then let the browser process input while the GPU
+            // downsamples. The output owns its pixels across the yield.
+            if(pause){
+              const owner=parent
+              output.flush()
+              await pause()
+              if(parent!==owner) return
+            }
+            const pixels=target.readPixels(0,0,{...small,alphaType:kit.AlphaType.Unpremul})
+            if (pixels instanceof Uint8Array) return pixels
+          } finally {output.dispose()}
+        } finally {image.delete()}
+      } finally {snapshot.delete()}
+    } finally {surface.dispose()}
+  }
+
   function bytes(level?:Level) {
     if (!level) return 0
     const seed=level.seed?.image
     return 4*(level.tiles.size*stride*stride+(seed ? seed.width()*seed.height() : 0))
   }
 
-  return {draw,clear,invalidate,translate,get bytes(){return bytes(base)+bytes(next)},get ready(){return !!base},get previewing(){return previewing},get refining(){return !!next},
+  return {draw,thumbnail,clear,invalidate,translate,get bytes(){return bytes(base)+bytes(next)},get ready(){return !!base},get previewing(){return previewing},get refining(){return !!next},
     get builds(){return builds},get count(){return (base?.tiles.size ?? 0)+(next?.tiles.size ?? 0)}}
 }

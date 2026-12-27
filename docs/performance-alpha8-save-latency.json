@@ -1,0 +1,4122 @@
+{
+  "environment": {
+    "chrome": "159.0.8154.113",
+    "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version)",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "os": "darwin x64",
+    "cpu": "Intel(R) Core(TM) i5-8259U CPU @ 2.30GHz",
+    "ramMiB": 8192
+  },
+  "units": {
+    "time": "ms",
+    "memory": "MiB",
+    "size": "bytes"
+  },
+  "scenes": [
+    {
+      "name": "mixed",
+      "objects": 6000,
+      "assets": 1200,
+      "originals": 1200,
+      "assetHash": "11820693486ae16c2afca2f1a12f32bf3d21aa55536f1b2cf7f791a1879866c2",
+      "trials": [
+        {
+          "format": "json",
+          "run": 1,
+          "open": {
+            "ms": 3312.3,
+            "gap": 3304.3,
+            "commit": 421.4,
+            "render": 2890.8,
+            "frame": 2889.6,
+            "before": {
+              "heap": 5.08,
+              "buffers": 9.44,
+              "rss": 272.28
+            },
+            "peak": {
+              "heap": 29.21,
+              "buffers": 15.11,
+              "rss": 499.84
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 18.9,
+              "buffers": 9.88,
+              "rss": 455.96
+            }
+          },
+          "save": {
+            "ms": 115.8,
+            "gap": 115.8,
+            "before": {
+              "heap": 18.9,
+              "buffers": 9.88,
+              "rss": 455.97
+            },
+            "peak": {
+              "heap": 26.17,
+              "buffers": 9.88,
+              "rss": 473.12
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 18.9,
+              "buffers": 9.88,
+              "rss": 457.84
+            },
+            "bytes": 5921998,
+            "hash": "ad331e7cf2f44faa93826fa8753a718ca9d965d934911480c2329a719cdb76b7",
+            "downloadHash": "ad331e7cf2f44faa93826fa8753a718ca9d965d934911480c2329a719cdb76b7"
+          },
+          "repeat": {
+            "ms": 95.4,
+            "gap": 95.4,
+            "before": {
+              "heap": 18.9,
+              "buffers": 9.88,
+              "rss": 451.82
+            },
+            "peak": {
+              "heap": 25.27,
+              "buffers": 9.88,
+              "rss": 463.36
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 18.93,
+              "buffers": 9.88,
+              "rss": 428.82
+            },
+            "bytes": 5921998,
+            "hash": "ad331e7cf2f44faa93826fa8753a718ca9d965d934911480c2329a719cdb76b7",
+            "downloadHash": "ad331e7cf2f44faa93826fa8753a718ca9d965d934911480c2329a719cdb76b7"
+          },
+          "move": {
+            "ms": 90.8,
+            "gap": 90.8,
+            "before": {
+              "heap": 26.56,
+              "buffers": 10.88,
+              "rss": 462.29
+            },
+            "peak": {
+              "heap": 33.53,
+              "buffers": 10.88,
+              "rss": 476.33
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 26.55,
+              "buffers": 10.88,
+              "rss": 460.95
+            },
+            "bytes": 5921998,
+            "hash": "4c2108728ef66db159f0d1c97d6f23096a0eca8f0d720180bdec45d57a379409",
+            "downloadHash": "4c2108728ef66db159f0d1c97d6f23096a0eca8f0d720180bdec45d57a379409"
+          }
+        },
+        {
+          "format": "package",
+          "run": 1,
+          "open": {
+            "ms": 3435.2,
+            "gap": 2774.3,
+            "read": 177.4,
+            "commit": 562.2,
+            "render": 2695.5,
+            "frame": 2694.3,
+            "before": {
+              "heap": 5.08,
+              "buffers": 9.44,
+              "rss": 272.6
+            },
+            "peak": {
+              "heap": 39.31,
+              "buffers": 75.3,
+              "rss": 643.27
+            },
+            "samples": 12,
+            "retained": {
+              "heap": 16.89,
+              "buffers": 11.75,
+              "rss": 603
+            }
+          },
+          "save": {
+            "ms": 512.2,
+            "gap": 23.9,
+            "readback": 20.6,
+            "tiles": true,
+            "painted": 0,
+            "encode": 39.6,
+            "preview": 195.5,
+            "indexed": false,
+            "sent": 1958157,
+            "objectsSent": 6000,
+            "dispatch": 10.8,
+            "worker": 284.5,
+            "before": {
+              "heap": 16.89,
+              "buffers": 11.75,
+              "rss": 603.04
+            },
+            "peak": {
+              "heap": 19.91,
+              "buffers": 12.67,
+              "rss": 663.84
+            },
+            "samples": 11,
+            "retained": {
+              "heap": 18.14,
+              "buffers": 12.12,
+              "rss": 651.75
+            },
+            "bytes": 2827615,
+            "previewBytes": 386739,
+            "hash": "ad331e7cf2f44faa93826fa8753a718ca9d965d934911480c2329a719cdb76b7",
+            "downloadHash": "d9403a51e89826bc4c441d6d656e0faa419e3db539feb5401c9184a751756434"
+          },
+          "repeat": {
+            "ms": 274.3,
+            "gap": 10.1,
+            "preview": 0.1,
+            "indexed": false,
+            "sent": 0,
+            "objectsSent": 0,
+            "dispatch": 0.5,
+            "worker": 264.4,
+            "before": {
+              "heap": 18.14,
+              "buffers": 12.12,
+              "rss": 651.51
+            },
+            "peak": {
+              "heap": 18.24,
+              "buffers": 12.12,
+              "rss": 660.24
+            },
+            "samples": 7,
+            "retained": {
+              "heap": 18.15,
+              "buffers": 12.12,
+              "rss": 655.05
+            },
+            "bytes": 2827615,
+            "previewBytes": 386739,
+            "hash": "ad331e7cf2f44faa93826fa8753a718ca9d965d934911480c2329a719cdb76b7",
+            "downloadHash": "d9403a51e89826bc4c441d6d656e0faa419e3db539feb5401c9184a751756434"
+          },
+          "move": {
+            "ms": 314,
+            "gap": 10.2,
+            "readback": 2.2,
+            "tiles": true,
+            "painted": 0,
+            "encode": 31.1,
+            "preview": 47.5,
+            "indexed": true,
+            "sent": 0,
+            "objectsSent": 1,
+            "dispatch": 0.9,
+            "worker": 260.5,
+            "before": {
+              "heap": 24.47,
+              "buffers": 12.74,
+              "rss": 656.56
+            },
+            "peak": {
+              "heap": 25.75,
+              "buffers": 13.66,
+              "rss": 683.23
+            },
+            "samples": 8,
+            "retained": {
+              "heap": 24.54,
+              "buffers": 12.74,
+              "rss": 681.09
+            },
+            "bytes": 2827602,
+            "previewBytes": 386726,
+            "hash": "4c2108728ef66db159f0d1c97d6f23096a0eca8f0d720180bdec45d57a379409",
+            "downloadHash": "8b2e29ec9173397a833c84ef81fb769f7a7b192477c1679f1e36be7ae8e7fd31"
+          },
+          "samePixels": true,
+          "coldHash": "870aed6721061fadb21bfd95ed2724c27cc6646fbc89f0b5943173f0b78d3028",
+          "tileDiff": {
+            "changed": 1,
+            "max": 1
+          }
+        },
+        {
+          "format": "package",
+          "run": 2,
+          "open": {
+            "ms": 3443.1,
+            "gap": 2708.7,
+            "read": 169.1,
+            "commit": 565.2,
+            "render": 2708.7,
+            "frame": 2707.3,
+            "before": {
+              "heap": 5.08,
+              "buffers": 9.44,
+              "rss": 269.24
+            },
+            "peak": {
+              "heap": 38.97,
+              "buffers": 78.83,
+              "rss": 645.12
+            },
+            "samples": 14,
+            "retained": {
+              "heap": 16.89,
+              "buffers": 11.75,
+              "rss": 605.32
+            }
+          },
+          "save": {
+            "ms": 501.8,
+            "gap": 23.7,
+            "readback": 20.4,
+            "tiles": true,
+            "painted": 0,
+            "encode": 40.3,
+            "preview": 194.3,
+            "indexed": false,
+            "sent": 1958157,
+            "objectsSent": 6000,
+            "dispatch": 10.4,
+            "worker": 277.7,
+            "before": {
+              "heap": 16.89,
+              "buffers": 11.75,
+              "rss": 605.34
+            },
+            "peak": {
+              "heap": 19.95,
+              "buffers": 12.67,
+              "rss": 665.63
+            },
+            "samples": 11,
+            "retained": {
+              "heap": 18.14,
+              "buffers": 12.12,
+              "rss": 654.73
+            },
+            "bytes": 2827615,
+            "previewBytes": 386739,
+            "hash": "ad331e7cf2f44faa93826fa8753a718ca9d965d934911480c2329a719cdb76b7",
+            "downloadHash": "d9403a51e89826bc4c441d6d656e0faa419e3db539feb5401c9184a751756434"
+          },
+          "repeat": {
+            "ms": 267.9,
+            "gap": 7.6,
+            "preview": 0,
+            "indexed": false,
+            "sent": 0,
+            "objectsSent": 0,
+            "dispatch": 0.4,
+            "worker": 259.6,
+            "before": {
+              "heap": 18.14,
+              "buffers": 12.12,
+              "rss": 654
+            },
+            "peak": {
+              "heap": 18.24,
+              "buffers": 12.12,
+              "rss": 660.92
+            },
+            "samples": 7,
+            "retained": {
+              "heap": 18.16,
+              "buffers": 12.12,
+              "rss": 656.89
+            },
+            "bytes": 2827615,
+            "previewBytes": 386739,
+            "hash": "ad331e7cf2f44faa93826fa8753a718ca9d965d934911480c2329a719cdb76b7",
+            "downloadHash": "d9403a51e89826bc4c441d6d656e0faa419e3db539feb5401c9184a751756434"
+          },
+          "move": {
+            "ms": 309.7,
+            "gap": 11.3,
+            "readback": 2.3,
+            "tiles": true,
+            "painted": 0,
+            "encode": 30.3,
+            "preview": 48.6,
+            "indexed": true,
+            "sent": 0,
+            "objectsSent": 1,
+            "dispatch": 0.8,
+            "worker": 254.8,
+            "before": {
+              "heap": 24.47,
+              "buffers": 12.74,
+              "rss": 659.24
+            },
+            "peak": {
+              "heap": 25.52,
+              "buffers": 13.66,
+              "rss": 687.17
+            },
+            "samples": 8,
+            "retained": {
+              "heap": 24.53,
+              "buffers": 12.74,
+              "rss": 685.41
+            },
+            "bytes": 2827602,
+            "previewBytes": 386726,
+            "hash": "4c2108728ef66db159f0d1c97d6f23096a0eca8f0d720180bdec45d57a379409",
+            "downloadHash": "8b2e29ec9173397a833c84ef81fb769f7a7b192477c1679f1e36be7ae8e7fd31"
+          },
+          "samePixels": true,
+          "coldHash": "870aed6721061fadb21bfd95ed2724c27cc6646fbc89f0b5943173f0b78d3028",
+          "tileDiff": {
+            "changed": 1,
+            "max": 1
+          }
+        },
+        {
+          "format": "json",
+          "run": 2,
+          "open": {
+            "ms": 3056.7,
+            "gap": 3048.6,
+            "commit": 411.8,
+            "render": 2644.8,
+            "frame": 2643.7,
+            "before": {
+              "heap": 5.08,
+              "buffers": 9.44,
+              "rss": 271.09
+            },
+            "peak": {
+              "heap": 30,
+              "buffers": 15.11,
+              "rss": 534.64
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 18.9,
+              "buffers": 9.88,
+              "rss": 497.88
+            }
+          },
+          "save": {
+            "ms": 98,
+            "gap": 98,
+            "before": {
+              "heap": 18.9,
+              "buffers": 9.88,
+              "rss": 497.93
+            },
+            "peak": {
+              "heap": 26.17,
+              "buffers": 9.88,
+              "rss": 516.45
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 18.91,
+              "buffers": 9.88,
+              "rss": 501.06
+            },
+            "bytes": 5921998,
+            "hash": "ad331e7cf2f44faa93826fa8753a718ca9d965d934911480c2329a719cdb76b7",
+            "downloadHash": "ad331e7cf2f44faa93826fa8753a718ca9d965d934911480c2329a719cdb76b7"
+          },
+          "repeat": {
+            "ms": 103.4,
+            "gap": 103.4,
+            "before": {
+              "heap": 18.91,
+              "buffers": 9.88,
+              "rss": 501.07
+            },
+            "peak": {
+              "heap": 25.27,
+              "buffers": 9.88,
+              "rss": 514.72
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 18.94,
+              "buffers": 9.88,
+              "rss": 501.28
+            },
+            "bytes": 5921998,
+            "hash": "ad331e7cf2f44faa93826fa8753a718ca9d965d934911480c2329a719cdb76b7",
+            "downloadHash": "ad331e7cf2f44faa93826fa8753a718ca9d965d934911480c2329a719cdb76b7"
+          },
+          "move": {
+            "ms": 91.3,
+            "gap": 91.3,
+            "before": {
+              "heap": 25.27,
+              "buffers": 10.51,
+              "rss": 509.52
+            },
+            "peak": {
+              "heap": 32.23,
+              "buffers": 10.51,
+              "rss": 525.01
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 22.14,
+              "buffers": 10.51,
+              "rss": 506.43
+            },
+            "bytes": 5921998,
+            "hash": "4c2108728ef66db159f0d1c97d6f23096a0eca8f0d720180bdec45d57a379409",
+            "downloadHash": "4c2108728ef66db159f0d1c97d6f23096a0eca8f0d720180bdec45d57a379409"
+          }
+        },
+        {
+          "format": "json",
+          "run": 3,
+          "open": {
+            "ms": 3003.5,
+            "gap": 2995.4,
+            "commit": 406.6,
+            "render": 2596.8,
+            "frame": 2595.1,
+            "before": {
+              "heap": 5.08,
+              "buffers": 9.44,
+              "rss": 271.58
+            },
+            "peak": {
+              "heap": 24.53,
+              "buffers": 15.11,
+              "rss": 535.44
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 18.89,
+              "buffers": 9.88,
+              "rss": 495.07
+            }
+          },
+          "save": {
+            "ms": 98.7,
+            "gap": 98.7,
+            "before": {
+              "heap": 18.89,
+              "buffers": 9.88,
+              "rss": 495.14
+            },
+            "peak": {
+              "heap": 26.13,
+              "buffers": 9.88,
+              "rss": 513.55
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 18.9,
+              "buffers": 9.88,
+              "rss": 498.26
+            },
+            "bytes": 5921998,
+            "hash": "ad331e7cf2f44faa93826fa8753a718ca9d965d934911480c2329a719cdb76b7",
+            "downloadHash": "ad331e7cf2f44faa93826fa8753a718ca9d965d934911480c2329a719cdb76b7"
+          },
+          "repeat": {
+            "ms": 85.4,
+            "gap": 85.4,
+            "before": {
+              "heap": 18.89,
+              "buffers": 9.88,
+              "rss": 498.28
+            },
+            "peak": {
+              "heap": 25.27,
+              "buffers": 9.88,
+              "rss": 511.83
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 18.93,
+              "buffers": 9.88,
+              "rss": 498.56
+            },
+            "bytes": 5921998,
+            "hash": "ad331e7cf2f44faa93826fa8753a718ca9d965d934911480c2329a719cdb76b7",
+            "downloadHash": "ad331e7cf2f44faa93826fa8753a718ca9d965d934911480c2329a719cdb76b7"
+          },
+          "move": {
+            "ms": 85,
+            "gap": 85,
+            "before": {
+              "heap": 25.26,
+              "buffers": 10.51,
+              "rss": 506.81
+            },
+            "peak": {
+              "heap": 32.24,
+              "buffers": 10.51,
+              "rss": 522.34
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 22.13,
+              "buffers": 10.51,
+              "rss": 503.78
+            },
+            "bytes": 5921998,
+            "hash": "4c2108728ef66db159f0d1c97d6f23096a0eca8f0d720180bdec45d57a379409",
+            "downloadHash": "4c2108728ef66db159f0d1c97d6f23096a0eca8f0d720180bdec45d57a379409"
+          }
+        },
+        {
+          "format": "package",
+          "run": 3,
+          "open": {
+            "ms": 3427.3,
+            "gap": 2770.3,
+            "read": 170.1,
+            "commit": 558.7,
+            "render": 2698.3,
+            "frame": 2697.3,
+            "before": {
+              "heap": 5.08,
+              "buffers": 9.44,
+              "rss": 271.64
+            },
+            "peak": {
+              "heap": 39.89,
+              "buffers": 68.44,
+              "rss": 648.96
+            },
+            "samples": 14,
+            "retained": {
+              "heap": 16.89,
+              "buffers": 11.75,
+              "rss": 608.14
+            }
+          },
+          "save": {
+            "ms": 493.4,
+            "gap": 23.7,
+            "readback": 20.1,
+            "tiles": true,
+            "painted": 0,
+            "encode": 34.8,
+            "preview": 188.2,
+            "indexed": false,
+            "sent": 1958157,
+            "objectsSent": 6000,
+            "dispatch": 10.2,
+            "worker": 274.5,
+            "before": {
+              "heap": 16.89,
+              "buffers": 11.75,
+              "rss": 608.17
+            },
+            "peak": {
+              "heap": 20.44,
+              "buffers": 12.67,
+              "rss": 670.03
+            },
+            "samples": 11,
+            "retained": {
+              "heap": 18.14,
+              "buffers": 12.12,
+              "rss": 657.75
+            },
+            "bytes": 2827615,
+            "previewBytes": 386739,
+            "hash": "ad331e7cf2f44faa93826fa8753a718ca9d965d934911480c2329a719cdb76b7",
+            "downloadHash": "d9403a51e89826bc4c441d6d656e0faa419e3db539feb5401c9184a751756434"
+          },
+          "repeat": {
+            "ms": 269.7,
+            "gap": 9,
+            "preview": 0,
+            "indexed": false,
+            "sent": 0,
+            "objectsSent": 0,
+            "dispatch": 0.4,
+            "worker": 262,
+            "before": {
+              "heap": 18.14,
+              "buffers": 12.12,
+              "rss": 657.72
+            },
+            "peak": {
+              "heap": 18.24,
+              "buffers": 12.12,
+              "rss": 664.48
+            },
+            "samples": 7,
+            "retained": {
+              "heap": 18.15,
+              "buffers": 12.12,
+              "rss": 659.9
+            },
+            "bytes": 2827615,
+            "previewBytes": 386739,
+            "hash": "ad331e7cf2f44faa93826fa8753a718ca9d965d934911480c2329a719cdb76b7",
+            "downloadHash": "d9403a51e89826bc4c441d6d656e0faa419e3db539feb5401c9184a751756434"
+          },
+          "move": {
+            "ms": 305.5,
+            "gap": 9.4,
+            "readback": 2.3,
+            "tiles": true,
+            "painted": 0,
+            "encode": 29.4,
+            "preview": 44.8,
+            "indexed": true,
+            "sent": 0,
+            "objectsSent": 1,
+            "dispatch": 0.7,
+            "worker": 254.6,
+            "before": {
+              "heap": 24.47,
+              "buffers": 12.74,
+              "rss": 663.46
+            },
+            "peak": {
+              "heap": 25.74,
+              "buffers": 13.66,
+              "rss": 690.21
+            },
+            "samples": 8,
+            "retained": {
+              "heap": 24.54,
+              "buffers": 12.74,
+              "rss": 688.39
+            },
+            "bytes": 2827602,
+            "previewBytes": 386726,
+            "hash": "4c2108728ef66db159f0d1c97d6f23096a0eca8f0d720180bdec45d57a379409",
+            "downloadHash": "8b2e29ec9173397a833c84ef81fb769f7a7b192477c1679f1e36be7ae8e7fd31"
+          },
+          "burst": {
+            "count": 20,
+            "ms": 5202,
+            "gap": 11,
+            "before": {
+              "heap": 24.54,
+              "buffers": 12.74,
+              "rss": 688.39
+            },
+            "peak": {
+              "heap": 25.4,
+              "buffers": 12.74,
+              "rss": 725.46
+            },
+            "samples": 89,
+            "retained": {
+              "heap": 24.62,
+              "buffers": 12.74,
+              "rss": 712.81
+            }
+          },
+          "settled": {
+            "heap": 24.61,
+            "buffers": 12.74,
+            "rss": 508.32
+          },
+          "samePixels": true,
+          "coldHash": "870aed6721061fadb21bfd95ed2724c27cc6646fbc89f0b5943173f0b78d3028",
+          "tileDiff": {
+            "changed": 1,
+            "max": 1
+          }
+        }
+      ],
+      "hash": "ad331e7cf2f44faa93826fa8753a718ca9d965d934911480c2329a719cdb76b7",
+      "movedHash": "4c2108728ef66db159f0d1c97d6f23096a0eca8f0d720180bdec45d57a379409"
+    },
+    {
+      "name": "distinct",
+      "objects": 1200,
+      "assets": 1200,
+      "originals": 1200,
+      "assetHash": "11820693486ae16c2afca2f1a12f32bf3d21aa55536f1b2cf7f791a1879866c2",
+      "trials": [
+        {
+          "format": "json",
+          "run": 1,
+          "open": {
+            "ms": 453.9,
+            "gap": 449.7,
+            "commit": 288.2,
+            "render": 165.6,
+            "frame": 164.1,
+            "before": {
+              "heap": 5.08,
+              "buffers": 9.44,
+              "rss": 272.3
+            },
+            "peak": {
+              "heap": 10.26,
+              "buffers": 12.11,
+              "rss": 374.4
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 9.18,
+              "buffers": 9.44,
+              "rss": 364.26
+            }
+          },
+          "save": {
+            "ms": 36.1,
+            "gap": 36.1,
+            "before": {
+              "heap": 9.18,
+              "buffers": 9.44,
+              "rss": 364.28
+            },
+            "peak": {
+              "heap": 12.21,
+              "buffers": 9.44,
+              "rss": 374.71
+            },
+            "samples": 3,
+            "retained": {
+              "heap": 9.39,
+              "buffers": 9.44,
+              "rss": 369.29
+            },
+            "bytes": 2797145,
+            "hash": "7e687517e8a145606a64c3e0b1012636d255e71138f62588fce92ff222a81cef",
+            "downloadHash": "7e687517e8a145606a64c3e0b1012636d255e71138f62588fce92ff222a81cef"
+          },
+          "repeat": {
+            "ms": 21.8,
+            "gap": 21.8,
+            "before": {
+              "heap": 9.39,
+              "buffers": 9.44,
+              "rss": 369.29
+            },
+            "peak": {
+              "heap": 12.18,
+              "buffers": 9.44,
+              "rss": 374.9
+            },
+            "samples": 3,
+            "retained": {
+              "heap": 9.39,
+              "buffers": 9.44,
+              "rss": 369.4
+            },
+            "bytes": 2797145,
+            "hash": "7e687517e8a145606a64c3e0b1012636d255e71138f62588fce92ff222a81cef",
+            "downloadHash": "7e687517e8a145606a64c3e0b1012636d255e71138f62588fce92ff222a81cef"
+          },
+          "move": {
+            "ms": 23.9,
+            "gap": 23.9,
+            "before": {
+              "heap": 10.22,
+              "buffers": 10.06,
+              "rss": 402.65
+            },
+            "peak": {
+              "heap": 13.01,
+              "buffers": 10.06,
+              "rss": 408.38
+            },
+            "samples": 3,
+            "retained": {
+              "heap": 10.23,
+              "buffers": 10.06,
+              "rss": 402.9
+            },
+            "bytes": 2797145,
+            "hash": "2279ab56ac9ed1d78c1ddab771ea7ef4c3f5cbd9e28db14faa8a539ca5084a5b",
+            "downloadHash": "2279ab56ac9ed1d78c1ddab771ea7ef4c3f5cbd9e28db14faa8a539ca5084a5b"
+          }
+        },
+        {
+          "format": "package",
+          "run": 1,
+          "open": {
+            "ms": 663.5,
+            "gap": 190.4,
+            "read": 66,
+            "commit": 426.2,
+            "render": 171.1,
+            "frame": 169.8,
+            "before": {
+              "heap": 5.08,
+              "buffers": 9.44,
+              "rss": 270.36
+            },
+            "peak": {
+              "heap": 9.1,
+              "buffers": 39.94,
+              "rss": 421.31
+            },
+            "samples": 11,
+            "retained": {
+              "heap": 7.34,
+              "buffers": 11.31,
+              "rss": 417.45
+            }
+          },
+          "save": {
+            "ms": 193.5,
+            "gap": 21.8,
+            "painted": 1200,
+            "encode": 28.4,
+            "preview": 69.8,
+            "indexed": false,
+            "sent": 1958157,
+            "objectsSent": 1200,
+            "dispatch": 5.6,
+            "worker": 97.8,
+            "before": {
+              "heap": 7.34,
+              "buffers": 11.31,
+              "rss": 417.46
+            },
+            "peak": {
+              "heap": 8.57,
+              "buffers": 11.9,
+              "rss": 445.87
+            },
+            "samples": 6,
+            "retained": {
+              "heap": 7.77,
+              "buffers": 11.9,
+              "rss": 443.83
+            },
+            "bytes": 2144357,
+            "previewBytes": 35493,
+            "hash": "7e687517e8a145606a64c3e0b1012636d255e71138f62588fce92ff222a81cef",
+            "downloadHash": "51a1f4039042bef01e7bda01825f85c64d96ea5b293e27cfd3d6c049f3842cf6"
+          },
+          "repeat": {
+            "ms": 75.1,
+            "gap": 6.4,
+            "preview": 0.1,
+            "indexed": false,
+            "sent": 0,
+            "objectsSent": 0,
+            "dispatch": 0.3,
+            "worker": 69.8,
+            "before": {
+              "heap": 7.77,
+              "buffers": 11.9,
+              "rss": 443.86
+            },
+            "peak": {
+              "heap": 7.86,
+              "buffers": 11.9,
+              "rss": 452.07
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 7.78,
+              "buffers": 11.9,
+              "rss": 451.98
+            },
+            "bytes": 2144357,
+            "previewBytes": 35493,
+            "hash": "7e687517e8a145606a64c3e0b1012636d255e71138f62588fce92ff222a81cef",
+            "downloadHash": "51a1f4039042bef01e7bda01825f85c64d96ea5b293e27cfd3d6c049f3842cf6"
+          },
+          "move": {
+            "ms": 90.2,
+            "gap": 7.4,
+            "painted": 4,
+            "encode": 12.8,
+            "preview": 18.7,
+            "indexed": true,
+            "sent": 0,
+            "objectsSent": 1,
+            "dispatch": 0.3,
+            "worker": 66.5,
+            "before": {
+              "heap": 8.14,
+              "buffers": 11.93,
+              "rss": 456.28
+            },
+            "peak": {
+              "heap": 8.99,
+              "buffers": 13.06,
+              "rss": 467.63
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 8.17,
+              "buffers": 11.93,
+              "rss": 465.51
+            },
+            "bytes": 2144358,
+            "previewBytes": 35491,
+            "hash": "2279ab56ac9ed1d78c1ddab771ea7ef4c3f5cbd9e28db14faa8a539ca5084a5b",
+            "downloadHash": "e7333b06465c5ccb49f9e212f17aff31fe719414e4c12ef2c3b776534d6d10ac"
+          },
+          "samePixels": true,
+          "coldHash": "e7333b06465c5ccb49f9e212f17aff31fe719414e4c12ef2c3b776534d6d10ac"
+        },
+        {
+          "format": "package",
+          "run": 2,
+          "open": {
+            "ms": 655,
+            "gap": 164.6,
+            "read": 68.2,
+            "commit": 422.1,
+            "render": 164.5,
+            "frame": 163.5,
+            "before": {
+              "heap": 5.08,
+              "buffers": 9.44,
+              "rss": 273.5
+            },
+            "peak": {
+              "heap": 10.46,
+              "buffers": 47.69,
+              "rss": 425.54
+            },
+            "samples": 11,
+            "retained": {
+              "heap": 7.34,
+              "buffers": 11.31,
+              "rss": 420.9
+            }
+          },
+          "save": {
+            "ms": 298.9,
+            "gap": 22.2,
+            "painted": 1200,
+            "encode": 38.2,
+            "preview": 79.4,
+            "indexed": false,
+            "sent": 1958157,
+            "objectsSent": 1200,
+            "dispatch": 5.2,
+            "worker": 194.3,
+            "before": {
+              "heap": 7.34,
+              "buffers": 11.31,
+              "rss": 420.93
+            },
+            "peak": {
+              "heap": 8.45,
+              "buffers": 11.9,
+              "rss": 451.02
+            },
+            "samples": 6,
+            "retained": {
+              "heap": 7.77,
+              "buffers": 11.9,
+              "rss": 448.02
+            },
+            "bytes": 2144357,
+            "previewBytes": 35493,
+            "hash": "7e687517e8a145606a64c3e0b1012636d255e71138f62588fce92ff222a81cef",
+            "downloadHash": "51a1f4039042bef01e7bda01825f85c64d96ea5b293e27cfd3d6c049f3842cf6"
+          },
+          "repeat": {
+            "ms": 72.1,
+            "gap": 6.8,
+            "preview": 0,
+            "indexed": false,
+            "sent": 0,
+            "objectsSent": 0,
+            "dispatch": 0.3,
+            "worker": 65.8,
+            "before": {
+              "heap": 7.77,
+              "buffers": 11.9,
+              "rss": 448.03
+            },
+            "peak": {
+              "heap": 7.86,
+              "buffers": 11.9,
+              "rss": 455.26
+            },
+            "samples": 3,
+            "retained": {
+              "heap": 7.79,
+              "buffers": 11.9,
+              "rss": 455.14
+            },
+            "bytes": 2144357,
+            "previewBytes": 35493,
+            "hash": "7e687517e8a145606a64c3e0b1012636d255e71138f62588fce92ff222a81cef",
+            "downloadHash": "51a1f4039042bef01e7bda01825f85c64d96ea5b293e27cfd3d6c049f3842cf6"
+          },
+          "move": {
+            "ms": 100.9,
+            "gap": 15.4,
+            "painted": 4,
+            "encode": 13.2,
+            "preview": 20.8,
+            "indexed": true,
+            "sent": 0,
+            "objectsSent": 1,
+            "dispatch": 0.3,
+            "worker": 74.9,
+            "before": {
+              "heap": 8.15,
+              "buffers": 11.93,
+              "rss": 459.07
+            },
+            "peak": {
+              "heap": 8.95,
+              "buffers": 13.06,
+              "rss": 470.22
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 8.17,
+              "buffers": 11.93,
+              "rss": 468.34
+            },
+            "bytes": 2144358,
+            "previewBytes": 35491,
+            "hash": "2279ab56ac9ed1d78c1ddab771ea7ef4c3f5cbd9e28db14faa8a539ca5084a5b",
+            "downloadHash": "e7333b06465c5ccb49f9e212f17aff31fe719414e4c12ef2c3b776534d6d10ac"
+          },
+          "samePixels": true,
+          "coldHash": "e7333b06465c5ccb49f9e212f17aff31fe719414e4c12ef2c3b776534d6d10ac"
+        },
+        {
+          "format": "json",
+          "run": 2,
+          "open": {
+            "ms": 488,
+            "gap": 479.9,
+            "commit": 302.9,
+            "render": 185,
+            "frame": 183.6,
+            "before": {
+              "heap": 5.08,
+              "buffers": 9.44,
+              "rss": 272.69
+            },
+            "peak": {
+              "heap": 10.29,
+              "buffers": 12.11,
+              "rss": 374.79
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 9.18,
+              "buffers": 9.44,
+              "rss": 364.38
+            }
+          },
+          "save": {
+            "ms": 35.8,
+            "gap": 35.8,
+            "before": {
+              "heap": 9.18,
+              "buffers": 9.44,
+              "rss": 364.39
+            },
+            "peak": {
+              "heap": 12.21,
+              "buffers": 9.44,
+              "rss": 375.01
+            },
+            "samples": 3,
+            "retained": {
+              "heap": 9.39,
+              "buffers": 9.44,
+              "rss": 369.54
+            },
+            "bytes": 2797145,
+            "hash": "7e687517e8a145606a64c3e0b1012636d255e71138f62588fce92ff222a81cef",
+            "downloadHash": "7e687517e8a145606a64c3e0b1012636d255e71138f62588fce92ff222a81cef"
+          },
+          "repeat": {
+            "ms": 21.3,
+            "gap": 21.3,
+            "before": {
+              "heap": 9.39,
+              "buffers": 9.44,
+              "rss": 369.55
+            },
+            "peak": {
+              "heap": 12.18,
+              "buffers": 9.44,
+              "rss": 375.25
+            },
+            "samples": 3,
+            "retained": {
+              "heap": 9.39,
+              "buffers": 9.44,
+              "rss": 369.75
+            },
+            "bytes": 2797145,
+            "hash": "7e687517e8a145606a64c3e0b1012636d255e71138f62588fce92ff222a81cef",
+            "downloadHash": "7e687517e8a145606a64c3e0b1012636d255e71138f62588fce92ff222a81cef"
+          },
+          "move": {
+            "ms": 21.2,
+            "gap": 21.2,
+            "before": {
+              "heap": 9.75,
+              "buffers": 9.48,
+              "rss": 373.43
+            },
+            "peak": {
+              "heap": 12.56,
+              "buffers": 9.48,
+              "rss": 379.05
+            },
+            "samples": 3,
+            "retained": {
+              "heap": 9.63,
+              "buffers": 9.48,
+              "rss": 373.43
+            },
+            "bytes": 2797145,
+            "hash": "2279ab56ac9ed1d78c1ddab771ea7ef4c3f5cbd9e28db14faa8a539ca5084a5b",
+            "downloadHash": "2279ab56ac9ed1d78c1ddab771ea7ef4c3f5cbd9e28db14faa8a539ca5084a5b"
+          }
+        },
+        {
+          "format": "json",
+          "run": 3,
+          "open": {
+            "ms": 462.1,
+            "gap": 457.8,
+            "commit": 288,
+            "render": 173.9,
+            "frame": 172.6,
+            "before": {
+              "heap": 5.08,
+              "buffers": 9.44,
+              "rss": 276.79
+            },
+            "peak": {
+              "heap": 11.08,
+              "buffers": 12.11,
+              "rss": 383.52
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 9.18,
+              "buffers": 9.44,
+              "rss": 373.15
+            }
+          },
+          "save": {
+            "ms": 36.5,
+            "gap": 36.5,
+            "before": {
+              "heap": 9.18,
+              "buffers": 9.44,
+              "rss": 373.15
+            },
+            "peak": {
+              "heap": 12.21,
+              "buffers": 9.44,
+              "rss": 383.75
+            },
+            "samples": 3,
+            "retained": {
+              "heap": 9.38,
+              "buffers": 9.44,
+              "rss": 378.31
+            },
+            "bytes": 2797145,
+            "hash": "7e687517e8a145606a64c3e0b1012636d255e71138f62588fce92ff222a81cef",
+            "downloadHash": "7e687517e8a145606a64c3e0b1012636d255e71138f62588fce92ff222a81cef"
+          },
+          "repeat": {
+            "ms": 21.7,
+            "gap": 21.7,
+            "before": {
+              "heap": 9.38,
+              "buffers": 9.44,
+              "rss": 378.31
+            },
+            "peak": {
+              "heap": 12.18,
+              "buffers": 9.44,
+              "rss": 384.02
+            },
+            "samples": 3,
+            "retained": {
+              "heap": 9.39,
+              "buffers": 9.44,
+              "rss": 378.52
+            },
+            "bytes": 2797145,
+            "hash": "7e687517e8a145606a64c3e0b1012636d255e71138f62588fce92ff222a81cef",
+            "downloadHash": "7e687517e8a145606a64c3e0b1012636d255e71138f62588fce92ff222a81cef"
+          },
+          "move": {
+            "ms": 21.6,
+            "gap": 21.6,
+            "before": {
+              "heap": 9.77,
+              "buffers": 9.48,
+              "rss": 382
+            },
+            "peak": {
+              "heap": 12.56,
+              "buffers": 9.48,
+              "rss": 387.73
+            },
+            "samples": 3,
+            "retained": {
+              "heap": 9.63,
+              "buffers": 9.48,
+              "rss": 382.11
+            },
+            "bytes": 2797145,
+            "hash": "2279ab56ac9ed1d78c1ddab771ea7ef4c3f5cbd9e28db14faa8a539ca5084a5b",
+            "downloadHash": "2279ab56ac9ed1d78c1ddab771ea7ef4c3f5cbd9e28db14faa8a539ca5084a5b"
+          }
+        },
+        {
+          "format": "package",
+          "run": 3,
+          "open": {
+            "ms": 644.5,
+            "gap": 187.6,
+            "read": 65.7,
+            "commit": 408.9,
+            "render": 169.7,
+            "frame": 168.3,
+            "before": {
+              "heap": 5.08,
+              "buffers": 9.44,
+              "rss": 274.63
+            },
+            "peak": {
+              "heap": 10.49,
+              "buffers": 42.31,
+              "rss": 425.18
+            },
+            "samples": 11,
+            "retained": {
+              "heap": 7.34,
+              "buffers": 11.31,
+              "rss": 420.32
+            }
+          },
+          "save": {
+            "ms": 173.7,
+            "gap": 22.3,
+            "painted": 1200,
+            "encode": 26.1,
+            "preview": 70.2,
+            "indexed": false,
+            "sent": 1958157,
+            "objectsSent": 1200,
+            "dispatch": 5.1,
+            "worker": 78.3,
+            "before": {
+              "heap": 7.34,
+              "buffers": 11.31,
+              "rss": 420.32
+            },
+            "peak": {
+              "heap": 9.4,
+              "buffers": 11.9,
+              "rss": 448.5
+            },
+            "samples": 5,
+            "retained": {
+              "heap": 7.77,
+              "buffers": 11.9,
+              "rss": 445.81
+            },
+            "bytes": 2144357,
+            "previewBytes": 35493,
+            "hash": "7e687517e8a145606a64c3e0b1012636d255e71138f62588fce92ff222a81cef",
+            "downloadHash": "51a1f4039042bef01e7bda01825f85c64d96ea5b293e27cfd3d6c049f3842cf6"
+          },
+          "repeat": {
+            "ms": 69.3,
+            "gap": 5.1,
+            "preview": 0,
+            "indexed": false,
+            "sent": 0,
+            "objectsSent": 0,
+            "dispatch": 0.3,
+            "worker": 65.9,
+            "before": {
+              "heap": 7.78,
+              "buffers": 11.9,
+              "rss": 445.81
+            },
+            "peak": {
+              "heap": 7.86,
+              "buffers": 11.9,
+              "rss": 454
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 7.78,
+              "buffers": 11.9,
+              "rss": 453.86
+            },
+            "bytes": 2144357,
+            "previewBytes": 35493,
+            "hash": "7e687517e8a145606a64c3e0b1012636d255e71138f62588fce92ff222a81cef",
+            "downloadHash": "51a1f4039042bef01e7bda01825f85c64d96ea5b293e27cfd3d6c049f3842cf6"
+          },
+          "move": {
+            "ms": 90.3,
+            "gap": 8.2,
+            "painted": 4,
+            "encode": 12.7,
+            "preview": 18.5,
+            "indexed": true,
+            "sent": 0,
+            "objectsSent": 1,
+            "dispatch": 0.2,
+            "worker": 66.5,
+            "before": {
+              "heap": 8.15,
+              "buffers": 11.93,
+              "rss": 457.81
+            },
+            "peak": {
+              "heap": 8.96,
+              "buffers": 13.06,
+              "rss": 468.92
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 8.17,
+              "buffers": 11.93,
+              "rss": 466.86
+            },
+            "bytes": 2144358,
+            "previewBytes": 35491,
+            "hash": "2279ab56ac9ed1d78c1ddab771ea7ef4c3f5cbd9e28db14faa8a539ca5084a5b",
+            "downloadHash": "e7333b06465c5ccb49f9e212f17aff31fe719414e4c12ef2c3b776534d6d10ac"
+          },
+          "samePixels": true,
+          "coldHash": "e7333b06465c5ccb49f9e212f17aff31fe719414e4c12ef2c3b776534d6d10ac"
+        }
+      ],
+      "hash": "7e687517e8a145606a64c3e0b1012636d255e71138f62588fce92ff222a81cef",
+      "movedHash": "2279ab56ac9ed1d78c1ddab771ea7ef4c3f5cbd9e28db14faa8a539ca5084a5b"
+    },
+    {
+      "name": "duplicate",
+      "objects": 2,
+      "assets": 2,
+      "originals": 1,
+      "assetHash": "abdc8f2b813d51e7cce66f887d382a4222105c091b6acff680c1a0e08646dc75",
+      "trials": [
+        {
+          "format": "json",
+          "run": 1,
+          "open": {
+            "ms": 382.2,
+            "gap": 350.1,
+            "commit": 338.9,
+            "render": 43.2,
+            "frame": 39.4,
+            "before": {
+              "heap": 5.08,
+              "buffers": 9.44,
+              "rss": 270.05
+            },
+            "peak": {
+              "heap": 18.91,
+              "buffers": 56.11,
+              "rss": 369.63
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 18.51,
+              "buffers": 9.44,
+              "rss": 322.84
+            }
+          },
+          "save": {
+            "ms": 204,
+            "gap": 204,
+            "before": {
+              "heap": 18.51,
+              "buffers": 9.44,
+              "rss": 322.86
+            },
+            "peak": {
+              "heap": 45.45,
+              "buffers": 9.44,
+              "rss": 416.4
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 18.72,
+              "buffers": 9.44,
+              "rss": 326.38
+            },
+            "bytes": 27962448,
+            "hash": "f220e9a2d78331a753a4e0b55e4f2f0f5079bd929a5fd88f0c5b2324b492c3e1",
+            "downloadHash": "f220e9a2d78331a753a4e0b55e4f2f0f5079bd929a5fd88f0c5b2324b492c3e1"
+          },
+          "repeat": {
+            "ms": 199.3,
+            "gap": 199.3,
+            "before": {
+              "heap": 18.74,
+              "buffers": 9.44,
+              "rss": 326.39
+            },
+            "peak": {
+              "heap": 45.44,
+              "buffers": 9.44,
+              "rss": 416.64
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 18.75,
+              "buffers": 9.44,
+              "rss": 326.55
+            },
+            "bytes": 27962448,
+            "hash": "f220e9a2d78331a753a4e0b55e4f2f0f5079bd929a5fd88f0c5b2324b492c3e1",
+            "downloadHash": "f220e9a2d78331a753a4e0b55e4f2f0f5079bd929a5fd88f0c5b2324b492c3e1"
+          },
+          "move": {
+            "ms": 196.6,
+            "gap": 196.6,
+            "before": {
+              "heap": 18.85,
+              "buffers": 10.23,
+              "rss": 373.09
+            },
+            "peak": {
+              "heap": 45.55,
+              "buffers": 10.23,
+              "rss": 405.58
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 18.86,
+              "buffers": 10.23,
+              "rss": 288.83
+            },
+            "bytes": 27962448,
+            "hash": "0290a2c3c307ac54eb44b0f828e14c095d84ffc9496ad41fee63320277c42031",
+            "downloadHash": "0290a2c3c307ac54eb44b0f828e14c095d84ffc9496ad41fee63320277c42031"
+          }
+        },
+        {
+          "format": "package",
+          "run": 1,
+          "open": {
+            "ms": 185.1,
+            "gap": 62.4,
+            "read": 88,
+            "commit": 64,
+            "render": 33,
+            "frame": 31.7,
+            "before": {
+              "heap": 5.08,
+              "buffers": 9.44,
+              "rss": 270.86
+            },
+            "peak": {
+              "heap": 5.51,
+              "buffers": 30.44,
+              "rss": 346.61
+            },
+            "samples": 5,
+            "retained": {
+              "heap": 5.22,
+              "buffers": 19.44,
+              "rss": 342.28
+            }
+          },
+          "save": {
+            "ms": 162.6,
+            "gap": 25.6,
+            "painted": 2,
+            "encode": 32.7,
+            "preview": 47.5,
+            "indexed": false,
+            "sent": 10485760,
+            "objectsSent": 2,
+            "dispatch": 8,
+            "worker": 81.5,
+            "before": {
+              "heap": 5.22,
+              "buffers": 19.44,
+              "rss": 342.32
+            },
+            "peak": {
+              "heap": 5.34,
+              "buffers": 20.23,
+              "rss": 382.44
+            },
+            "samples": 5,
+            "retained": {
+              "heap": 5.27,
+              "buffers": 20.23,
+              "rss": 382.5
+            },
+            "bytes": 10735165,
+            "previewBytes": 248644,
+            "hash": "f220e9a2d78331a753a4e0b55e4f2f0f5079bd929a5fd88f0c5b2324b492c3e1",
+            "downloadHash": "b7a813db8c51237e683ee2e3e360e1db09a6384ce8233fbf1a3c36ad07a56622"
+          },
+          "repeat": {
+            "ms": 80,
+            "gap": 11.1,
+            "preview": 0,
+            "indexed": false,
+            "sent": 0,
+            "objectsSent": 0,
+            "dispatch": 0.2,
+            "worker": 70.3,
+            "before": {
+              "heap": 5.49,
+              "buffers": 20.23,
+              "rss": 382.97
+            },
+            "peak": {
+              "heap": 5.54,
+              "buffers": 20.23,
+              "rss": 394.88
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 5.5,
+              "buffers": 20.23,
+              "rss": 394.79
+            },
+            "bytes": 10735165,
+            "previewBytes": 248644,
+            "hash": "f220e9a2d78331a753a4e0b55e4f2f0f5079bd929a5fd88f0c5b2324b492c3e1",
+            "downloadHash": "b7a813db8c51237e683ee2e3e360e1db09a6384ce8233fbf1a3c36ad07a56622"
+          },
+          "move": {
+            "ms": 106.5,
+            "gap": 10.1,
+            "painted": 2,
+            "encode": 18,
+            "preview": 24.8,
+            "indexed": true,
+            "sent": 0,
+            "objectsSent": 1,
+            "dispatch": 0.1,
+            "worker": 70.3,
+            "before": {
+              "heap": 5.53,
+              "buffers": 20.23,
+              "rss": 395.27
+            },
+            "peak": {
+              "heap": 5.61,
+              "buffers": 21.02,
+              "rss": 401.8
+            },
+            "samples": 5,
+            "retained": {
+              "heap": 5.55,
+              "buffers": 20.23,
+              "rss": 401.11
+            },
+            "bytes": 10737782,
+            "previewBytes": 251257,
+            "hash": "0290a2c3c307ac54eb44b0f828e14c095d84ffc9496ad41fee63320277c42031",
+            "downloadHash": "d13c40171079840ab51f1aa5f0a0f2521c90e0c346ca26b192002545c9816eb2"
+          },
+          "samePixels": true,
+          "coldHash": "d13c40171079840ab51f1aa5f0a0f2521c90e0c346ca26b192002545c9816eb2"
+        },
+        {
+          "format": "package",
+          "run": 2,
+          "open": {
+            "ms": 178.4,
+            "gap": 61.2,
+            "read": 85.8,
+            "commit": 60.4,
+            "render": 32.1,
+            "frame": 30.8,
+            "before": {
+              "heap": 5.08,
+              "buffers": 9.44,
+              "rss": 270.96
+            },
+            "peak": {
+              "heap": 5.51,
+              "buffers": 30.44,
+              "rss": 345.3
+            },
+            "samples": 5,
+            "retained": {
+              "heap": 5.23,
+              "buffers": 19.44,
+              "rss": 342.03
+            }
+          },
+          "save": {
+            "ms": 165.4,
+            "gap": 24.3,
+            "painted": 2,
+            "encode": 33.8,
+            "preview": 49.2,
+            "indexed": false,
+            "sent": 10485760,
+            "objectsSent": 2,
+            "dispatch": 8.4,
+            "worker": 82.8,
+            "before": {
+              "heap": 5.23,
+              "buffers": 19.44,
+              "rss": 342.07
+            },
+            "peak": {
+              "heap": 5.34,
+              "buffers": 20.23,
+              "rss": 383.36
+            },
+            "samples": 5,
+            "retained": {
+              "heap": 5.27,
+              "buffers": 20.23,
+              "rss": 383.52
+            },
+            "bytes": 10735165,
+            "previewBytes": 248644,
+            "hash": "f220e9a2d78331a753a4e0b55e4f2f0f5079bd929a5fd88f0c5b2324b492c3e1",
+            "downloadHash": "b7a813db8c51237e683ee2e3e360e1db09a6384ce8233fbf1a3c36ad07a56622"
+          },
+          "repeat": {
+            "ms": 85.7,
+            "gap": 5.2,
+            "preview": 0.1,
+            "indexed": false,
+            "sent": 0,
+            "objectsSent": 0,
+            "dispatch": 0.2,
+            "worker": 82,
+            "before": {
+              "heap": 5.49,
+              "buffers": 20.23,
+              "rss": 384.14
+            },
+            "peak": {
+              "heap": 5.54,
+              "buffers": 20.23,
+              "rss": 395.94
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 5.5,
+              "buffers": 20.23,
+              "rss": 395.86
+            },
+            "bytes": 10735165,
+            "previewBytes": 248644,
+            "hash": "f220e9a2d78331a753a4e0b55e4f2f0f5079bd929a5fd88f0c5b2324b492c3e1",
+            "downloadHash": "b7a813db8c51237e683ee2e3e360e1db09a6384ce8233fbf1a3c36ad07a56622"
+          },
+          "move": {
+            "ms": 125.3,
+            "gap": 13.1,
+            "painted": 2,
+            "encode": 17.6,
+            "preview": 25.3,
+            "indexed": true,
+            "sent": 0,
+            "objectsSent": 1,
+            "dispatch": 0.1,
+            "worker": 88.5,
+            "before": {
+              "heap": 5.53,
+              "buffers": 20.23,
+              "rss": 396.38
+            },
+            "peak": {
+              "heap": 5.61,
+              "buffers": 21.02,
+              "rss": 404.1
+            },
+            "samples": 5,
+            "retained": {
+              "heap": 5.55,
+              "buffers": 20.23,
+              "rss": 342.66
+            },
+            "bytes": 10737782,
+            "previewBytes": 251257,
+            "hash": "0290a2c3c307ac54eb44b0f828e14c095d84ffc9496ad41fee63320277c42031",
+            "downloadHash": "d13c40171079840ab51f1aa5f0a0f2521c90e0c346ca26b192002545c9816eb2"
+          },
+          "samePixels": true,
+          "coldHash": "d13c40171079840ab51f1aa5f0a0f2521c90e0c346ca26b192002545c9816eb2"
+        },
+        {
+          "format": "json",
+          "run": 2,
+          "open": {
+            "ms": 414,
+            "gap": 357.6,
+            "commit": 375.2,
+            "render": 38.6,
+            "frame": 34.4,
+            "before": {
+              "heap": 5.08,
+              "buffers": 9.44,
+              "rss": 275.44
+            },
+            "peak": {
+              "heap": 18.91,
+              "buffers": 56.11,
+              "rss": 375.09
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 18.52,
+              "buffers": 9.44,
+              "rss": 327.93
+            }
+          },
+          "save": {
+            "ms": 221.5,
+            "gap": 221.5,
+            "before": {
+              "heap": 18.51,
+              "buffers": 9.44,
+              "rss": 327.93
+            },
+            "peak": {
+              "heap": 45.45,
+              "buffers": 9.44,
+              "rss": 421.5
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 18.72,
+              "buffers": 9.44,
+              "rss": 331.46
+            },
+            "bytes": 27962448,
+            "hash": "f220e9a2d78331a753a4e0b55e4f2f0f5079bd929a5fd88f0c5b2324b492c3e1",
+            "downloadHash": "f220e9a2d78331a753a4e0b55e4f2f0f5079bd929a5fd88f0c5b2324b492c3e1"
+          },
+          "repeat": {
+            "ms": 212,
+            "gap": 212,
+            "before": {
+              "heap": 18.74,
+              "buffers": 9.44,
+              "rss": 331.65
+            },
+            "peak": {
+              "heap": 45.44,
+              "buffers": 9.44,
+              "rss": 421.98
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 18.75,
+              "buffers": 9.44,
+              "rss": 331.89
+            },
+            "bytes": 27962448,
+            "hash": "f220e9a2d78331a753a4e0b55e4f2f0f5079bd929a5fd88f0c5b2324b492c3e1",
+            "downloadHash": "f220e9a2d78331a753a4e0b55e4f2f0f5079bd929a5fd88f0c5b2324b492c3e1"
+          },
+          "move": {
+            "ms": 179.7,
+            "gap": 179.7,
+            "before": {
+              "heap": 18.79,
+              "buffers": 9.44,
+              "rss": 332.98
+            },
+            "peak": {
+              "heap": 45.48,
+              "buffers": 9.44,
+              "rss": 423.15
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 18.79,
+              "buffers": 9.44,
+              "rss": 333.13
+            },
+            "bytes": 27962448,
+            "hash": "0290a2c3c307ac54eb44b0f828e14c095d84ffc9496ad41fee63320277c42031",
+            "downloadHash": "0290a2c3c307ac54eb44b0f828e14c095d84ffc9496ad41fee63320277c42031"
+          }
+        },
+        {
+          "format": "json",
+          "run": 3,
+          "open": {
+            "ms": 732.8,
+            "gap": 680.8,
+            "commit": 660.6,
+            "render": 72,
+            "frame": 68.8,
+            "before": {
+              "heap": 5.08,
+              "buffers": 9.44,
+              "rss": 271.75
+            },
+            "peak": {
+              "heap": 19.2,
+              "buffers": 56.11,
+              "rss": 371.7
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 18.71,
+              "buffers": 9.44,
+              "rss": 324.48
+            }
+          },
+          "save": {
+            "ms": 324.7,
+            "gap": 324.7,
+            "before": {
+              "heap": 18.71,
+              "buffers": 9.44,
+              "rss": 324.48
+            },
+            "peak": {
+              "heap": 45.41,
+              "buffers": 9.44,
+              "rss": 380.92
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 18.72,
+              "buffers": 9.44,
+              "rss": 327.53
+            },
+            "bytes": 27962448,
+            "hash": "f220e9a2d78331a753a4e0b55e4f2f0f5079bd929a5fd88f0c5b2324b492c3e1",
+            "downloadHash": "f220e9a2d78331a753a4e0b55e4f2f0f5079bd929a5fd88f0c5b2324b492c3e1"
+          },
+          "repeat": {
+            "ms": 204,
+            "gap": 204,
+            "before": {
+              "heap": 18.74,
+              "buffers": 9.44,
+              "rss": 327.54
+            },
+            "peak": {
+              "heap": 45.44,
+              "buffers": 9.44,
+              "rss": 417.83
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 18.75,
+              "buffers": 9.44,
+              "rss": 327.73
+            },
+            "bytes": 27962448,
+            "hash": "f220e9a2d78331a753a4e0b55e4f2f0f5079bd929a5fd88f0c5b2324b492c3e1",
+            "downloadHash": "f220e9a2d78331a753a4e0b55e4f2f0f5079bd929a5fd88f0c5b2324b492c3e1"
+          },
+          "move": {
+            "ms": 198.4,
+            "gap": 198.4,
+            "before": {
+              "heap": 18.79,
+              "buffers": 9.44,
+              "rss": 328.82
+            },
+            "peak": {
+              "heap": 45.48,
+              "buffers": 9.44,
+              "rss": 403.9
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 18.8,
+              "buffers": 9.44,
+              "rss": 253.51
+            },
+            "bytes": 27962448,
+            "hash": "0290a2c3c307ac54eb44b0f828e14c095d84ffc9496ad41fee63320277c42031",
+            "downloadHash": "0290a2c3c307ac54eb44b0f828e14c095d84ffc9496ad41fee63320277c42031"
+          }
+        },
+        {
+          "format": "package",
+          "run": 3,
+          "open": {
+            "ms": 185.9,
+            "gap": 63.9,
+            "read": 88.7,
+            "commit": 63.6,
+            "render": 33.4,
+            "frame": 32,
+            "before": {
+              "heap": 5.08,
+              "buffers": 9.44,
+              "rss": 272.16
+            },
+            "peak": {
+              "heap": 5.51,
+              "buffers": 30.44,
+              "rss": 348.9
+            },
+            "samples": 5,
+            "retained": {
+              "heap": 5.22,
+              "buffers": 19.44,
+              "rss": 343.57
+            }
+          },
+          "save": {
+            "ms": 164.8,
+            "gap": 28.4,
+            "painted": 2,
+            "encode": 33.7,
+            "preview": 48.4,
+            "indexed": false,
+            "sent": 10485760,
+            "objectsSent": 2,
+            "dispatch": 8.6,
+            "worker": 82.2,
+            "before": {
+              "heap": 5.22,
+              "buffers": 19.44,
+              "rss": 343.58
+            },
+            "peak": {
+              "heap": 5.34,
+              "buffers": 20.23,
+              "rss": 384.74
+            },
+            "samples": 5,
+            "retained": {
+              "heap": 5.27,
+              "buffers": 20.23,
+              "rss": 384.91
+            },
+            "bytes": 10735165,
+            "previewBytes": 248644,
+            "hash": "f220e9a2d78331a753a4e0b55e4f2f0f5079bd929a5fd88f0c5b2324b492c3e1",
+            "downloadHash": "b7a813db8c51237e683ee2e3e360e1db09a6384ce8233fbf1a3c36ad07a56622"
+          },
+          "repeat": {
+            "ms": 74.2,
+            "gap": 4.9,
+            "preview": 0,
+            "indexed": false,
+            "sent": 0,
+            "objectsSent": 0,
+            "dispatch": 0.2,
+            "worker": 70.7,
+            "before": {
+              "heap": 5.49,
+              "buffers": 20.23,
+              "rss": 385.42
+            },
+            "peak": {
+              "heap": 5.54,
+              "buffers": 20.23,
+              "rss": 397.21
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 5.5,
+              "buffers": 20.23,
+              "rss": 397.18
+            },
+            "bytes": 10735165,
+            "previewBytes": 248644,
+            "hash": "f220e9a2d78331a753a4e0b55e4f2f0f5079bd929a5fd88f0c5b2324b492c3e1",
+            "downloadHash": "b7a813db8c51237e683ee2e3e360e1db09a6384ce8233fbf1a3c36ad07a56622"
+          },
+          "move": {
+            "ms": 107.5,
+            "gap": 11,
+            "painted": 2,
+            "encode": 17.9,
+            "preview": 25.9,
+            "indexed": true,
+            "sent": 0,
+            "objectsSent": 1,
+            "dispatch": 0.2,
+            "worker": 70.9,
+            "before": {
+              "heap": 5.53,
+              "buffers": 20.23,
+              "rss": 397.74
+            },
+            "peak": {
+              "heap": 5.61,
+              "buffers": 21.02,
+              "rss": 404.29
+            },
+            "samples": 5,
+            "retained": {
+              "heap": 5.55,
+              "buffers": 20.23,
+              "rss": 403.3
+            },
+            "bytes": 10737782,
+            "previewBytes": 251257,
+            "hash": "0290a2c3c307ac54eb44b0f828e14c095d84ffc9496ad41fee63320277c42031",
+            "downloadHash": "d13c40171079840ab51f1aa5f0a0f2521c90e0c346ca26b192002545c9816eb2"
+          },
+          "samePixels": true,
+          "coldHash": "d13c40171079840ab51f1aa5f0a0f2521c90e0c346ca26b192002545c9816eb2"
+        }
+      ],
+      "hash": "f220e9a2d78331a753a4e0b55e4f2f0f5079bd929a5fd88f0c5b2324b492c3e1",
+      "movedHash": "0290a2c3c307ac54eb44b0f828e14c095d84ffc9496ad41fee63320277c42031"
+    },
+    {
+      "name": "references",
+      "objects": 128,
+      "assets": 1,
+      "originals": 1,
+      "assetHash": "50bccb9895f572f03f735289d04c528b4abe29c92580c2ef9ed9e446a36465eb",
+      "trials": [
+        {
+          "format": "json",
+          "run": 1,
+          "open": {
+            "ms": 257.8,
+            "gap": 241.7,
+            "commit": 219.2,
+            "render": 38.3,
+            "frame": 36.9,
+            "before": {
+              "heap": 5.08,
+              "buffers": 9.44,
+              "rss": 274.49
+            },
+            "peak": {
+              "heap": 19.85,
+              "buffers": 42.79,
+              "rss": 361.83
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 18.78,
+              "buffers": 9.44,
+              "rss": 327.16
+            }
+          },
+          "save": {
+            "ms": 107.4,
+            "gap": 107.4,
+            "before": {
+              "heap": 18.78,
+              "buffers": 9.44,
+              "rss": 327.38
+            },
+            "peak": {
+              "heap": 32.17,
+              "buffers": 9.44,
+              "rss": 390.26
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 18.79,
+              "buffers": 9.44,
+              "rss": 330.46
+            },
+            "bytes": 13995970,
+            "hash": "fe3a91b6c25640851738ed56200226bf0852247092346d85f2e010a1f70fc1f5",
+            "downloadHash": "fe3a91b6c25640851738ed56200226bf0852247092346d85f2e010a1f70fc1f5"
+          },
+          "repeat": {
+            "ms": 88.5,
+            "gap": 88.5,
+            "before": {
+              "heap": 19.01,
+              "buffers": 9.44,
+              "rss": 331.01
+            },
+            "peak": {
+              "heap": 32.4,
+              "buffers": 9.44,
+              "rss": 399.96
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 19.02,
+              "buffers": 9.44,
+              "rss": 331.23
+            },
+            "bytes": 13995970,
+            "hash": "fe3a91b6c25640851738ed56200226bf0852247092346d85f2e010a1f70fc1f5",
+            "downloadHash": "fe3a91b6c25640851738ed56200226bf0852247092346d85f2e010a1f70fc1f5"
+          },
+          "move": {
+            "ms": 85.8,
+            "gap": 85.8,
+            "before": {
+              "heap": 19.22,
+              "buffers": 10.2,
+              "rss": 376.95
+            },
+            "peak": {
+              "heap": 32.6,
+              "buffers": 10.2,
+              "rss": 429.34
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 19.23,
+              "buffers": 10.2,
+              "rss": 362.23
+            },
+            "bytes": 13995970,
+            "hash": "45d0e2ccfd87479bd18326ac608ff2c06d0b89ce7fa8f5c9b5d1ad918e07684e",
+            "downloadHash": "45d0e2ccfd87479bd18326ac608ff2c06d0b89ce7fa8f5c9b5d1ad918e07684e"
+          }
+        },
+        {
+          "format": "package",
+          "run": 1,
+          "open": {
+            "ms": 198.1,
+            "gap": 62.6,
+            "read": 97,
+            "commit": 62.1,
+            "render": 38.9,
+            "frame": 37.9,
+            "before": {
+              "heap": 5.08,
+              "buffers": 9.44,
+              "rss": 271.24
+            },
+            "peak": {
+              "heap": 6.72,
+              "buffers": 42.77,
+              "rss": 346.2
+            },
+            "samples": 6,
+            "retained": {
+              "heap": 5.49,
+              "buffers": 19.44,
+              "rss": 342.51
+            }
+          },
+          "save": {
+            "ms": 164.7,
+            "gap": 22.3,
+            "painted": 128,
+            "encode": 31,
+            "preview": 50.9,
+            "indexed": false,
+            "sent": 10485760,
+            "objectsSent": 128,
+            "dispatch": 7.3,
+            "worker": 87.1,
+            "before": {
+              "heap": 5.49,
+              "buffers": 19.44,
+              "rss": 342.52
+            },
+            "peak": {
+              "heap": 6.25,
+              "buffers": 20.2,
+              "rss": 384.56
+            },
+            "samples": 5,
+            "retained": {
+              "heap": 5.62,
+              "buffers": 20.2,
+              "rss": 384.21
+            },
+            "bytes": 10707127,
+            "previewBytes": 219877,
+            "hash": "fe3a91b6c25640851738ed56200226bf0852247092346d85f2e010a1f70fc1f5",
+            "downloadHash": "e181410c5854eebabad7c419521e4f561aec01946e6974adb877289a0c696608"
+          },
+          "repeat": {
+            "ms": 75.3,
+            "gap": 5,
+            "preview": 0,
+            "indexed": false,
+            "sent": 0,
+            "objectsSent": 0,
+            "dispatch": 0.2,
+            "worker": 71.7,
+            "before": {
+              "heap": 5.84,
+              "buffers": 20.2,
+              "rss": 384.61
+            },
+            "peak": {
+              "heap": 5.89,
+              "buffers": 20.2,
+              "rss": 396.45
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 5.85,
+              "buffers": 20.2,
+              "rss": 396.42
+            },
+            "bytes": 10707127,
+            "previewBytes": 219877,
+            "hash": "fe3a91b6c25640851738ed56200226bf0852247092346d85f2e010a1f70fc1f5",
+            "downloadHash": "e181410c5854eebabad7c419521e4f561aec01946e6974adb877289a0c696608"
+          },
+          "move": {
+            "ms": 99,
+            "gap": 6.3,
+            "painted": 1,
+            "encode": 18.1,
+            "preview": 20.5,
+            "indexed": true,
+            "sent": 0,
+            "objectsSent": 1,
+            "dispatch": 0.2,
+            "worker": 74.6,
+            "before": {
+              "heap": 5.9,
+              "buffers": 20.2,
+              "rss": 397.02
+            },
+            "peak": {
+              "heap": 6.15,
+              "buffers": 21.51,
+              "rss": 413.14
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 5.93,
+              "buffers": 20.2,
+              "rss": 412.87
+            },
+            "bytes": 10707266,
+            "previewBytes": 220012,
+            "hash": "45d0e2ccfd87479bd18326ac608ff2c06d0b89ce7fa8f5c9b5d1ad918e07684e",
+            "downloadHash": "eb7c368c2332382d9f335baadb05ffd018214e724d0bd274f41e1cfb8d7693e9"
+          },
+          "samePixels": true,
+          "coldHash": "eb7c368c2332382d9f335baadb05ffd018214e724d0bd274f41e1cfb8d7693e9"
+        },
+        {
+          "format": "package",
+          "run": 2,
+          "open": {
+            "ms": 189.8,
+            "gap": 63.9,
+            "read": 88.5,
+            "commit": 63.7,
+            "render": 37.5,
+            "frame": 36.3,
+            "before": {
+              "heap": 5.08,
+              "buffers": 9.44,
+              "rss": 269.57
+            },
+            "peak": {
+              "heap": 5.99,
+              "buffers": 30.44,
+              "rss": 348.82
+            },
+            "samples": 6,
+            "retained": {
+              "heap": 5.49,
+              "buffers": 19.44,
+              "rss": 341.04
+            }
+          },
+          "save": {
+            "ms": 162.7,
+            "gap": 21.7,
+            "painted": 128,
+            "encode": 30.3,
+            "preview": 49.6,
+            "indexed": false,
+            "sent": 10485760,
+            "objectsSent": 128,
+            "dispatch": 7.2,
+            "worker": 87.7,
+            "before": {
+              "heap": 5.49,
+              "buffers": 19.44,
+              "rss": 341.05
+            },
+            "peak": {
+              "heap": 6.25,
+              "buffers": 20.2,
+              "rss": 383.63
+            },
+            "samples": 5,
+            "retained": {
+              "heap": 5.62,
+              "buffers": 20.2,
+              "rss": 383.13
+            },
+            "bytes": 10707127,
+            "previewBytes": 219877,
+            "hash": "fe3a91b6c25640851738ed56200226bf0852247092346d85f2e010a1f70fc1f5",
+            "downloadHash": "e181410c5854eebabad7c419521e4f561aec01946e6974adb877289a0c696608"
+          },
+          "repeat": {
+            "ms": 73.6,
+            "gap": 5.1,
+            "preview": 0,
+            "indexed": false,
+            "sent": 0,
+            "objectsSent": 0,
+            "dispatch": 0.1,
+            "worker": 70.4,
+            "before": {
+              "heap": 5.84,
+              "buffers": 20.2,
+              "rss": 383.48
+            },
+            "peak": {
+              "heap": 5.89,
+              "buffers": 20.2,
+              "rss": 395.06
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 5.85,
+              "buffers": 20.2,
+              "rss": 394.98
+            },
+            "bytes": 10707127,
+            "previewBytes": 219877,
+            "hash": "fe3a91b6c25640851738ed56200226bf0852247092346d85f2e010a1f70fc1f5",
+            "downloadHash": "e181410c5854eebabad7c419521e4f561aec01946e6974adb877289a0c696608"
+          },
+          "move": {
+            "ms": 100.3,
+            "gap": 12.2,
+            "painted": 1,
+            "encode": 17,
+            "preview": 19.4,
+            "indexed": true,
+            "sent": 0,
+            "objectsSent": 1,
+            "dispatch": 0,
+            "worker": 70.1,
+            "before": {
+              "heap": 5.9,
+              "buffers": 20.2,
+              "rss": 395.47
+            },
+            "peak": {
+              "heap": 6.15,
+              "buffers": 21.51,
+              "rss": 403.98
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 5.93,
+              "buffers": 20.2,
+              "rss": 401.32
+            },
+            "bytes": 10707266,
+            "previewBytes": 220012,
+            "hash": "45d0e2ccfd87479bd18326ac608ff2c06d0b89ce7fa8f5c9b5d1ad918e07684e",
+            "downloadHash": "eb7c368c2332382d9f335baadb05ffd018214e724d0bd274f41e1cfb8d7693e9"
+          },
+          "samePixels": true,
+          "coldHash": "eb7c368c2332382d9f335baadb05ffd018214e724d0bd274f41e1cfb8d7693e9"
+        },
+        {
+          "format": "json",
+          "run": 2,
+          "open": {
+            "ms": 253.5,
+            "gap": 233.5,
+            "commit": 215.8,
+            "render": 37.7,
+            "frame": 36.2,
+            "before": {
+              "heap": 5.08,
+              "buffers": 9.44,
+              "rss": 270.21
+            },
+            "peak": {
+              "heap": 19.86,
+              "buffers": 42.79,
+              "rss": 357.69
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 18.78,
+              "buffers": 9.44,
+              "rss": 323.27
+            }
+          },
+          "save": {
+            "ms": 98.3,
+            "gap": 98.3,
+            "before": {
+              "heap": 18.78,
+              "buffers": 9.44,
+              "rss": 323.27
+            },
+            "peak": {
+              "heap": 32.17,
+              "buffers": 9.44,
+              "rss": 386.92
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 18.79,
+              "buffers": 9.44,
+              "rss": 326.51
+            },
+            "bytes": 13995970,
+            "hash": "fe3a91b6c25640851738ed56200226bf0852247092346d85f2e010a1f70fc1f5",
+            "downloadHash": "fe3a91b6c25640851738ed56200226bf0852247092346d85f2e010a1f70fc1f5"
+          },
+          "repeat": {
+            "ms": 82.5,
+            "gap": 82.5,
+            "before": {
+              "heap": 19.01,
+              "buffers": 9.44,
+              "rss": 327.06
+            },
+            "peak": {
+              "heap": 32.4,
+              "buffers": 9.44,
+              "rss": 393.86
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 19.01,
+              "buffers": 9.44,
+              "rss": 327.29
+            },
+            "bytes": 13995970,
+            "hash": "fe3a91b6c25640851738ed56200226bf0852247092346d85f2e010a1f70fc1f5",
+            "downloadHash": "fe3a91b6c25640851738ed56200226bf0852247092346d85f2e010a1f70fc1f5"
+          },
+          "move": {
+            "ms": 79.4,
+            "gap": 79.4,
+            "before": {
+              "heap": 19.07,
+              "buffers": 9.44,
+              "rss": 328.06
+            },
+            "peak": {
+              "heap": 32.46,
+              "buffers": 9.44,
+              "rss": 394.95
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 19.08,
+              "buffers": 9.44,
+              "rss": 328.19
+            },
+            "bytes": 13995970,
+            "hash": "45d0e2ccfd87479bd18326ac608ff2c06d0b89ce7fa8f5c9b5d1ad918e07684e",
+            "downloadHash": "45d0e2ccfd87479bd18326ac608ff2c06d0b89ce7fa8f5c9b5d1ad918e07684e"
+          }
+        },
+        {
+          "format": "json",
+          "run": 3,
+          "open": {
+            "ms": 249.7,
+            "gap": 233.7,
+            "commit": 212.8,
+            "render": 36.8,
+            "frame": 35.2,
+            "before": {
+              "heap": 5.08,
+              "buffers": 9.44,
+              "rss": 274.34
+            },
+            "peak": {
+              "heap": 19.85,
+              "buffers": 42.79,
+              "rss": 361.8
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 18.78,
+              "buffers": 9.44,
+              "rss": 327.2
+            }
+          },
+          "save": {
+            "ms": 97.7,
+            "gap": 97.7,
+            "before": {
+              "heap": 18.78,
+              "buffers": 9.44,
+              "rss": 327.21
+            },
+            "peak": {
+              "heap": 32.17,
+              "buffers": 9.44,
+              "rss": 392.93
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 18.79,
+              "buffers": 9.44,
+              "rss": 330.55
+            },
+            "bytes": 13995970,
+            "hash": "fe3a91b6c25640851738ed56200226bf0852247092346d85f2e010a1f70fc1f5",
+            "downloadHash": "fe3a91b6c25640851738ed56200226bf0852247092346d85f2e010a1f70fc1f5"
+          },
+          "repeat": {
+            "ms": 81.2,
+            "gap": 81.2,
+            "before": {
+              "heap": 19.01,
+              "buffers": 9.44,
+              "rss": 331.03
+            },
+            "peak": {
+              "heap": 32.4,
+              "buffers": 9.44,
+              "rss": 397.82
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 19.01,
+              "buffers": 9.44,
+              "rss": 331.25
+            },
+            "bytes": 13995970,
+            "hash": "fe3a91b6c25640851738ed56200226bf0852247092346d85f2e010a1f70fc1f5",
+            "downloadHash": "fe3a91b6c25640851738ed56200226bf0852247092346d85f2e010a1f70fc1f5"
+          },
+          "move": {
+            "ms": 79.9,
+            "gap": 79.9,
+            "before": {
+              "heap": 19.07,
+              "buffers": 9.44,
+              "rss": 331.98
+            },
+            "peak": {
+              "heap": 32.45,
+              "buffers": 9.44,
+              "rss": 398.88
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 19.08,
+              "buffers": 9.44,
+              "rss": 332.11
+            },
+            "bytes": 13995970,
+            "hash": "45d0e2ccfd87479bd18326ac608ff2c06d0b89ce7fa8f5c9b5d1ad918e07684e",
+            "downloadHash": "45d0e2ccfd87479bd18326ac608ff2c06d0b89ce7fa8f5c9b5d1ad918e07684e"
+          }
+        },
+        {
+          "format": "package",
+          "run": 3,
+          "open": {
+            "ms": 181.6,
+            "gap": 52.5,
+            "read": 82.7,
+            "commit": 61.5,
+            "render": 37.1,
+            "frame": 35.9,
+            "before": {
+              "heap": 5.08,
+              "buffers": 9.44,
+              "rss": 272.59
+            },
+            "peak": {
+              "heap": 5.99,
+              "buffers": 30.44,
+              "rss": 347.44
+            },
+            "samples": 5,
+            "retained": {
+              "heap": 5.49,
+              "buffers": 19.44,
+              "rss": 343.37
+            }
+          },
+          "save": {
+            "ms": 170.7,
+            "gap": 26.2,
+            "painted": 128,
+            "encode": 32.1,
+            "preview": 51.3,
+            "indexed": false,
+            "sent": 10485760,
+            "objectsSent": 128,
+            "dispatch": 7.7,
+            "worker": 85.7,
+            "before": {
+              "heap": 5.49,
+              "buffers": 19.44,
+              "rss": 343.38
+            },
+            "peak": {
+              "heap": 6.25,
+              "buffers": 20.2,
+              "rss": 385.61
+            },
+            "samples": 6,
+            "retained": {
+              "heap": 5.62,
+              "buffers": 20.2,
+              "rss": 385.15
+            },
+            "bytes": 10707127,
+            "previewBytes": 219877,
+            "hash": "fe3a91b6c25640851738ed56200226bf0852247092346d85f2e010a1f70fc1f5",
+            "downloadHash": "e181410c5854eebabad7c419521e4f561aec01946e6974adb877289a0c696608"
+          },
+          "repeat": {
+            "ms": 74.2,
+            "gap": 4.7,
+            "preview": 0,
+            "indexed": false,
+            "sent": 0,
+            "objectsSent": 0,
+            "dispatch": 0.1,
+            "worker": 70.7,
+            "before": {
+              "heap": 5.84,
+              "buffers": 20.2,
+              "rss": 385.63
+            },
+            "peak": {
+              "heap": 5.89,
+              "buffers": 20.2,
+              "rss": 397.35
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 5.85,
+              "buffers": 20.2,
+              "rss": 397.27
+            },
+            "bytes": 10707127,
+            "previewBytes": 219877,
+            "hash": "fe3a91b6c25640851738ed56200226bf0852247092346d85f2e010a1f70fc1f5",
+            "downloadHash": "e181410c5854eebabad7c419521e4f561aec01946e6974adb877289a0c696608"
+          },
+          "move": {
+            "ms": 101.1,
+            "gap": 12.8,
+            "painted": 1,
+            "encode": 17.2,
+            "preview": 19.6,
+            "indexed": true,
+            "sent": 0,
+            "objectsSent": 1,
+            "dispatch": 0.2,
+            "worker": 71,
+            "before": {
+              "heap": 5.9,
+              "buffers": 20.2,
+              "rss": 397.91
+            },
+            "peak": {
+              "heap": 6.15,
+              "buffers": 21.51,
+              "rss": 407.24
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 5.93,
+              "buffers": 20.2,
+              "rss": 403.79
+            },
+            "bytes": 10707266,
+            "previewBytes": 220012,
+            "hash": "45d0e2ccfd87479bd18326ac608ff2c06d0b89ce7fa8f5c9b5d1ad918e07684e",
+            "downloadHash": "eb7c368c2332382d9f335baadb05ffd018214e724d0bd274f41e1cfb8d7693e9"
+          },
+          "samePixels": true,
+          "coldHash": "eb7c368c2332382d9f335baadb05ffd018214e724d0bd274f41e1cfb8d7693e9"
+        }
+      ],
+      "hash": "fe3a91b6c25640851738ed56200226bf0852247092346d85f2e010a1f70fc1f5",
+      "movedHash": "45d0e2ccfd87479bd18326ac608ff2c06d0b89ce7fa8f5c9b5d1ad918e07684e"
+    },
+    {
+      "name": "photo",
+      "objects": 1,
+      "assets": 1,
+      "originals": 1,
+      "assetHash": "50bccb9895f572f03f735289d04c528b4abe29c92580c2ef9ed9e446a36465eb",
+      "trials": [
+        {
+          "format": "json",
+          "run": 1,
+          "open": {
+            "ms": 249.2,
+            "gap": 233.2,
+            "commit": 210.8,
+            "render": 38.2,
+            "frame": 34.1,
+            "before": {
+              "heap": 5.08,
+              "buffers": 9.44,
+              "rss": 272.72
+            },
+            "peak": {
+              "heap": 18.9,
+              "buffers": 42.77,
+              "rss": 358.83
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 18.51,
+              "buffers": 9.44,
+              "rss": 325.11
+            }
+          },
+          "save": {
+            "ms": 98.6,
+            "gap": 98.6,
+            "before": {
+              "heap": 18.51,
+              "buffers": 9.44,
+              "rss": 325.13
+            },
+            "peak": {
+              "heap": 31.87,
+              "buffers": 9.44,
+              "rss": 390.09
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 18.52,
+              "buffers": 9.44,
+              "rss": 328.38
+            },
+            "bytes": 13981289,
+            "hash": "adea9166dbdc4265d4a5cb30e6a4f871abc4f2d955f6a842f788cc0792cae991",
+            "downloadHash": "adea9166dbdc4265d4a5cb30e6a4f871abc4f2d955f6a842f788cc0792cae991"
+          },
+          "repeat": {
+            "ms": 80.8,
+            "gap": 80.8,
+            "before": {
+              "heap": 18.72,
+              "buffers": 9.44,
+              "rss": 328.86
+            },
+            "peak": {
+              "heap": 32.11,
+              "buffers": 9.44,
+              "rss": 395.57
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 18.75,
+              "buffers": 9.44,
+              "rss": 328.98
+            },
+            "bytes": 13981289,
+            "hash": "adea9166dbdc4265d4a5cb30e6a4f871abc4f2d955f6a842f788cc0792cae991",
+            "downloadHash": "adea9166dbdc4265d4a5cb30e6a4f871abc4f2d955f6a842f788cc0792cae991"
+          },
+          "move": {
+            "ms": 84.9,
+            "gap": 84.9,
+            "before": {
+              "heap": 18.85,
+              "buffers": 10.24,
+              "rss": 374.98
+            },
+            "peak": {
+              "heap": 32.21,
+              "buffers": 10.24,
+              "rss": 441.8
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 18.85,
+              "buffers": 10.24,
+              "rss": 375.11
+            },
+            "bytes": 13981289,
+            "hash": "609c345963c7ca8633be51783d607df6673aafbce5a9c4b741ea2f8cf92f57e2",
+            "downloadHash": "609c345963c7ca8633be51783d607df6673aafbce5a9c4b741ea2f8cf92f57e2"
+          }
+        },
+        {
+          "format": "package",
+          "run": 1,
+          "open": {
+            "ms": 177.1,
+            "gap": 49,
+            "read": 83.5,
+            "commit": 60.6,
+            "render": 32.9,
+            "frame": 31.4,
+            "before": {
+              "heap": 5.08,
+              "buffers": 9.44,
+              "rss": 270.45
+            },
+            "peak": {
+              "heap": 5.5,
+              "buffers": 30.44,
+              "rss": 343.97
+            },
+            "samples": 5,
+            "retained": {
+              "heap": 5.22,
+              "buffers": 19.44,
+              "rss": 340.6
+            }
+          },
+          "save": {
+            "ms": 162.4,
+            "gap": 25.4,
+            "painted": 1,
+            "encode": 34.9,
+            "preview": 49.8,
+            "indexed": false,
+            "sent": 10485760,
+            "objectsSent": 1,
+            "dispatch": 7.7,
+            "worker": 79.7,
+            "before": {
+              "heap": 5.22,
+              "buffers": 19.44,
+              "rss": 340.6
+            },
+            "peak": {
+              "heap": 5.33,
+              "buffers": 20.24,
+              "rss": 382.32
+            },
+            "samples": 5,
+            "retained": {
+              "heap": 5.27,
+              "buffers": 20.24,
+              "rss": 382.46
+            },
+            "bytes": 10747783,
+            "previewBytes": 261289,
+            "hash": "adea9166dbdc4265d4a5cb30e6a4f871abc4f2d955f6a842f788cc0792cae991",
+            "downloadHash": "e455b4d346b9f16db44938ad0738407cc1e2d85cec7a6e74705e702e407a922d"
+          },
+          "repeat": {
+            "ms": 74,
+            "gap": 4.9,
+            "preview": 0,
+            "indexed": false,
+            "sent": 0,
+            "objectsSent": 0,
+            "dispatch": 0.3,
+            "worker": 70.4,
+            "before": {
+              "heap": 5.49,
+              "buffers": 20.24,
+              "rss": 383.03
+            },
+            "peak": {
+              "heap": 5.53,
+              "buffers": 20.24,
+              "rss": 394.8
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 5.5,
+              "buffers": 20.24,
+              "rss": 394.73
+            },
+            "bytes": 10747783,
+            "previewBytes": 261289,
+            "hash": "adea9166dbdc4265d4a5cb30e6a4f871abc4f2d955f6a842f788cc0792cae991",
+            "downloadHash": "e455b4d346b9f16db44938ad0738407cc1e2d85cec7a6e74705e702e407a922d"
+          },
+          "move": {
+            "ms": 106.9,
+            "gap": 10.2,
+            "painted": 1,
+            "encode": 18,
+            "preview": 24.9,
+            "indexed": true,
+            "sent": 0,
+            "objectsSent": 1,
+            "dispatch": 0.2,
+            "worker": 70.9,
+            "before": {
+              "heap": 5.53,
+              "buffers": 20.24,
+              "rss": 395.3
+            },
+            "peak": {
+              "heap": 5.6,
+              "buffers": 21.04,
+              "rss": 401.08
+            },
+            "samples": 5,
+            "retained": {
+              "heap": 5.55,
+              "buffers": 20.24,
+              "rss": 400.68
+            },
+            "bytes": 10747778,
+            "previewBytes": 261284,
+            "hash": "609c345963c7ca8633be51783d607df6673aafbce5a9c4b741ea2f8cf92f57e2",
+            "downloadHash": "894288a3d6916d383861b1799ae77b81b54baea8e9219d56403879ddfa50c38a"
+          },
+          "samePixels": true,
+          "coldHash": "894288a3d6916d383861b1799ae77b81b54baea8e9219d56403879ddfa50c38a"
+        },
+        {
+          "format": "package",
+          "run": 2,
+          "open": {
+            "ms": 177.1,
+            "gap": 50,
+            "read": 83.8,
+            "commit": 60.8,
+            "render": 32.4,
+            "frame": 31.2,
+            "before": {
+              "heap": 5.08,
+              "buffers": 9.44,
+              "rss": 273.15
+            },
+            "peak": {
+              "heap": 5.5,
+              "buffers": 30.44,
+              "rss": 347.64
+            },
+            "samples": 5,
+            "retained": {
+              "heap": 5.22,
+              "buffers": 19.44,
+              "rss": 343.34
+            }
+          },
+          "save": {
+            "ms": 158.9,
+            "gap": 26.1,
+            "painted": 1,
+            "encode": 33.4,
+            "preview": 48.2,
+            "indexed": false,
+            "sent": 10485760,
+            "objectsSent": 1,
+            "dispatch": 7.3,
+            "worker": 78.5,
+            "before": {
+              "heap": 5.22,
+              "buffers": 19.44,
+              "rss": 343.36
+            },
+            "peak": {
+              "heap": 5.33,
+              "buffers": 20.24,
+              "rss": 384.26
+            },
+            "samples": 5,
+            "retained": {
+              "heap": 5.27,
+              "buffers": 20.24,
+              "rss": 384.44
+            },
+            "bytes": 10747783,
+            "previewBytes": 261289,
+            "hash": "adea9166dbdc4265d4a5cb30e6a4f871abc4f2d955f6a842f788cc0792cae991",
+            "downloadHash": "e455b4d346b9f16db44938ad0738407cc1e2d85cec7a6e74705e702e407a922d"
+          },
+          "repeat": {
+            "ms": 71.8,
+            "gap": 5.2,
+            "preview": 0,
+            "indexed": false,
+            "sent": 0,
+            "objectsSent": 0,
+            "dispatch": 0.2,
+            "worker": 68.3,
+            "before": {
+              "heap": 5.49,
+              "buffers": 20.24,
+              "rss": 385.04
+            },
+            "peak": {
+              "heap": 5.53,
+              "buffers": 20.24,
+              "rss": 396.88
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 5.5,
+              "buffers": 20.24,
+              "rss": 396.8
+            },
+            "bytes": 10747783,
+            "previewBytes": 261289,
+            "hash": "adea9166dbdc4265d4a5cb30e6a4f871abc4f2d955f6a842f788cc0792cae991",
+            "downloadHash": "e455b4d346b9f16db44938ad0738407cc1e2d85cec7a6e74705e702e407a922d"
+          },
+          "move": {
+            "ms": 98.9,
+            "gap": 9.3,
+            "painted": 1,
+            "encode": 18,
+            "preview": 24.7,
+            "indexed": true,
+            "sent": 0,
+            "objectsSent": 1,
+            "dispatch": 0.1,
+            "worker": 70.3,
+            "before": {
+              "heap": 5.53,
+              "buffers": 20.24,
+              "rss": 397.25
+            },
+            "peak": {
+              "heap": 5.6,
+              "buffers": 21.04,
+              "rss": 403.47
+            },
+            "samples": 5,
+            "retained": {
+              "heap": 5.55,
+              "buffers": 20.24,
+              "rss": 402.67
+            },
+            "bytes": 10747778,
+            "previewBytes": 261284,
+            "hash": "609c345963c7ca8633be51783d607df6673aafbce5a9c4b741ea2f8cf92f57e2",
+            "downloadHash": "894288a3d6916d383861b1799ae77b81b54baea8e9219d56403879ddfa50c38a"
+          },
+          "samePixels": true,
+          "coldHash": "894288a3d6916d383861b1799ae77b81b54baea8e9219d56403879ddfa50c38a"
+        },
+        {
+          "format": "json",
+          "run": 2,
+          "open": {
+            "ms": 242.6,
+            "gap": 226.6,
+            "commit": 206.1,
+            "render": 36.3,
+            "frame": 31.8,
+            "before": {
+              "heap": 5.08,
+              "buffers": 9.44,
+              "rss": 270.1
+            },
+            "peak": {
+              "heap": 18.9,
+              "buffers": 42.77,
+              "rss": 356.09
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 18.51,
+              "buffers": 9.44,
+              "rss": 322.29
+            }
+          },
+          "save": {
+            "ms": 95.7,
+            "gap": 95.7,
+            "before": {
+              "heap": 18.51,
+              "buffers": 9.44,
+              "rss": 322.29
+            },
+            "peak": {
+              "heap": 31.87,
+              "buffers": 9.44,
+              "rss": 389
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 18.52,
+              "buffers": 9.44,
+              "rss": 325.57
+            },
+            "bytes": 13981289,
+            "hash": "adea9166dbdc4265d4a5cb30e6a4f871abc4f2d955f6a842f788cc0792cae991",
+            "downloadHash": "adea9166dbdc4265d4a5cb30e6a4f871abc4f2d955f6a842f788cc0792cae991"
+          },
+          "repeat": {
+            "ms": 80.6,
+            "gap": 80.6,
+            "before": {
+              "heap": 18.74,
+              "buffers": 9.44,
+              "rss": 326.08
+            },
+            "peak": {
+              "heap": 32.11,
+              "buffers": 9.44,
+              "rss": 392.79
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 18.75,
+              "buffers": 9.44,
+              "rss": 326.18
+            },
+            "bytes": 13981289,
+            "hash": "adea9166dbdc4265d4a5cb30e6a4f871abc4f2d955f6a842f788cc0792cae991",
+            "downloadHash": "adea9166dbdc4265d4a5cb30e6a4f871abc4f2d955f6a842f788cc0792cae991"
+          },
+          "move": {
+            "ms": 81.6,
+            "gap": 81.6,
+            "before": {
+              "heap": 18.78,
+              "buffers": 9.44,
+              "rss": 326.8
+            },
+            "peak": {
+              "heap": 32.14,
+              "buffers": 9.44,
+              "rss": 393.59
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 18.78,
+              "buffers": 9.44,
+              "rss": 326.89
+            },
+            "bytes": 13981289,
+            "hash": "609c345963c7ca8633be51783d607df6673aafbce5a9c4b741ea2f8cf92f57e2",
+            "downloadHash": "609c345963c7ca8633be51783d607df6673aafbce5a9c4b741ea2f8cf92f57e2"
+          }
+        },
+        {
+          "format": "json",
+          "run": 3,
+          "open": {
+            "ms": 238.8,
+            "gap": 222.8,
+            "commit": 204.7,
+            "render": 34,
+            "frame": 30.4,
+            "before": {
+              "heap": 5.08,
+              "buffers": 9.44,
+              "rss": 270.01
+            },
+            "peak": {
+              "heap": 18.9,
+              "buffers": 42.77,
+              "rss": 356
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 18.51,
+              "buffers": 9.44,
+              "rss": 322.36
+            }
+          },
+          "save": {
+            "ms": 98.8,
+            "gap": 98.8,
+            "before": {
+              "heap": 18.51,
+              "buffers": 9.44,
+              "rss": 322.37
+            },
+            "peak": {
+              "heap": 31.87,
+              "buffers": 9.44,
+              "rss": 388.39
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 18.52,
+              "buffers": 9.44,
+              "rss": 325.63
+            },
+            "bytes": 13981289,
+            "hash": "adea9166dbdc4265d4a5cb30e6a4f871abc4f2d955f6a842f788cc0792cae991",
+            "downloadHash": "adea9166dbdc4265d4a5cb30e6a4f871abc4f2d955f6a842f788cc0792cae991"
+          },
+          "repeat": {
+            "ms": 80.7,
+            "gap": 80.7,
+            "before": {
+              "heap": 18.74,
+              "buffers": 9.44,
+              "rss": 326.17
+            },
+            "peak": {
+              "heap": 32.11,
+              "buffers": 9.44,
+              "rss": 392.88
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 18.75,
+              "buffers": 9.44,
+              "rss": 326.27
+            },
+            "bytes": 13981289,
+            "hash": "adea9166dbdc4265d4a5cb30e6a4f871abc4f2d955f6a842f788cc0792cae991",
+            "downloadHash": "adea9166dbdc4265d4a5cb30e6a4f871abc4f2d955f6a842f788cc0792cae991"
+          },
+          "move": {
+            "ms": 79.9,
+            "gap": 79.9,
+            "before": {
+              "heap": 18.78,
+              "buffers": 9.44,
+              "rss": 326.84
+            },
+            "peak": {
+              "heap": 32.14,
+              "buffers": 9.44,
+              "rss": 393.64
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 18.78,
+              "buffers": 9.44,
+              "rss": 326.94
+            },
+            "bytes": 13981289,
+            "hash": "609c345963c7ca8633be51783d607df6673aafbce5a9c4b741ea2f8cf92f57e2",
+            "downloadHash": "609c345963c7ca8633be51783d607df6673aafbce5a9c4b741ea2f8cf92f57e2"
+          }
+        },
+        {
+          "format": "package",
+          "run": 3,
+          "open": {
+            "ms": 178.3,
+            "gap": 61.7,
+            "read": 85.9,
+            "commit": 60.1,
+            "render": 32.2,
+            "frame": 30.9,
+            "before": {
+              "heap": 5.08,
+              "buffers": 9.44,
+              "rss": 272.42
+            },
+            "peak": {
+              "heap": 5.5,
+              "buffers": 30.44,
+              "rss": 345.73
+            },
+            "samples": 5,
+            "retained": {
+              "heap": 5.22,
+              "buffers": 19.44,
+              "rss": 342.47
+            }
+          },
+          "save": {
+            "ms": 153.5,
+            "gap": 21.3,
+            "painted": 1,
+            "encode": 33.4,
+            "preview": 48.6,
+            "indexed": false,
+            "sent": 10485760,
+            "objectsSent": 1,
+            "dispatch": 7.2,
+            "worker": 78.7,
+            "before": {
+              "heap": 5.22,
+              "buffers": 19.44,
+              "rss": 342.47
+            },
+            "peak": {
+              "heap": 5.33,
+              "buffers": 20.24,
+              "rss": 383.86
+            },
+            "samples": 5,
+            "retained": {
+              "heap": 5.27,
+              "buffers": 20.24,
+              "rss": 383.97
+            },
+            "bytes": 10747783,
+            "previewBytes": 261289,
+            "hash": "adea9166dbdc4265d4a5cb30e6a4f871abc4f2d955f6a842f788cc0792cae991",
+            "downloadHash": "e455b4d346b9f16db44938ad0738407cc1e2d85cec7a6e74705e702e407a922d"
+          },
+          "repeat": {
+            "ms": 75.6,
+            "gap": 5.3,
+            "preview": 0,
+            "indexed": false,
+            "sent": 0,
+            "objectsSent": 0,
+            "dispatch": 0.2,
+            "worker": 72.1,
+            "before": {
+              "heap": 5.49,
+              "buffers": 20.24,
+              "rss": 384.43
+            },
+            "peak": {
+              "heap": 5.53,
+              "buffers": 20.24,
+              "rss": 396.24
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 5.5,
+              "buffers": 20.24,
+              "rss": 396.16
+            },
+            "bytes": 10747783,
+            "previewBytes": 261289,
+            "hash": "adea9166dbdc4265d4a5cb30e6a4f871abc4f2d955f6a842f788cc0792cae991",
+            "downloadHash": "e455b4d346b9f16db44938ad0738407cc1e2d85cec7a6e74705e702e407a922d"
+          },
+          "move": {
+            "ms": 99.4,
+            "gap": 9.6,
+            "painted": 1,
+            "encode": 19,
+            "preview": 25.9,
+            "indexed": true,
+            "sent": 0,
+            "objectsSent": 1,
+            "dispatch": 0.1,
+            "worker": 70,
+            "before": {
+              "heap": 5.53,
+              "buffers": 20.24,
+              "rss": 396.68
+            },
+            "peak": {
+              "heap": 5.6,
+              "buffers": 21.04,
+              "rss": 403.18
+            },
+            "samples": 5,
+            "retained": {
+              "heap": 5.55,
+              "buffers": 20.24,
+              "rss": 402.14
+            },
+            "bytes": 10747778,
+            "previewBytes": 261284,
+            "hash": "609c345963c7ca8633be51783d607df6673aafbce5a9c4b741ea2f8cf92f57e2",
+            "downloadHash": "894288a3d6916d383861b1799ae77b81b54baea8e9219d56403879ddfa50c38a"
+          },
+          "burst": {
+            "count": 20,
+            "ms": 2924.5,
+            "gap": 17.7,
+            "before": {
+              "heap": 5.55,
+              "buffers": 20.24,
+              "rss": 402.14
+            },
+            "peak": {
+              "heap": 5.96,
+              "buffers": 20.24,
+              "rss": 424.01
+            },
+            "samples": 50,
+            "retained": {
+              "heap": 5.64,
+              "buffers": 20.24,
+              "rss": 423.15
+            }
+          },
+          "settled": {
+            "heap": 5.63,
+            "buffers": 20.24,
+            "rss": 420.4
+          },
+          "samePixels": true,
+          "coldHash": "894288a3d6916d383861b1799ae77b81b54baea8e9219d56403879ddfa50c38a"
+        }
+      ],
+      "hash": "adea9166dbdc4265d4a5cb30e6a4f871abc4f2d955f6a842f788cc0792cae991",
+      "movedHash": "609c345963c7ca8633be51783d607df6673aafbce5a9c4b741ea2f8cf92f57e2"
+    },
+    {
+      "name": "bloom",
+      "objects": 17,
+      "assets": 0,
+      "originals": 0,
+      "assetHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "trials": [
+        {
+          "format": "json",
+          "run": 1,
+          "open": {
+            "ms": 82.1,
+            "gap": 82.1,
+            "commit": 6.4,
+            "render": 75.5,
+            "frame": 74.4,
+            "before": {
+              "heap": 5.08,
+              "buffers": 9.44,
+              "rss": 271.7
+            },
+            "peak": {
+              "heap": 6.17,
+              "buffers": 9.46,
+              "rss": 278.48
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 5.57,
+              "buffers": 9.44,
+              "rss": 278.12
+            }
+          },
+          "save": {
+            "ms": 16.6,
+            "gap": 16.6,
+            "before": {
+              "heap": 5.57,
+              "buffers": 9.44,
+              "rss": 278.13
+            },
+            "peak": {
+              "heap": 5.64,
+              "buffers": 9.44,
+              "rss": 281.29
+            },
+            "samples": 3,
+            "retained": {
+              "heap": 5.57,
+              "buffers": 9.44,
+              "rss": 281.23
+            },
+            "bytes": 15569,
+            "hash": "5073a9ce6d28f0201a934c5c1bdc811e51d43a776f70cbfddea7c7f09d164e22",
+            "downloadHash": "5073a9ce6d28f0201a934c5c1bdc811e51d43a776f70cbfddea7c7f09d164e22"
+          },
+          "repeat": {
+            "ms": 2,
+            "gap": 2,
+            "before": {
+              "heap": 5.57,
+              "buffers": 9.44,
+              "rss": 281.24
+            },
+            "peak": {
+              "heap": 5.66,
+              "buffers": 9.44,
+              "rss": 281.62
+            },
+            "samples": 3,
+            "retained": {
+              "heap": 5.58,
+              "buffers": 9.44,
+              "rss": 281.53
+            },
+            "bytes": 15569,
+            "hash": "5073a9ce6d28f0201a934c5c1bdc811e51d43a776f70cbfddea7c7f09d164e22",
+            "downloadHash": "5073a9ce6d28f0201a934c5c1bdc811e51d43a776f70cbfddea7c7f09d164e22"
+          },
+          "move": {
+            "ms": 1.5,
+            "gap": 1.5,
+            "before": {
+              "heap": 6.05,
+              "buffers": 10.01,
+              "rss": 304.38
+            },
+            "peak": {
+              "heap": 6.15,
+              "buffers": 10.01,
+              "rss": 304.59
+            },
+            "samples": 3,
+            "retained": {
+              "heap": 6.08,
+              "buffers": 10.01,
+              "rss": 304.49
+            },
+            "bytes": 15569,
+            "hash": "7d68fbff5b3061876e8813d72095b6e60dcb5436db44a75b836ebb5b2dde4d0d",
+            "downloadHash": "7d68fbff5b3061876e8813d72095b6e60dcb5436db44a75b836ebb5b2dde4d0d"
+          }
+        },
+        {
+          "format": "package",
+          "run": 1,
+          "open": {
+            "ms": 114.8,
+            "gap": 71,
+            "read": 36.6,
+            "commit": 7.1,
+            "render": 70.9,
+            "frame": 69.9,
+            "before": {
+              "heap": 5.08,
+              "buffers": 9.44,
+              "rss": 272.03
+            },
+            "peak": {
+              "heap": 6.23,
+              "buffers": 9.44,
+              "rss": 289.18
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 5.6,
+              "buffers": 9.44,
+              "rss": 289.2
+            }
+          },
+          "save": {
+            "ms": 66.9,
+            "gap": 18.8,
+            "painted": 17,
+            "encode": 21.4,
+            "preview": 37.8,
+            "indexed": false,
+            "sent": 0,
+            "objectsSent": 17,
+            "dispatch": 0.4,
+            "worker": 10.6,
+            "before": {
+              "heap": 5.6,
+              "buffers": 9.44,
+              "rss": 289.19
+            },
+            "peak": {
+              "heap": 5.91,
+              "buffers": 10,
+              "rss": 300.56
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 5.7,
+              "buffers": 10,
+              "rss": 300.63
+            },
+            "bytes": 20938,
+            "previewBytes": 15918,
+            "hash": "5073a9ce6d28f0201a934c5c1bdc811e51d43a776f70cbfddea7c7f09d164e22",
+            "downloadHash": "08e75242c43fe84c818620f5288f4bd57199d4254761b0017fb01e481fe9dcf9"
+          },
+          "repeat": {
+            "ms": 13.8,
+            "gap": 9.4,
+            "preview": 0,
+            "indexed": false,
+            "sent": 0,
+            "objectsSent": 0,
+            "dispatch": 0.1,
+            "worker": 5.7,
+            "before": {
+              "heap": 5.7,
+              "buffers": 10,
+              "rss": 300.66
+            },
+            "peak": {
+              "heap": 5.75,
+              "buffers": 10,
+              "rss": 302.39
+            },
+            "samples": 3,
+            "retained": {
+              "heap": 5.72,
+              "buffers": 10,
+              "rss": 302.32
+            },
+            "bytes": 20938,
+            "previewBytes": 15918,
+            "hash": "5073a9ce6d28f0201a934c5c1bdc811e51d43a776f70cbfddea7c7f09d164e22",
+            "downloadHash": "08e75242c43fe84c818620f5288f4bd57199d4254761b0017fb01e481fe9dcf9"
+          },
+          "move": {
+            "ms": 30.6,
+            "gap": 8.1,
+            "painted": 17,
+            "encode": 17.1,
+            "preview": 22.8,
+            "indexed": true,
+            "sent": 0,
+            "objectsSent": 1,
+            "dispatch": 0.2,
+            "worker": 2.8,
+            "before": {
+              "heap": 6.07,
+              "buffers": 10.01,
+              "rss": 308.1
+            },
+            "peak": {
+              "heap": 6.23,
+              "buffers": 10.57,
+              "rss": 312.69
+            },
+            "samples": 3,
+            "retained": {
+              "heap": 6.11,
+              "buffers": 10.01,
+              "rss": 312.6
+            },
+            "bytes": 20919,
+            "previewBytes": 15897,
+            "hash": "7d68fbff5b3061876e8813d72095b6e60dcb5436db44a75b836ebb5b2dde4d0d",
+            "downloadHash": "317b1aae159f7e8ad3611e026a04c3087050788279aea2dc278a9d4ff7d61d6f"
+          },
+          "samePixels": true,
+          "coldHash": "317b1aae159f7e8ad3611e026a04c3087050788279aea2dc278a9d4ff7d61d6f"
+        },
+        {
+          "format": "package",
+          "run": 2,
+          "open": {
+            "ms": 111.2,
+            "gap": 78.8,
+            "read": 35.5,
+            "commit": 6.7,
+            "render": 68.8,
+            "frame": 67.5,
+            "before": {
+              "heap": 5.08,
+              "buffers": 9.44,
+              "rss": 269.66
+            },
+            "peak": {
+              "heap": 6.23,
+              "buffers": 9.44,
+              "rss": 286.82
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 5.6,
+              "buffers": 9.44,
+              "rss": 286.84
+            }
+          },
+          "save": {
+            "ms": 67,
+            "gap": 18.9,
+            "painted": 17,
+            "encode": 22.4,
+            "preview": 38.8,
+            "indexed": false,
+            "sent": 0,
+            "objectsSent": 17,
+            "dispatch": 0.4,
+            "worker": 8.7,
+            "before": {
+              "heap": 5.6,
+              "buffers": 9.44,
+              "rss": 286.85
+            },
+            "peak": {
+              "heap": 5.91,
+              "buffers": 10,
+              "rss": 297.71
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 5.7,
+              "buffers": 10,
+              "rss": 297.64
+            },
+            "bytes": 20938,
+            "previewBytes": 15918,
+            "hash": "5073a9ce6d28f0201a934c5c1bdc811e51d43a776f70cbfddea7c7f09d164e22",
+            "downloadHash": "08e75242c43fe84c818620f5288f4bd57199d4254761b0017fb01e481fe9dcf9"
+          },
+          "repeat": {
+            "ms": 11.8,
+            "gap": 7.6,
+            "preview": 0,
+            "indexed": false,
+            "sent": 0,
+            "objectsSent": 0,
+            "dispatch": 0.1,
+            "worker": 5.3,
+            "before": {
+              "heap": 5.7,
+              "buffers": 10,
+              "rss": 297.65
+            },
+            "peak": {
+              "heap": 5.75,
+              "buffers": 10,
+              "rss": 299.8
+            },
+            "samples": 3,
+            "retained": {
+              "heap": 5.71,
+              "buffers": 10,
+              "rss": 299.72
+            },
+            "bytes": 20938,
+            "previewBytes": 15918,
+            "hash": "5073a9ce6d28f0201a934c5c1bdc811e51d43a776f70cbfddea7c7f09d164e22",
+            "downloadHash": "08e75242c43fe84c818620f5288f4bd57199d4254761b0017fb01e481fe9dcf9"
+          },
+          "move": {
+            "ms": 34.3,
+            "gap": 8.1,
+            "painted": 17,
+            "encode": 20.2,
+            "preview": 26,
+            "indexed": true,
+            "sent": 0,
+            "objectsSent": 1,
+            "dispatch": 0.1,
+            "worker": 3.6,
+            "before": {
+              "heap": 5.87,
+              "buffers": 10,
+              "rss": 305.42
+            },
+            "peak": {
+              "heap": 6.26,
+              "buffers": 10.57,
+              "rss": 311.45
+            },
+            "samples": 3,
+            "retained": {
+              "heap": 6.11,
+              "buffers": 10.01,
+              "rss": 311.3
+            },
+            "bytes": 20919,
+            "previewBytes": 15897,
+            "hash": "7d68fbff5b3061876e8813d72095b6e60dcb5436db44a75b836ebb5b2dde4d0d",
+            "downloadHash": "317b1aae159f7e8ad3611e026a04c3087050788279aea2dc278a9d4ff7d61d6f"
+          },
+          "samePixels": true,
+          "coldHash": "317b1aae159f7e8ad3611e026a04c3087050788279aea2dc278a9d4ff7d61d6f"
+        },
+        {
+          "format": "json",
+          "run": 2,
+          "open": {
+            "ms": 75.9,
+            "gap": 75.9,
+            "commit": 7.3,
+            "render": 68.4,
+            "frame": 67.3,
+            "before": {
+              "heap": 5.08,
+              "buffers": 9.44,
+              "rss": 270.79
+            },
+            "peak": {
+              "heap": 6.17,
+              "buffers": 9.46,
+              "rss": 277.57
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 5.57,
+              "buffers": 9.44,
+              "rss": 277.26
+            }
+          },
+          "save": {
+            "ms": 16.3,
+            "gap": 16.3,
+            "before": {
+              "heap": 5.57,
+              "buffers": 9.44,
+              "rss": 277.27
+            },
+            "peak": {
+              "heap": 5.64,
+              "buffers": 9.44,
+              "rss": 280.45
+            },
+            "samples": 3,
+            "retained": {
+              "heap": 5.58,
+              "buffers": 9.44,
+              "rss": 280.44
+            },
+            "bytes": 15569,
+            "hash": "5073a9ce6d28f0201a934c5c1bdc811e51d43a776f70cbfddea7c7f09d164e22",
+            "downloadHash": "5073a9ce6d28f0201a934c5c1bdc811e51d43a776f70cbfddea7c7f09d164e22"
+          },
+          "repeat": {
+            "ms": 1.8,
+            "gap": 1.8,
+            "before": {
+              "heap": 5.58,
+              "buffers": 9.44,
+              "rss": 280.44
+            },
+            "peak": {
+              "heap": 5.66,
+              "buffers": 9.44,
+              "rss": 280.69
+            },
+            "samples": 3,
+            "retained": {
+              "heap": 5.58,
+              "buffers": 9.44,
+              "rss": 280.74
+            },
+            "bytes": 15569,
+            "hash": "5073a9ce6d28f0201a934c5c1bdc811e51d43a776f70cbfddea7c7f09d164e22",
+            "downloadHash": "5073a9ce6d28f0201a934c5c1bdc811e51d43a776f70cbfddea7c7f09d164e22"
+          },
+          "move": {
+            "ms": 1.7,
+            "gap": 1.7,
+            "before": {
+              "heap": 5.75,
+              "buffers": 9.44,
+              "rss": 286.09
+            },
+            "peak": {
+              "heap": 5.82,
+              "buffers": 9.44,
+              "rss": 286.34
+            },
+            "samples": 3,
+            "retained": {
+              "heap": 5.99,
+              "buffers": 9.44,
+              "rss": 286.73
+            },
+            "bytes": 15569,
+            "hash": "7d68fbff5b3061876e8813d72095b6e60dcb5436db44a75b836ebb5b2dde4d0d",
+            "downloadHash": "7d68fbff5b3061876e8813d72095b6e60dcb5436db44a75b836ebb5b2dde4d0d"
+          }
+        },
+        {
+          "format": "json",
+          "run": 3,
+          "open": {
+            "ms": 77.3,
+            "gap": 77.3,
+            "commit": 6.7,
+            "render": 70.4,
+            "frame": 69.2,
+            "before": {
+              "heap": 5.08,
+              "buffers": 9.44,
+              "rss": 270.49
+            },
+            "peak": {
+              "heap": 6.17,
+              "buffers": 9.46,
+              "rss": 277.29
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 5.57,
+              "buffers": 9.44,
+              "rss": 277.21
+            }
+          },
+          "save": {
+            "ms": 17.6,
+            "gap": 17.6,
+            "before": {
+              "heap": 5.57,
+              "buffers": 9.44,
+              "rss": 277.21
+            },
+            "peak": {
+              "heap": 5.64,
+              "buffers": 9.44,
+              "rss": 280.39
+            },
+            "samples": 3,
+            "retained": {
+              "heap": 5.57,
+              "buffers": 9.44,
+              "rss": 280.32
+            },
+            "bytes": 15569,
+            "hash": "5073a9ce6d28f0201a934c5c1bdc811e51d43a776f70cbfddea7c7f09d164e22",
+            "downloadHash": "5073a9ce6d28f0201a934c5c1bdc811e51d43a776f70cbfddea7c7f09d164e22"
+          },
+          "repeat": {
+            "ms": 1.9,
+            "gap": 1.9,
+            "before": {
+              "heap": 5.57,
+              "buffers": 9.44,
+              "rss": 280.33
+            },
+            "peak": {
+              "heap": 5.65,
+              "buffers": 9.44,
+              "rss": 280.58
+            },
+            "samples": 3,
+            "retained": {
+              "heap": 5.58,
+              "buffers": 9.44,
+              "rss": 280.48
+            },
+            "bytes": 15569,
+            "hash": "5073a9ce6d28f0201a934c5c1bdc811e51d43a776f70cbfddea7c7f09d164e22",
+            "downloadHash": "5073a9ce6d28f0201a934c5c1bdc811e51d43a776f70cbfddea7c7f09d164e22"
+          },
+          "move": {
+            "ms": 1.7,
+            "gap": 1.7,
+            "before": {
+              "heap": 5.75,
+              "buffers": 9.44,
+              "rss": 285.96
+            },
+            "peak": {
+              "heap": 5.82,
+              "buffers": 9.44,
+              "rss": 286.1
+            },
+            "samples": 3,
+            "retained": {
+              "heap": 5.75,
+              "buffers": 9.44,
+              "rss": 285.99
+            },
+            "bytes": 15569,
+            "hash": "7d68fbff5b3061876e8813d72095b6e60dcb5436db44a75b836ebb5b2dde4d0d",
+            "downloadHash": "7d68fbff5b3061876e8813d72095b6e60dcb5436db44a75b836ebb5b2dde4d0d"
+          }
+        },
+        {
+          "format": "package",
+          "run": 3,
+          "open": {
+            "ms": 112.5,
+            "gap": 69.9,
+            "read": 34.8,
+            "commit": 7.6,
+            "render": 70,
+            "frame": 68.4,
+            "before": {
+              "heap": 5.08,
+              "buffers": 9.44,
+              "rss": 271.5
+            },
+            "peak": {
+              "heap": 6.23,
+              "buffers": 9.44,
+              "rss": 288.92
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 5.6,
+              "buffers": 9.44,
+              "rss": 288.92
+            }
+          },
+          "save": {
+            "ms": 68,
+            "gap": 18.6,
+            "painted": 17,
+            "encode": 23.3,
+            "preview": 39.3,
+            "indexed": false,
+            "sent": 0,
+            "objectsSent": 17,
+            "dispatch": 0.5,
+            "worker": 9.7,
+            "before": {
+              "heap": 5.6,
+              "buffers": 9.44,
+              "rss": 288.93
+            },
+            "peak": {
+              "heap": 5.91,
+              "buffers": 10,
+              "rss": 300.3
+            },
+            "samples": 4,
+            "retained": {
+              "heap": 5.7,
+              "buffers": 10,
+              "rss": 300.22
+            },
+            "bytes": 20938,
+            "previewBytes": 15918,
+            "hash": "5073a9ce6d28f0201a934c5c1bdc811e51d43a776f70cbfddea7c7f09d164e22",
+            "downloadHash": "08e75242c43fe84c818620f5288f4bd57199d4254761b0017fb01e481fe9dcf9"
+          },
+          "repeat": {
+            "ms": 11.6,
+            "gap": 6.7,
+            "preview": 0,
+            "indexed": false,
+            "sent": 0,
+            "objectsSent": 0,
+            "dispatch": 0.2,
+            "worker": 4.6,
+            "before": {
+              "heap": 5.7,
+              "buffers": 10,
+              "rss": 300.39
+            },
+            "peak": {
+              "heap": 5.75,
+              "buffers": 10,
+              "rss": 301.76
+            },
+            "samples": 3,
+            "retained": {
+              "heap": 5.72,
+              "buffers": 10,
+              "rss": 301.7
+            },
+            "bytes": 20938,
+            "previewBytes": 15918,
+            "hash": "5073a9ce6d28f0201a934c5c1bdc811e51d43a776f70cbfddea7c7f09d164e22",
+            "downloadHash": "08e75242c43fe84c818620f5288f4bd57199d4254761b0017fb01e481fe9dcf9"
+          },
+          "move": {
+            "ms": 34.3,
+            "gap": 8.1,
+            "painted": 17,
+            "encode": 19.3,
+            "preview": 25.1,
+            "indexed": true,
+            "sent": 0,
+            "objectsSent": 1,
+            "dispatch": 0.1,
+            "worker": 3.7,
+            "before": {
+              "heap": 5.87,
+              "buffers": 10,
+              "rss": 307.11
+            },
+            "peak": {
+              "heap": 6.28,
+              "buffers": 10.57,
+              "rss": 312.35
+            },
+            "samples": 3,
+            "retained": {
+              "heap": 6.11,
+              "buffers": 10.01,
+              "rss": 312.03
+            },
+            "bytes": 20919,
+            "previewBytes": 15897,
+            "hash": "7d68fbff5b3061876e8813d72095b6e60dcb5436db44a75b836ebb5b2dde4d0d",
+            "downloadHash": "317b1aae159f7e8ad3611e026a04c3087050788279aea2dc278a9d4ff7d61d6f"
+          },
+          "samePixels": true,
+          "coldHash": "317b1aae159f7e8ad3611e026a04c3087050788279aea2dc278a9d4ff7d61d6f"
+        }
+      ],
+      "hash": "5073a9ce6d28f0201a934c5c1bdc811e51d43a776f70cbfddea7c7f09d164e22",
+      "movedHash": "7d68fbff5b3061876e8813d72095b6e60dcb5436db44a75b836ebb5b2dde4d0d"
+    }
+  ]
+}

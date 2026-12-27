@@ -4,7 +4,7 @@ import type { Checkpoint } from "../editor"
 // Random session IDs keep different imports, tabs and server copies independent.
 // Listing recoverable documents should not load every embedded image.
 export type Draft = {
-  owner?:string, id:string, tab:string, stamp:string, name:string, server:boolean, updated:number
+  portable?:true, owner?:string, id:string, tab:string, stamp:string, name:string, server:boolean, updated:number
 }
 type Data = Pick<Checkpoint,"content" | "assets">
 
@@ -83,7 +83,7 @@ export class DraftStore {
 
 type Session = {
   id:string, current:Checkpoint, saved?:Checkpoint, name:string, server:boolean,
-  pending?:ReturnType<typeof setTimeout>, generation:number, written:boolean,
+  portable?:true, pending?:ReturnType<typeof setTimeout>, generation:number, written:boolean,
   draftAt?:number, savedAt?:number, queued?:boolean, failed?:boolean, recovery?:Draft
 }
 const same = (a:Checkpoint,b?:Checkpoint)=>a.version===b?.version || (a.content===b?.content && a.assets===b.assets)
@@ -123,10 +123,16 @@ export class DraftManager {
     if (!source) return this.display(s)
     // Keep the original until the restored local copy is durable.
     s.saved=undefined
+    s.portable=source.portable
     s.recovery=source
     this.schedule(s)
   }
 
+  isPackage() {return !!this.active.portable}
+  markPackage(state=this.active.current) {
+    const session=this.sessions.get(state.session)
+    if(session) session.portable=true
+  }
   checkpoint() {return this.active.current}
   currentId() {return this.active.id}
   dirty() {return !same(this.active.current,this.active.saved)}
@@ -177,7 +183,7 @@ export class DraftManager {
     try {
       if (dirty) {
         s.written=true
-        await this.store.put({id:s.id,tab:this.store.tab,name:s.name,server:s.server,
+        await this.store.put({...(s.portable && !s.server ? {portable:true as const} : {}),id:s.id,tab:this.store.tab,name:s.name,server:s.server,
           stamp:newId(),updated},s.current)
       } else if (s.written) {
         await this.store.remove(s.id)

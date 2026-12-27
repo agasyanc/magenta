@@ -1,3 +1,4 @@
+import { assetPayload } from "./binary_asset"
 import { Point } from "@agasyanc/palka/geometry"
 import type { MagentaDocument, ImageAsset } from "./document"
 import type { Drawing } from "./files/merge"
@@ -176,18 +177,23 @@ export function restoreVertices(doc:MagentaDocument,from:Content,to:Content,chan
 export function shareAssets(assets:ImageAsset[], sources:Iterable<ImageAsset[]>) {
   if (!assets.length) return
   const pool=new Map<string,string>()
-  for (const list of sources) for (const asset of list) pool.set(asset.data,asset.data)
+  for (const list of sources) for (const asset of list) {
+    const data=assetPayload(asset)
+    if (typeof data==="string") pool.set(data,data)
+  }
   for (const [i,asset] of assets.entries()) {
-    const data=pool.get(asset.data)
+    const key=assetPayload(asset)
+    if (typeof key!=="string") continue
+    const data=pool.get(key)
     if (data!==undefined) assets[i]={id:asset.id,data}
-    else pool.set(asset.data,asset.data)
+    else pool.set(key,key)
   }
 }
 
-// Charge each distinct string once across both sides of collaborative
+// Charge each distinct payload once across both sides of collaborative
 // checkpoints. Base64 uses one byte per character. Budget UTF-16 for JSON.
 export function trimHistory(undo:Entry[],redo:Entry[],budget=64*1024*1024) {
-  const strings=new Set<string>()
+  const strings=new Set<string | Uint8Array>()
   const lists=new Set<ImageAsset[]>()
   const arrays=new Set<Float64Array>()
   function charge(snapshot:StoredDrawing) {
@@ -200,7 +206,9 @@ export function trimHistory(undo:Entry[],redo:Entry[],budget=64*1024*1024) {
     }
     if (lists.has(assets)) return
     lists.add(assets)
-    for (const {data} of assets) if (!strings.has(data)) {
+    for (const asset of assets) {
+      const data=assetPayload(asset)
+      if (strings.has(data)) continue
       strings.add(data)
       budget-=data.length
     }

@@ -534,9 +534,37 @@ artwork and SVG exports keep the resolved appearance.
 
 ## Documents
 
-Open the Magenta menu in the top left. Cmd/Ctrl+O opens local files.
-Cmd/Ctrl+S downloads a .magenta copy by default. Local imports stay in the
-browser until you choose to save a server copy. Undo restores the previous
+Open the Magenta menu in the top left. **Open local file…** or Cmd/Ctrl+O
+accepts both native `.magenta` documents and [`.magentapack` packages](package-v1.md).
+You can also drop one package onto the canvas or file manager. Dropping
+ordinary images onto the canvas still inserts them into the current scene.
+
+| Action | Result |
+| --- | --- |
+| Cmd/Ctrl+S | Downloads a local copy in the current format or saves to the current server destination. New local documents default to JSON. |
+| Save as .magentapack | Downloads a package and makes it the local format for future saves. |
+| Export .magentapack copy | Downloads a package without changing the destination or clearing unsaved changes. |
+| Download .magenta copy | Downloads the original JSON format, including embedded images, for older installations. |
+
+Local saving uses browser downloads. The editor cannot overwrite the
+file you opened. Package operations show progress. Choose **Cancel**
+or press Escape to stop before the download starts or the canvas changes.
+The editor validates the package and decodes images before opening it.
+Recovered local drafts remember package mode.
+
+Saved and exported packages include a 480 × 300 PNG preview of the first
+page with visible layers. It fits the artwork independently of zoom, pan,
+selection and the current page. Empty documents have a transparent preview.
+
+To move a package to a workspace, open it locally and save a new copy in
+**Server files…**. To bring it back, open the server document and choose
+**Export .magentapack copy**. The server counts the expanded JSON, including
+Base64 for each image ID. A small archive can exceed the 32 MiB limit even
+when several IDs share one original. In that case the editor leaves the local
+document open, skips the upload queue and offers local saving.
+
+Local imports stay in the browser until you choose to save a server copy.
+Undo restores the previous
 document, selection and save destination. A dot in the tab title marks
 unsaved changes. The status beside Animate distinguishes manual saves from
 browser drafts. Hover for the destination and last save or draft time.
@@ -584,7 +612,7 @@ Use [instance settings](architecture.md#settings-and-setup) to configure access.
 ### Upgrading an existing installation
 
 Follow the upgrade and rollback guide for your starting version,
-[alpha.6](alpha-7-upgrade.md), [alpha.5](alpha-6-upgrade.md), [alpha.4](alpha-5-upgrade.md), [alpha.3](alpha-4-upgrade.md), [alpha.2](alpha-3-upgrade.md) or
+[alpha.7](alpha-8-upgrade.md), [alpha.6](alpha-7-upgrade.md), [alpha.5](alpha-6-upgrade.md), [alpha.4](alpha-5-upgrade.md), [alpha.3](alpha-4-upgrade.md), [alpha.2](alpha-3-upgrade.md) or
 [alpha.1](alpha-2-upgrade.md). The steps below
 cover the earlier transition to workspace storage.
 

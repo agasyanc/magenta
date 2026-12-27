@@ -129,6 +129,8 @@ can restrict anonymous editing. Give guests temporary names, colors and IDs.
 ## Storage and lifecycle
 
 See the [alpha.2 storage measurements and alpha.3 resource design](storage.md).
+The [portable package v1](package-v1.md) is a local exchange format.
+It preserves the native scene model and leaves the server protocol unchanged.
 
 New revisions store scene data in SQLite and share private Active Storage
 originals by SHA-256 within a workspace. Earlier inline revisions remain

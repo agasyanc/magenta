@@ -558,6 +558,10 @@ test("editor performance",async t=>{
   })
   const environment={chrome:browser.version(),renderer,viewport,os:platform()+" "+arch(),cpu:cpus()[0].model,ramMiB:mib(totalmem())}
   console.log(environment)
+  if (process.env.CHECK_CONTAINERS==="1") {
+    const {compareContainers}=await import("./containers.mjs")
+    return compareContainers({browser,system,environment,url,page:first.page,scene,uniqueScene})
+  }
   if (process.env.CHECK_TARGETS==="1") return targetWorkload(first,environment,errors)
   if (process.env.CHECK_GPU==="1") return gpuWorkload(first,environment,errors)
   if (process.env.CHECK_RENDER==="1") return renderWorkload(first.page,environment,errors)

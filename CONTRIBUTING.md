@@ -116,6 +116,16 @@ against Rails. Each comparison reads the saved file and downloads both
 canvases. Use [the manual demo](docs/teams.md#test-with-two-users-locally)
 to inspect the interactions yourself.
 
+Run `bin/check-package-team` to exercise an imported package in two
+isolated Chrome profiles. The [Team test](test/browser/package_team.mjs)
+forces competing writes on separate pages, compares the merged document
+on both clients, adds a new PNG and restores the imported version. It
+downloads the superseded revision and checks the original image bytes.
+The owner then restricts the file during live editing and again with a
+save queued offline. Both the local package and the blocked queue entry
+must remain downloadable. Restoring access must leave the owner's edits
+intact until someone explicitly resolves the queued save.
+
 Run `bin/check-https` with Chrome and an OpenSSL CLI supporting `req -addext`.
 It builds a temporary production copy with separate SQLite databases,
 Solid Cable and a loopback TLS proxy. Chrome trusts the temporary certificate
@@ -194,12 +204,76 @@ Run `ruby script/workspace_benchmark.rb` for two consecutive image series
 in the same installation. It verifies both histories after restoring the
 backup and checks reuse by additional documents. Add `--browser` to restore
 version 57 in the current editor and open its export offline in the
-`v0.1.0-alpha.5`, `v0.1.0-alpha.4` and `v0.1.0-alpha.2` editors. This requires Chrome, all three release
+`v0.1.0-alpha.7`, `v0.1.0-alpha.5`, `v0.1.0-alpha.4` and `v0.1.0-alpha.2` editors. This requires Chrome, all four release
 tags, Ruby gems for the lockfiles and installed JavaScript dependencies. All checkouts
 build their own bundles. The benchmark writes JSON to stdout and browser
 test output to stderr.
 
+### Portable package
+
+Read the [frozen v1 contract](docs/package-v1.md) before changing the
+codec. Run `node --test test/javascript/package_format.test.mjs` for the
+reference file and malformed archives. With Chrome installed, run
+`node --test test/browser/package_format.mjs` to verify streaming output
+and decode the originals and preview in the browser.
+Run `bin/check-packages` for the integrated editor workflow with temporary
+Team accounts, including offline use, drop, cancellation and recovery.
+It verifies generated thumbnails and moves 1,024 placements of a 10 MiB
+PNG between two profiles and back to a local package. Two IDs share a
+single original. A third ID exceeds the expanded server limit and must
+leave local saving available. The test checks the original by SHA-256.
+
+Run `bin/check-package-compatibility` with Chrome for a two-page visual
+round trip. It opens native JSON, records the canvas, saves a package,
+closes the profile and opens the package in a fresh profile. Both use
+SwiftShader at device scale 1. Capture waits for file notifications to
+clear. Every RGBA pixel in the 920 × 410 artwork region must match.
+The test also checks that different times produce different frames on
+each clock, resets instance overrides and checks Undo. It writes the
+sample package and JSON to `tmp/package-compatibility.*` and sample
+screenshots to `tmp/package-reference.png` and `tmp/package-reopened.png`.
+Mismatched captures are saved under `tmp/before-*` and `tmp/after-*`.
+
 ### Editor performance
+
+Run `bin/check-performance --packages` for the integrated editor with
+validation and preview rendering. Allow several minutes for 36 fresh
+contexts and two download bursts. Use `node script/package_report.mjs`
+to check and summarize `tmp/performance-packages.json`.
+See [package measurements](docs/alpha-8-packages.md),
+[incremental previews](docs/alpha-8-previews.md) and
+[viewport reuse](docs/alpha-8-tiles.md). For [save latency](docs/alpha-8-save-latency.md)
+run `node script/package_report.mjs tmp/performance-packages.json docs/performance-alpha8-tiles.json`.
+The harness checks the worker PNG against CanvasKit outside timing.
+Compare a tile run with
+`node script/package_report.mjs tmp/performance-packages.json docs/performance-alpha8-previews.json`.
+Each package trial ends with an untimed cold render after a move.
+Direct previews require identical archives. For GPU tiles the test
+compares every decompressed entry byte for byte except the thumbnail.
+At most 16 of its 144,000 pixels may differ by up to 2 levels in
+premultiplied RGBA. Unchanged saves always require identical archives.
+
+Run `bin/check-performance --containers` to compare the native JSON reader
+and writer with the experimental ZIP package. Allow several minutes for
+three paired trials on each of six scenes. The run replaces
+`tmp/performance-containers.json`. See [measurement details and results](docs/alpha-8-containers.md).
+
+Run `bin/check-performance --compression` to include worker saves with
+streaming output and scene compression levels 0, 1, 6 and 9. Use
+`node script/prototypes/compression_report.mjs` to summarize the resulting
+`tmp/performance-compression.json`. See [streaming measurements](docs/alpha-8-compression.md).
+
+Run `bin/check-performance --session` for the [persistent worker comparison](docs/alpha-8-session.md).
+Use `node script/prototypes/session_report.mjs` to validate and summarize
+`tmp/performance-session.json` after the benchmark finishes.
+
+Run `bin/check-performance --incremental` for the [incremental save comparison](docs/alpha-8-incremental.md).
+Use `node script/prototypes/incremental_report.mjs` to validate and summarize
+`tmp/performance-incremental.json` after the benchmark finishes.
+
+Run `bin/check-performance --indexed` for the [indexed update comparison](docs/alpha-8-indexed.md).
+Use `node script/prototypes/incremental_report.mjs tmp/performance-indexed.json`
+to check the record counts and print the individual 5 ms budget results.
 
 Run `bin/check-performance --targets` three times on an idle machine.
 Save each `tmp/performance-targets.json` before the next run. This measures
@@ -324,12 +398,14 @@ temporary checkout. Save timings and original sizes describe alpha.2.
 Backup, upload and restore measurements describe the migrated installation.
 
 
-From the repository root with the `v0.1.0-alpha.6` tag available, run
-`ruby test/upgrade_personal.rb --alpha6` with the project gems installed and
-`node test/upgrade.mjs --alpha6` with the Docker prerequisites above. The first
+From the repository root with the `v0.1.0-alpha.7` tag available, run
+`ruby test/upgrade_personal.rb --alpha7` with the project gems and npm dependencies installed and
+`node test/upgrade.mjs --alpha7` with the Docker prerequisites above. The first
 check uses isolated local Rails checkouts. The second builds the tagged
 source and current checkout with the same Dockerfile, then tests HTTP
 access, variable-width saves and recovery across three temporary Compose
-projects. Both scripts remove their own test data on exit. See the
-[upgrade guide](docs/alpha-7-upgrade.md) for the manual procedure.
-Use `--alpha5` for alpha.5, `--alpha4` for alpha.4, `--alpha3` for alpha.3, omit the flag for alpha.2 or pass `--alpha1` for alpha.1.
+projects. Both checks import the reference package, save a native document
+with two image IDs sharing one PNG and check it again after recovery.
+Both scripts remove their own test data on exit. See the
+[upgrade guide](docs/alpha-8-upgrade.md) for the manual procedure.
+Use `--alpha6` for alpha.6, `--alpha5` for alpha.5, `--alpha4` for alpha.4, `--alpha3` for alpha.3, omit the flag for alpha.2 or pass `--alpha1` for alpha.1.

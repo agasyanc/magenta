@@ -848,3 +848,11 @@ body.animating:has(.tl-playback.remapped:not([hidden])) { --timeline-height: cla
 #vector-effects .blend-curve svg > circle { fill:white; stroke:#db0075; stroke-width:2; cursor:move; }
 #vector-effects .blend-curve svg > circle:focus-visible { stroke:#36253f; }
 #vector-effects :is(.blend-modes,.blend-curve) button[aria-pressed=true] { background:#ffe2f0; }
+
+#package-operation { width: min(390px, 90vw); }
+#package-operation .palka-dialog-body { display:grid; gap:12px; margin:18px 0; min-width:0; }
+#package-operation strong { overflow-wrap:anywhere; font-size:14px; }
+#package-operation progress { width:100%; height:10px; accent-color:var(--palka-accent); }
+#package-operation [role=status] { font-size:13px; color:#645f6d; font-variant-numeric:tabular-nums; }
+#package-operation .palka-dialog-footer { display:flex; justify-content:flex-end; }
+#package-operation .palka-dialog-footer button { padding:8px 14px; border:1px solid #e1dee6; border-radius:8px; }

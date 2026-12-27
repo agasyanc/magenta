@@ -1,42 +1,8 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { readFile } from "node:fs/promises"
-import { endpoint, until, join, snapshot, gesture, rectangle } from "./team.mjs"
+import { collide, until, join, snapshot, gesture, rectangle } from "./team.mjs"
 import { chromium } from "playwright-core"
-
-// Hold the second writer until the first has committed. Both requests
-// must carry the same starting revision and hit the actual Rails endpoint.
-async function collide(first,second,action) {
-  const gate=Promise.withResolvers()
-  const both=Promise.withResolvers()
-  const seen=new Set()
-  const handlers=[first,second].map(({page},index)=>async route=>{
-    if (route.request().method()!=="PATCH" || seen.has(page)) return route.continue()
-    seen.add(page)
-    if (seen.size===2) both.resolve()
-    await both.promise
-    if (index===1) await gate.promise
-    await route.continue()
-  })
-  const peers=[first,second]
-  const starts=peers.map(p=>p.writes.length)
-  for (const [i,peer] of peers.entries()) await peer.page.route(endpoint,handlers[i])
-  try {
-    await Promise.all(peers.map(({page},i)=>action(page,i)))
-    await until(()=>seen.size===2,"two competing writes")
-    await until(()=>first.writes.length>starts[0],"first commit")
-    gate.resolve()
-    await until(()=>second.writes.length>starts[1],"stale response")
-    const [a,b]=peers.map((peer,i)=>peer.writes[starts[i]])
-    assert.equal(a.lock_version,b.lock_version)
-    assert.equal(a.status,200)
-    assert.equal(b.status,409)
-  } finally {
-    both.resolve()
-    gate.resolve()
-    for (const [i,peer] of peers.entries()) await peer.page.unroute(endpoint,handlers[i])
-  }
-}
 
 test("two designers edit the same document",async t=>{
   const browser=await chromium.launch({channel:"chrome",args:["--enable-unsafe-swiftshader"]})

@@ -34,6 +34,10 @@ async function join(browser,name,errors,prepare) {
   const workspace = (await opened).headers()["x-magenta-workspace"]
   assert.ok(workspace)
   await page.waitForSelector("#participants span")
+  return watchFile(page,endpoint,workspace)
+}
+
+export function watchFile(page,endpoint,workspace) {
   const writes=[],reads=[]
   page.on("response",async response=>{
     const req=response.request()
@@ -50,7 +54,7 @@ async function join(browser,name,errors,prepare) {
     const file=await response.json()
     return {revision:file.lock_version,...JSON.parse(file.content)}
   }
-  return {page,server,writes,reads}
+  return {page,server,writes,reads,workspace}
 }
 
 async function snapshot(page) {
@@ -73,3 +77,37 @@ async function rectangle(page,x,y,finish=true) {
 }
 
 export { endpoint, until, join, snapshot, gesture, rectangle }
+
+// Hold the second writer until the first has committed. Both requests
+// must carry the same starting revision and hit the actual Rails endpoint.
+export async function collide(first,second,action,target=endpoint) {
+  const gate=Promise.withResolvers()
+  const both=Promise.withResolvers()
+  const seen=new Set()
+  const handlers=[first,second].map(({page},index)=>async route=>{
+    if (route.request().method()!=="PATCH" || seen.has(page)) return route.continue()
+    seen.add(page)
+    if (seen.size===2) both.resolve()
+    await both.promise
+    if (index===1) await gate.promise
+    await route.continue()
+  })
+  const peers=[first,second]
+  const starts=peers.map(p=>p.writes.length)
+  for (const [i,peer] of peers.entries()) await peer.page.route(target,handlers[i])
+  try {
+    await Promise.all(peers.map(({page},i)=>action(page,i)))
+    await until(()=>seen.size===2,"two competing writes")
+    await until(()=>first.writes.length>starts[0],"first commit")
+    gate.resolve()
+    await until(()=>second.writes.length>starts[1],"stale response")
+    const [a,b]=peers.map((peer,i)=>peer.writes[starts[i]])
+    assert.equal(a.lock_version,b.lock_version)
+    assert.equal(a.status,200)
+    assert.equal(b.status,409)
+  } finally {
+    both.resolve()
+    gate.resolve()
+    for (const [i,peer] of peers.entries()) await peer.page.unroute(target,handlers[i])
+  }
+}

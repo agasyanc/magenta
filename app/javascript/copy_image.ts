@@ -67,7 +67,8 @@ export function artworkBounds(kit:CanvasKit, items:Item[], typography?:Typograph
     include(r+pad,b+pad)
   }
   margin=Math.ceil(margin)
-  return {left:left-margin,top:top-margin,width:right-left+2*margin,height:bottom-top+2*margin}
+  return {left:left-margin,top:top-margin,right:right+margin,bottom:bottom+margin,
+    width:right-left+2*margin,height:bottom-top+2*margin}
 }
 
 // Tight alpha bounds exclude only empty outer rows and columns. Read in strips

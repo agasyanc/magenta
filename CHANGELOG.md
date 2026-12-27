@@ -1,5 +1,19 @@
 # Release notes
 
+## 0.1.0-alpha.8 · Portable documents
+
+- Save a self-contained `.magentapack` with an editable scene, a PNG preview and a single copy of each unique image. Open packages offline from the file menu or by dragging them onto the canvas.
+- Track progress and cancel an operation. Failed imports leave your current document, undo history and save destination intact.
+- Export a local copy of a shared document and keep saving changes to the same server file.
+- Reuse rendered tiles for previews and move packaging to a background worker. In the image benchmarks, packages took 23–62% less space than native JSON.
+- Fix a timing issue that could reset a nested component selection before Swap.
+
+**Compatibility.** Native `.magenta` JSON remains the default. Export it for alpha.7, which cannot open packages directly. The database schema is unchanged. Back up your installation before upgrading.
+
+**Known limits.** Server copies must fit the 32 MiB expanded JSON limit. Large JSON files can open more slowly than in alpha.7.
+
+[Upgrade and rollback](docs/alpha-8-upgrade.md) · [Package format](docs/package-v1.md) · [Measurements](docs/alpha-8-packages.md)
+
 ## 0.1.0-alpha.7 · Navigation and editing in large scenes
 
 - Pan and zoom large scenes using cached previews. The editor restores full detail progressively and redraws affected tiles after edits.

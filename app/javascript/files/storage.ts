@@ -27,7 +27,11 @@ export class LocalStorageAdapter implements StorageAdapter<File> {
     const link = document.createElement("a")
     link.href = URL.createObjectURL(blob)
     link.download = name
-    link.click()
+    try { link.click() }
+    catch (error) {
+      URL.revokeObjectURL(link.href)
+      throw error
+    }
     setTimeout(() => URL.revokeObjectURL(link.href), 30000)
     return undefined
   }

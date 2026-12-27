@@ -7,6 +7,10 @@ Formats in `app/javascript/files/formats.ts` convert those blobs to native
 documents and optionally export them. New importers can register a file
 extension without changing the server controller or editor interactions.
 
+The [portable package v1](package-v1.md) stores this same scene with
+an empty asset array and separate binary originals. Package and scene
+versions are independent. Native `.magenta` JSON remains the default.
+
 The reader accepts versions 1 through 35. A single canvas uses version 12 JSON with a `format` marker (`magenta`), `version`, document
 `id`, `name`, an ordered `objects` array (back to front) and an
 `assets` array for embedded originals. Image objects reference a shared

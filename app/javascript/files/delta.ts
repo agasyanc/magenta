@@ -94,3 +94,5 @@ export function applyDelta(base:Drawing,delta:DrawingDelta,name:string):Drawing 
   const doc = parseDocument(JSON.stringify(data),assets)
   return {content:snapshotContent(doc),assets}
 }
+
+export { diff as collectionDelta, apply as applyCollectionDelta }

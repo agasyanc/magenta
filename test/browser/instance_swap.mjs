@@ -45,8 +45,14 @@ test("two editors swap one nested instance, reset it and change the default",asy
   assert.equal(await swap(b.page).inputValue(),alternative.id)
   await b.page.getByRole("button",{name:"Reset Instance Swap"}).click()
   await until(async()=> !(await copies())[0].overrides,"reset")
-  await pick(b.page,slot.id)
-  await b.page.locator("#layers .component-library select").selectOption(alternative.id)
+  const picker=b.page.locator("#layers .component-library select")
+  // The slot and its component must agree in the same event, even before paint.
+  const current=await b.page.locator('.layer-row[data-id="'+slot.id+'"] .layer-name').evaluate(button=>{
+    button.click()
+    return document.querySelector("#layers .component-library select").value
+  })
+  assert.equal(current,icon.id)
+  await picker.selectOption(alternative.id)
   await action(b.page,"Swap")
   await until(async()=> (await a.server()).objects.find(i=>i.id===slot.id).instanceOf===alternative.id,"changed default")
   await until(async()=>await swap(page).inputValue()===alternative.id,"inherited change")

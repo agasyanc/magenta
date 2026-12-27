@@ -9,6 +9,71 @@ The same editable document should travel between all three.
 This is a working list. The order reflects current priorities. Dates, pricing
 and plan limits are open questions.
 
+## Released · 0.1.0-alpha.8 · Portable documents with separate assets
+
+Open an image-heavy file offline, edit it and send a single self-contained
+copy to another device. Preserve the existing [JSON format](docs/document.md)
+as the default and keep an explicit export path for alpha.7 users.
+
+### Implementation order
+
+1. **Measure first.** [Prototype and baseline](docs/alpha-8-containers.md)
+   cover Bloom, a 10 MiB original, repeated references, duplicate and
+   distinct originals and a 6,000-object scene. The [streaming experiment](docs/alpha-8-compression.md)
+   compares four compression levels. The [persistent worker experiment](docs/alpha-8-session.md)
+   compares binary originals, worker serialization and repeated saves.
+   The [incremental experiment](docs/alpha-8-incremental.md) covers scene
+   and resource changes between saves. The [indexed update experiment](docs/alpha-8-indexed.md)
+   checks the 5 ms single-edit dispatch target. See the production adapter results below.
+2. **Package v1 frozen.** The [`.magentapack` specification](docs/package-v1.md),
+   [manifest schema](docs/package-v1.schema.json) and [reference file](test/fixtures/files/package-v1.magentapack)
+   define the ZIP layout, native scene, shared originals and optional PNG preview.
+3. **Local read and write integrated.** The [async adapter](app/javascript/files/package.ts)
+   runs in a persistent worker. The editor stages CanvasKit decoding
+   before switching documents. See [measurements with validation and previews](docs/alpha-8-packages.md).
+4. **Editor connected.** [Package operations](docs/editor.md#documents)
+   support picking, dropping, saving, exporting and cancellation.
+   [Browser checks](test/browser/packages.mjs) cover offline use, recovery
+   and keeping the server destination when exporting a copy.
+5. **Previews and server boundaries verified.** Package saves render a
+   PNG preview. Two browser profiles transfer a 1,024-object document
+   through Team storage and reopen the exported package offline. The
+   32 MiB expanded JSON limit is checked before queueing a server copy.
+   Larger uploads and third-party conversion jobs remain separate work.
+
+### Release checks
+
+- [x] [Measure validated packages and preview generation](docs/alpha-8-packages.md).
+      Image workloads saved 23–62% of file size. [Incremental previews](docs/alpha-8-previews.md)
+      reduced Mixed preview time after a move from 1,657 to 46 ms.
+      [Viewport tile reuse](docs/alpha-8-tiles.md) reduced the Mixed first
+      preview from 1,858 to 176 ms and first save from 2,195 to 498 ms.
+      Uncovered scenes still require direct rendering.
+      [Worker PNG encoding and batched preparation](docs/alpha-8-save-latency.md)
+      reduced the median longest page timer gap during first save on
+      Mixed from 88.3 to 23.7 ms. The full save took 502 ms.
+- [x] [Round-trip two pages](test/browser/package_compatibility.mjs) with
+      nested components and overrides, image fills, text, variable-width
+      animation and nested timelines. All 16 captures matched pixel for
+      pixel in Chrome. The alpha.7 document codec reserialized the exported
+      JSON byte for byte.
+- [x] [Verify rejected files and interrupted operations](test/browser/packages.mjs)
+      preserve the current document, Undo/Redo, IndexedDB drafts and
+      local or Team save destination.
+- [x] Exercise [local → Team → local and offline recovery](test/browser/packages.mjs),
+      [version restore, concurrent edits and access revocation](test/browser/package_team.mjs)
+      with two browser profiles.
+- [x] [Compare editor performance with the alpha.7 tag](docs/alpha-8-rendering.md).
+      Resize reached full detail in 443–455 ms. Both builds retained
+      9.3 MiB of JS heap after 48 document visits. Track slower large
+      JSON opens and higher mid-run renderer RSS on alpha.8.
+- [x] [Rehearse Personal and Team upgrade, backup, restore and rollback
+      from alpha.7](docs/alpha-8-upgrade.md). Both installations accepted
+      writes after recovery and rollback.
+- [x] [Run browser regression and local CI](docs/alpha-8-upgrade.md#local-release-verification).
+      All 66 Chrome tests passed, including five recovery and compatibility checks.
+Tag alpha.8 only after [GitHub CI](https://github.com/agasyanc/magenta/actions/workflows/ci.yml) passes on the release commit.
+
 ## Released · 0.1.0-alpha.7 · Navigation and editing in large scenes
 
 Keep the canvas responsive while navigating, editing and undoing changes
@@ -282,7 +347,7 @@ billing and desktop packaging outside this release.
 - [x] Index object bounds for picking, marquee selection and snapping.
 - [x] Share repeated image payloads and budget local undo memory.
 - [x] Add a [repeatable editor benchmark](CONTRIBUTING.md#editor-performance).
-- [ ] Reduce the cost of dense, overlapping curve controls at low zoom.
+- [x] Reduce the cost of [dense, overlapping curve controls](docs/alpha-7-rendering.md#dense-curves) at low zoom.
 - [x] Share embedded resources across stored server revisions.
 
 ## Available · Protect work in progress

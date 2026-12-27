@@ -1,3 +1,5 @@
+import { assetPayload } from "./binary_asset"
+import { isPackage, packageFiles } from "./files/packages"
 import { liveEdits } from "./files/live"
 import { editable } from "./teams"
 import { fileManager, type LibraryServer } from "./files/library"
@@ -10,10 +12,11 @@ import type { createEditor } from "./editor"
 import { Formats } from "./files/formats"
 import { LocalStorageAdapter, ServerStorageAdapter, type ServerHandle, type LibraryAccount } from "./files/storage"
 
-type Editor = Pick<ReturnType<typeof createEditor>, "pageId" | "exportFile" | "openFile" | "fileSession" | "copyImage" | "watchDocument" | "sharedReady" | "applyShared">
+type Editor = Pick<ReturnType<typeof createEditor>, "openPackage" | "packageThumbnail" | "packageCheckpoint" | "pageId" | "exportFile" | "openFile" | "fileSession" | "copyImage" | "watchDocument" | "sharedReady" | "applyShared">
 
 export function bindDocumentFiles(editor: Editor, formats = new Formats(),
-  local = new LocalStorageAdapter(), server?: LibraryServer & Pick<ServerStorageAdapter, "read" | "write" | "list" | "workspace" | "versions" | "version" | "labelVersion" | "restore" | "discussions" | "changes" | "patchDrawing">) {
+  local = new LocalStorageAdapter(), server?: LibraryServer & Pick<ServerStorageAdapter, "read" | "write" | "list" | "workspace" | "versions" | "version" | "labelVersion" | "restore" | "discussions" | "changes" | "patchDrawing">,
+  canvas?:HTMLCanvasElement) {
   // Undo can return to an earlier open document. Never infer the write
   // destination from a document ID supplied by an imported file.
   const scopes = new Map<string,WeakMap<object, ServerHandle>>()
@@ -28,6 +31,8 @@ export function bindDocumentFiles(editor: Editor, formats = new Formats(),
   let busy = false
   let account:LibraryAccount|undefined
   const recovery = bindRecovery(editor,formats,local,()=>!busy && !dialog?.isOpen && !document.getElementById?.("account-dialog"))
+  const packages=canvas?.dataset.packageWorker ? packageFiles(canvas.dataset.packageWorker,editor,local) : undefined
+  const portable=()=>packages && recovery?.manager.isPackage()
   const initial = recovery?.manager.checkpoint().version
   const live:ReturnType<typeof liveEdits>|undefined = recovery && liveEdits(editor,recovery.manager,()=>({
     server,file:destination(),blocked:busy || !!pending()
@@ -60,23 +65,88 @@ export function bindDocumentFiles(editor: Editor, formats = new Formats(),
     })
   }
 
-  function browse() {
-    local.pick(formats.accept, file => run(async () => {
+  function openLocal(file:File){
+    return run(async()=>{
+      if(packages && isPackage(file.name)){
+        await packages.open(file,()=>{
+          recovery?.manager.markPackage()
+          notify("Opened locally · "+file.name)
+        })
+        return
+      }
       const content = await formats.read(await local.read(file))
       editor.openFile(content)
       notify("Opened locally · " + file.name)
-    }))
+    })
+  }
+  function browse() {
+    if(!busy) local.pick(formats.accept+(packages ? ",.magentapack" : ""),openLocal)
+  }
+
+  function downloadPackage(primary=false){
+    if(!packages) return
+    return run(async()=>{
+      const state=recovery?.manager.checkpoint()
+      const name=pending()?.name ?? destination()?.name
+      await packages.write(primary,name,()=>{
+        if(primary && state){
+          recovery?.manager.markPackage(state)
+          recovery?.manager.saved(state,state.name,false)
+        }
+        notify(primary ? "Package download started" : "Package copy download started")
+      })
+    })
+  }
+
+  if(packages && canvas){
+    document.addEventListener("dragover",event=>{
+      if(event.target instanceof Element && event.target.closest("#server-files") &&
+        event.dataTransfer?.types.includes("Files")) event.preventDefault()
+    })
+    document.addEventListener("drop",event=>{
+      const manager=event.target instanceof Element && event.target.closest("#server-files")
+      if(!manager && event.target!==canvas) return
+      const files=Array.from(event.dataTransfer?.files ?? [])
+      if(!files.some(file=>isPackage(file.name))) return
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      if(files.length!==1){ notify("Drop one package at a time.","error");return }
+      if(busy || (!manager && document.querySelector("dialog[open]"))) return
+      if(manager) dialog?.close()
+      void openLocal(files[0])
+    },true)
   }
 
   function saveServer(name: string, previous?: ServerHandle, newCopy=false, projectId?:number) {
-    const file = editor.exportFile()
-    if (!server || !file) return
+    if (!server) return
     const adapter = server
     const session = editor.fileSession()
     const state = recovery?.manager.checkpoint()
     return run(async () => {
-      const content = JSON.stringify({ ...JSON.parse(file.content), name })
+      const limit=32*1024*1024
+      const tooLarge="This document exceeds the 32 MiB server limit. Save a local .magentapack instead."
+      let content:string
+      if (state) {
+        if (!editor.sharedReady()) throw Error("Finish the current edit first.")
+        // Each ID expands independently on the wire, even for shared originals.
+        // Count Base64 without invoking binary assets' lazy data getters.
+        let encoded=0
+        const assets=state.assets.map(asset=>{
+          const data=assetPayload(asset)
+          encoded+=typeof data==="string" ? data.length : 4*Math.ceil(data.byteLength/3)
+          return {id:asset.id,data:""}
+        })
+        if (encoded>limit) throw Error(tooLarge)
+        const scene={...JSON.parse(state.content),name,assets}
+        if (encoded+new Blob([JSON.stringify(scene)]).size>limit) throw Error(tooLarge)
+        content=JSON.stringify({...scene,assets:state.assets})
+      } else {
+        const file=editor.exportFile()
+        if (!file) return
+        content=name===file.name ? file.content : JSON.stringify({...JSON.parse(file.content),name})
+      }
       const payload = formats.write({content,name})
+      if (payload.blob.size>limit) throw Error(tooLarge)
       if (projectId) payload.projectId = projectId
       if (sync && state) {
         await sync.save(payload,name,state,previous,newCopy)
@@ -93,8 +163,10 @@ export function bindDocumentFiles(editor: Editor, formats = new Formats(),
   }
 
   function save() {
+    if(busy) return
     const handle = destination()
     const queued = pending()
+    if (!queued && !handle && portable()) return downloadPackage(true)
     if (!editable(handle?.role)) return download("magenta",true)
     if (!queued && live?.save()) return
     return queued || handle ? saveServer(queued?.name ?? handle!.name,handle) : download("magenta",true)
@@ -131,7 +203,7 @@ export function bindDocumentFiles(editor: Editor, formats = new Formats(),
     const modal = fileManager({
       server:adapter,formats,account,home,all,browse,
       switchTeam:team=>{account?.select(team);serverFiles(home,true)},
-      name:home ? "" : destination()?.name ?? editor.exportFile()?.name ?? "",
+      name:home ? "" : destination()?.name ?? recovery?.manager.checkpoint().name ?? editor.exportFile()?.name ?? "",
       save:(name,projectId)=>void saveServer(name,undefined,true,projectId),
       open:entry=>void run(async()=>{
         const team = "opened_at" in entry ? entry.team ?? undefined : adapter.team?.team
@@ -174,15 +246,17 @@ export function bindDocumentFiles(editor: Editor, formats = new Formats(),
         const handle = pending() ?? destination()
         const writable = editable(destination()?.role)
         return [
-          { label: handle ? (writable ? "Server · " : "View only · ") + handle.name : "Local file", disabled: true },
+          { label: handle ? (writable ? "Server · " : "View only · ") + handle.name : portable() ? "Local · .magentapack" : "Local file", disabled: true },
           { label: "Open local file…", action: browse },
-          { label: handle && writable ? "Save to server" : "Save locally", action: save },
+          { label: handle && writable ? "Save to server" : !handle && portable() ? "Save .magentapack" : "Save locally", action: save },
+          ...(packages && !handle && !portable() ? [{label:"Save as .magentapack",action:()=>downloadPackage(true)}] : []),
           server ? { label: "Server files…", action: ()=>serverFiles() } :
             { label: "Sign in for server files…", action: ()=>document.getElementById("account")?.click() },
           { label: "Version history…", action: history, disabled: !destination() || !navigator.onLine },
           { label: "Server sync…", action: ()=>void sync?.browse(), disabled: !sync },
           { label: "Recovery drafts…", action: ()=>void recovery?.browse() },
           { divider: true },
+          ...(packages ? [{label:"Export .magentapack copy",action:()=>downloadPackage()}] : []),
           { label: "Download .magenta copy", action: () => download() },
           { label: "Export SVG", action: () => download("svg") },
           { label: "Copy selection as PNG", action: () => void editor.copyImage() }
@@ -201,6 +275,7 @@ export function bindDocumentFiles(editor: Editor, formats = new Formats(),
   })
 
   const change = (next: ServerStorageAdapter | undefined, claimed?: string, identity?:LibraryAccount) => {
+    packages?.cancel()
     // A disconnected canvas still belongs to the last signed-in account.
     if (identity && recovery) recovery.manager.store.owner = identity.adapter().workspace
     account = identity
@@ -226,6 +301,7 @@ export function bindDocumentFiles(editor: Editor, formats = new Formats(),
   function revoked() {
     const file=destination()
     if (!file || !server?.team) return
+    packages?.cancel()
     const session=editor.fileSession()
     destinations.delete(session)
     sync?.detach(session,file.id)

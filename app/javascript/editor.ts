@@ -1,3 +1,5 @@
+import { assetPayload } from "./binary_asset"
+import { dimensions as imageDimensions } from "./files/package/images"
 import { effectAtlas } from "./effect_atlas"
 import { blendSources, blendResult } from "./blend"
 import type { RecordedChange } from "./auto_points"
@@ -40,6 +42,7 @@ import { paintChildren } from "./masks"
 import { contains, framePath, container, fitGroupBounds, fitGroups, groupScopes, adopt, frameSelection, unpackFrames, followFrames, childrenOf, drawContainer, extent, frameAt, makeFrame, orderFrames, reparent, subtree, visibleAt, type Item } from "./frames"
 import type { FrameObject, GroupObject } from "./document"
 import { selectionPNG } from "./copy_image"
+import { thumbnailPNG, type Thumbnail } from "./thumbnail"
 import { textChanges, initialPose, propertyAt, animationProperties, pruneTracks, sampleObject, validateTracks, type AnimationKey, type AnimationTrack } from "./animation"
 import { artworkPainter, paintLayers } from "./artwork_painter"
 import { paintEnvelope, bakeEnvelope } from "./surface_envelope"
@@ -93,7 +96,10 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
   // Keep the checkpoint identity through undo, redo and cancelled gestures.
   let version = {}
   let checkpoint:string|undefined
+  let checkpointVertices:Checkpoint["vertices"]
+  let checkpointFrom:object|undefined
   let observer: ((state:Checkpoint)=>void) | undefined
+  let previewCache:Thumbnail|undefined
   let cachedAssets:ImageAsset[]=[]
   function updateTiles(content:string|undefined,vertices:Checkpoint["vertices"],allTransformed:boolean) {
     if (!navigation.ready || !spatial || !content || !checkpoint || doc.objects.length<200) return false
@@ -132,6 +138,8 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
       cachedAssets=[]
     }
     discardRelease()
+    checkpointFrom=version
+    checkpointVertices=vertices
     version = identity
     checkpoint=content ?? (observer ? snapshotContent(doc) : undefined)
     snapVersion=undefined
@@ -1287,6 +1295,7 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
   }
   const cameras = new WeakMap<object,Map<string,{zoom:number,pan:Point}>>()
   function switchScene(next:typeof doc, nextSession=session) {
+    if (session!==nextSession || next.id!==doc.id) previewCache=undefined
     if (session!==nextSession || next.id!==doc.id || activePage(next)!==activePage(doc)) {
       const views = cameras.get(session) ?? new Map()
       views.set(activePage(doc),{zoom:camera.zoom,pan:new Point(camera.pan.x,camera.pan.y)})
@@ -4006,6 +4015,93 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     return paths
   }
 
+  // Only vertex checkpoints carry exact row indices. A single selection
+  // is a candidate for other edits, subject to full unchanged-span checks.
+  function packageCheckpoint() {
+    if (!sharedReady() || previewing || !checkpoint) throw Error("Finish the current edit or preview first.")
+    let candidates:Checkpoint["vertices"]
+    const item=blocks.size===1 ? blocks.values().next().value : !blocks.size ? active : undefined
+    if (!checkpointVertices && checkpointFrom && item) {
+      let index=doc.objects.indexOf(item)
+      if (index>=0) {
+        if (doc.book) for (const page of doc.book.pages) {
+          if (page===doc.book.current) break
+          index+=page.objects.length
+        }
+        candidates={from:checkpointFrom,indices:[index]}
+      }
+    }
+    return {session,version,content:checkpoint,vertices:checkpointVertices,candidates,id:doc.id,name:doc.name,assets:doc.assets}
+  }
+
+  async function packageThumbnail(snapshot:ReturnType<typeof packageCheckpoint>,signal:AbortSignal,
+    update:(text:string,fraction:number)=>void,encode?:(pixels:Uint8Array)=>Promise<Uint8Array>) {
+    function check() {
+      signal.throwIfAborted()
+      if (session!==snapshot.session || version!==snapshot.version || !sharedReady() || previewing)
+        throw Error("The document changed. Save the package again.")
+    }
+    async function progress(fraction:number) {
+      update("Rendering preview…",fraction)
+      // Normal-priority tasks let input and timers run between batches.
+      // Boosted scheduler.yield continuations can starve other page tasks.
+      await new Promise<void>(resolve=>{
+        if(!fraction || typeof MessageChannel==="undefined"){setTimeout(resolve,0);return}
+        const {port1,port2}=new MessageChannel()
+        port1.onmessage=()=>{port1.close();port2.close();resolve()}
+        port2.postMessage(null)
+      })
+      check()
+    }
+    async function waitForComposite(){
+      const gl=canvas.getContext?.("webgl2")
+      const fence=gl?.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
+      if(!gl || !fence) return progress(.5)
+      try {
+        gl.flush()
+        const start=performance.now()
+        await progress(.5)
+        while(performance.now()-start<100 && gl.clientWaitSync(fence,0,0)===gl.TIMEOUT_EXPIRED){
+          await new Promise(resolve=>setTimeout(resolve,1))
+          check()
+        }
+      } finally {gl.deleteSync(fence)}
+    }
+    check()
+    if (previewCache?.version===version && previewCache.session===session) return previewCache.bytes
+    await progress(0)
+    let items:Item[]=[],offset=0,pageId=""
+    let rows:Map<string,number>|undefined
+    for (const page of scenes(doc)) {
+      const expanded=portableItems(doc,page.objects,typography?.reflow)
+      const {hidden}=layerState(expanded)
+      items=expanded.filter(item=>!hidden.has(item.id))
+      if (items.length) {
+        pageId=page.id
+        if (expanded===page.objects && !items.some(i=>i.type==="group" && (i.vectorEffect || i.operation || i.maskId)))
+          rows=new Map(page.objects.map((item,i)=>[item.id,offset+i]))
+        break
+      }
+      offset+=page.objects.length
+    }
+    let next:Thumbnail
+    try {
+      next=await thumbnailPNG(kit,items,pageId,rows,snapshot,previewCache?.session===session ? previewCache : undefined,
+        staticPainter,typography,progress,
+        pageId===activePage(doc) && doc.objects.length>=200 && !inkCache &&
+          items.some(i=>i.type==="vector" || i.type==="text") ?
+          (w,h,x,y,scale)=>navigation.thumbnail(w,h,x,y,scale,waitForComposite) : undefined,encode)
+    } catch (error) {
+      check()
+      console.warn("Package preview failed",error)
+      notify("Could not render the preview. Saving the package without it.", "error")
+      return
+    }
+    check()
+    previewCache=next
+    return next.bytes
+  }
+
   function exportFile() {
     if (pointer !== undefined) return
     return { name: doc.name, content: serializeDocument(doc) }
@@ -4021,6 +4117,57 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
       cache.retain(doc.assets)
       throw error
     }
+    installFile(next)
+  }
+
+  async function openPackage(drawing:Drawing,signal:AbortSignal,progress:(done:number,total:number)=>void) {
+    const original=version
+    const next=parseDocument(drawing.content,drawing.assets)
+    const seen=new Set<Uint8Array>()
+    let last=performance.now()
+    const yieldUI=async()=>{
+      await new Promise(resolve=>setTimeout(resolve,0))
+      last=performance.now()
+      signal.throwIfAborted()
+    }
+    try {
+      if (next.assets.length) {
+        progress(0,next.assets.length)
+        await yieldUI()
+      }
+      // CanvasKit may defer decoding until the first read. Force it in
+      // bounded strips before switching documents or releasing old images.
+      for (const [i,asset] of next.assets.entries()) {
+        signal.throwIfAborted()
+        const data=assetPayload(asset)
+        if (typeof data==="string") throw Error("Expected a binary original.")
+        if (seen.has(data)) continue
+        seen.add(data)
+        const image=cache.get(asset)
+        const width=image.width(),height=image.height()
+        const [expectedWidth,expectedHeight]=imageDimensions(data)
+        if (width!==expectedWidth || height!==expectedHeight) throw Error("Unexpected image dimensions.")
+        const rows=Math.max(1,Math.floor(262144/width))
+        for(let y=0;y<height;y+=rows){
+          const decoded=image.readPixels(0,y,{width,height:Math.min(height-y,rows),colorType:kit.ColorType.RGBA_8888,
+            alphaType:kit.AlphaType.Unpremul,colorSpace:kit.ColorSpace.SRGB})
+          if(!decoded) throw Error("Could not decode a package image.")
+          if(performance.now()-last>12){
+            progress(i+y/height,next.assets.length)
+            await yieldUI()
+          }
+        }
+      }
+      signal.throwIfAborted()
+      if(version!==original || !sharedReady() || previewing) throw Error("Document changed. Open the package again.")
+      installFile(next)
+    } catch(error) {
+      cache.retain(doc.assets)
+      throw error
+    }
+  }
+
+  function installFile(next:typeof doc) {
     endText()
     cache.retain(next.assets)
     const previous = save()
@@ -4209,5 +4356,5 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     pageAction, pageId:()=>activePage(doc), pages:()=>scenes(doc).map(({id,name})=>({id,name})),
     down, draw, navigationPending:()=>!!released || navigation.previewing || navigation.refining, clearRasterCache(){batch?.clearImage();discardRelease();navigation.clear();rasters.clear()},
     viewportBytes:()=>navigation.bytes,
-    animation, copyImage, exportFile, openFile, watchDocument, comments, sharedSelection, sharedReady, applyShared, gesturePaths, fileSession: () => session }
+    animation, copyImage, exportFile, openFile, openPackage, packageCheckpoint, packageThumbnail, watchDocument, comments, sharedSelection, sharedReady, applyShared, gesturePaths, fileSession: () => session }
 }

@@ -1,3 +1,5 @@
+import { assetPayload, imageData } from "./binary_asset"
+export { imageData }
 import { scaleText } from "./text_runs"
 import type { Canvas, CanvasKit, Image as SkImage, Paint } from "canvaskit-wasm"
 import type { ResizeSnap } from "./resize"
@@ -21,16 +23,6 @@ export async function encodeImage(file: Blob) {
   return imageData(new Uint8Array(await file.arrayBuffer()))
 }
 
-export function imageData(bytes:Uint8Array) {
-  const native=bytes as Uint8Array & {toBase64?:()=>string}
-  if (native.toBase64) return native.toBase64()
-  let binary = ""
-  for (let i = 0; i < bytes.length; i += 32768) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + 32768))
-  }
-  return btoa(binary)
-}
-
 function decodeBytes(data:string) {
   const native=Uint8Array as Uint8ArrayConstructor & {fromBase64?:(s:string)=>Uint8Array}
   if (native.fromBase64) return native.fromBase64(data)
@@ -42,17 +34,18 @@ function decodeBytes(data:string) {
 
 export function imageCache(kit: CanvasKit) {
   // Identical payloads may have different IDs across documents.
-  const decoded = new Map<string, SkImage>()
+  const decoded = new Map<string | Uint8Array, SkImage>()
   function get(asset: ImageAsset) {
-    const cached = decoded.get(asset.data)
+    const data = assetPayload(asset)
+    const cached = decoded.get(data)
     if (cached) return cached
-    const image = kit.MakeImageFromEncoded(decodeBytes(asset.data))
+    const image = kit.MakeImageFromEncoded(typeof data==="string" ? decodeBytes(data) : data)
     if (!image) throw new Error("Cannot decode image")
-    decoded.set(asset.data, image)
+    decoded.set(data, image)
     return image
   }
   function retain(assets: ImageAsset[]) {
-    const live = new Set(assets.map(asset=>asset.data))
+    const live = new Set(assets.map(assetPayload))
     for (const [asset, image] of decoded) if (!live.has(asset)) {
       image.delete()
       decoded.delete(asset)

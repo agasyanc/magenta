@@ -5,6 +5,8 @@ class EditorTest < ActionDispatch::IntegrationTest
     get root_path
     assert_response :success
     assert_select "canvas[data-wasm]", 1
+    assert_select "canvas[data-package-worker]", 1
+    worker = css_select("canvas").first["data-package-worker"]
     assert_select "script[type=module][src]", 1
     assert_select 'link[rel=stylesheet][href*="palka"]', 1
     assert_select "button#files", 1
@@ -28,6 +30,9 @@ class EditorTest < ActionDispatch::IntegrationTest
     get css_select("canvas").first["data-wasm"]
     assert_response :success
     assert_equal "application/wasm", response.media_type
+    get worker
+    assert_response :success
+    assert_includes %w[application/javascript text/javascript], response.media_type
     fonts.each do |path|
       get path
       assert_response :success
