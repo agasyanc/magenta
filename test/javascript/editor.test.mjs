@@ -4,12 +4,14 @@ import { build } from "esbuild"
 
 const result = await build({
   stdin: { contents: `
+    export { planExport, rasterSize } from "./app/javascript/export_plan"
     export { thumbnailPNG } from "./app/javascript/thumbnail"
     export { RenderStats } from "./app/javascript/render_stats"
     export { navigationPreview } from "./app/javascript/navigation_preview"
     export { viewportTiles } from "./app/javascript/viewport_tiles"
     export { Rectangle } from "@agasyanc/palka/geometry"
     export { rasterCache } from "./app/javascript/raster_cache"
+    export { imageCache } from "./app/javascript/images"
     export { pathCache, sceneIndex, around } from "./app/javascript/render_cache"
     export { trimHistory, historyCodec, restoreVertices, shareAssets } from "./app/javascript/history"
     export { transformPreview } from "./app/javascript/transform_preview"
@@ -49,7 +51,7 @@ const result = await build({
   `, resolveDir: process.cwd() },
   bundle: true, write: false, format: "esm", platform: "node"
 })
-const { thumbnailPNG, layerState, layerRows, moveLayers, changePage, pruneImages, RenderStats, navigationPreview, viewportTiles, Rectangle, rasterCache, pathCache, sceneIndex, around, trimHistory, historyCodec, restoreVertices, shareAssets, transformPreview, drawMarkers, distances, drawingDelta, applyDelta, mergeDrawing, EditConflict, commentScene, DraftManager, recordChanges, paintChanges, textChanges, editTracks, offsetKeys, playbackTime, snapTime, frameTimes, timelineScopes, localTime, clipTime, defaultTimeline, sampleObject, animationProperties, validateTracks, pruneTracks, reverse, sharedLayers, decodeAppearance, editorFormats, ServerStorageAdapter, pathData, outlineText, registerFont, replaceText, commonStyle, formatRange, textLayout, textBlock, bindDocumentFiles, newDocument, vector, serializeDocument, parseDocument, removePoints, knots, handle, markerAt, shapeMarkerAt, translation, curvePull, selectedParts, edgeKnots, breakEdge, connect, segmentAt, toggleSmooth, frameHit,
+const { imageCache, planExport, rasterSize, thumbnailPNG, layerState, layerRows, moveLayers, changePage, pruneImages, RenderStats, navigationPreview, viewportTiles, Rectangle, rasterCache, pathCache, sceneIndex, around, trimHistory, historyCodec, restoreVertices, shareAssets, transformPreview, drawMarkers, distances, drawingDelta, applyDelta, mergeDrawing, EditConflict, commentScene, DraftManager, recordChanges, paintChanges, textChanges, editTracks, offsetKeys, playbackTime, snapTime, frameTimes, timelineScopes, localTime, clipTime, defaultTimeline, sampleObject, animationProperties, validateTracks, pruneTracks, reverse, sharedLayers, decodeAppearance, editorFormats, ServerStorageAdapter, pathData, outlineText, registerFont, replaceText, commonStyle, formatRange, textLayout, textBlock, bindDocumentFiles, newDocument, vector, serializeDocument, parseDocument, removePoints, knots, handle, markerAt, shapeMarkerAt, translation, curvePull, selectedParts, edgeKnots, breakEdge, connect, segmentAt, toggleSmooth, frameHit,
   widthPreset, applyWidthPreset, widthAt, profileOutline, EditorStroke, roundedPath, knifeHits, cutPaths, createEditor, Camera, binding, Point, box, corners, roundDrag, frame, frameDrag, references, extrude, insertAt, transformNodes, brush } =
   await import("data:text/javascript;base64," + Buffer.from(result.outputFiles[0].contents).toString("base64"))
 
@@ -4008,7 +4010,7 @@ test("linked SVG export expands a remote source and detach rebases absolute poin
   const file={...editor.exportFile(),pageId:editor.pageId()}
   const svg=await editorFormats(skia,fonts).write(file,"svg").blob.text()
   assert.match(svg,/<path /)
-  assert.match(svg,/viewBox="699 /)
+  assert.match(svg,/viewBox="700 -75 150 150"/)
   assert.deepEqual(editor.exportFile().content,file.content)
   editor.componentAction("detach")
   const copy=read().objects.at(-1)
@@ -8578,4 +8580,170 @@ test("package cancellation after fitting cannot start a tile readback",async()=>
     {session:{},version:{},assets:[],content:JSON.stringify({objects:[item]})},undefined,
     ()=>()=>{},undefined,async()=>{throw Error("cancelled")},()=>{requested=true}),/cancelled/)
   assert.equal(requested,false)
+})
+
+test("export plans use Bézier extrema, deduplicate targets and preflight explicit raster sizes",()=>{
+  const doc=newDocument()
+  const lens=vector({fill:true,paths:[{closed:true,nodes:[
+    {p:new Point(-100,0),left:new Point(0,100),right:new Point(0,-100)},
+    {p:new Point(100,0),left:new Point(0,-100),right:new Point(0,100)}
+  ]}]})
+  doc.objects=[lens]
+  const plan=planExport(skia,doc,{target:{kind:"selection",ids:[lens.id,lens.id]}})
+  assert.equal(plan.roots.length,1)
+  assert.deepEqual(plan.box.to_xywh,[-100,-75,200,150])
+  assert.deepEqual(rasterSize(plan,3),{width:600,height:450})
+  assert.throws(()=>rasterSize(plan,0),/scale/)
+  assert.throws(()=>rasterSize({box:new Rectangle(0,0,10000,100)},1),/too large/)
+  assert.throws(()=>rasterSize({box:new Rectangle(0,0,4096.1,4096)},1),/too large/)
+  assert.throws(()=>planExport(skia,doc,{target:{kind:"frame",id:lens.id}}),/target/)
+  assert.throws(()=>planExport(skia,doc,{target:{kind:"page"},time:NaN}),/time/)
+})
+
+test("rotated transparent frame exports retain padding at 2x and leave clipboard and document unchanged",async t=>{
+  const {editor}=textScene(t)
+  const doc=newDocument()
+  const frame={type:"frame",name:"Card",id:"card",center:new Point(40,50),width:200,height:100,
+    rotation:Math.PI/2,clip:false,color:"#00000000"}
+  const shape=vector({fill:true,paths:[box(new Point(30,30),new Point(50,70),false,false,false)]})
+  shape.parentId=frame.id
+  doc.objects=[frame,shape]
+  editor.openFile(serializeDocument(doc))
+  const before=editor.exportFile().content
+  const target={kind:"frame",id:frame.id}
+  const svg=await editor.exportArtwork(target,"svg").text()
+  assert.match(svg,/viewBox="0 0 200 100"/)
+  assert.match(svg,/<clipPath /)
+  const png=editor.exportArtwork(target,"png",2)
+  const image=skia.MakeImageFromEncoded(new Uint8Array(await png.arrayBuffer()))
+  t.after(()=>image.delete())
+  assert.deepEqual([image.width(),image.height()],[400,200])
+  const alpha=(x,y)=>image.readPixels(x,y,{width:1,height:1,colorType:skia.ColorType.RGBA_8888,
+    alphaType:skia.AlphaType.Unpremul,colorSpace:skia.ColorSpace.SRGB})[3]
+  assert.deepEqual([alpha(0,0),alpha(159,100),alpha(160,100),alpha(239,119),alpha(240,120)],[0,0,255,255,0])
+  assert.throws(()=>editor.exportArtwork(target,"png",100),/too large/)
+  assert.equal(editor.exportFile().content,before)
+})
+
+test("export sampling composes parent motion, remapped child time, visibility and ancestor clipping",()=>{
+  const doc=newDocument()
+  const frame={type:"frame",id:"card",name:"Card",center:new Point(100,50),width:200,height:100,
+    color:"#ffffff",clip:true,rotation:0,timeline:{duration:2,fps:30,loop:false},
+    tracks:[tween(["transform","x"],0,100),tween(["timeRemap"],2,0)]}
+  const child=vector({fill:true,paths:[rectangle()]})
+  child.parentId=frame.id
+  child.tracks=[tween(["transform","x"],0,160)]
+  const sibling=vector({fill:true,paths:[rectangle()]})
+  sibling.parentId=frame.id
+  doc.objects=[frame,child,sibling]
+  const target={kind:"selection",ids:[child.id]}
+  const plan=planExport(skia,doc,{target,time:.5})
+  assert.deepEqual(plan.box.to_xywh,[145,0,80,50])
+  assert.equal(plan.items.length,2)
+  assert.equal(plan.roots[0].color,"#00000000")
+  assert.equal(frame.color,"#ffffff")
+  assert.deepEqual(planExport(skia,doc,{target,time:1,view:{id:"card",frozen:new Map([["",0]])}}).box.to_xywh,[80,0,100,50])
+  assert.deepEqual(planExport(skia,doc,{target}).box.to_xywh,[0,0,100,50])
+  frame.hidden=true
+  assert.throws(()=>planExport(skia,doc,{target}),/nothing/)
+})
+
+test("animated component copies project child motion at instance scale",()=>{
+  const doc=newDocument()
+  const master={id:"source",type:"group",name:"Symbol",component:true,width:100,height:50,center:new Point(50,25),rotation:0}
+  const child=vector({fill:true,paths:[rectangle()]})
+  child.parentId=master.id
+  child.tracks=[tween(["transform","x"],0,40)]
+  const instance={...master,component:undefined,id:"copy",instanceOf:master.id,center:new Point(300,100),width:200,height:100}
+  doc.objects=[master,child,instance]
+  const target={kind:"selection",ids:[instance.id]}
+  const plan=planExport(skia,doc,{target,time:1})
+  assert.deepEqual(plan.box.to_xywh,[240,50,200,100])
+  assert.equal(child.parentId,master.id)
+  assert.equal(instance.instanceOf,master.id)
+})
+
+test("SVG and PNG use the visible playhead and ignore offscreen animation draws",async t=>{
+  const {editor}=textScene(t)
+  const doc=newDocument()
+  const moving=vector({fill:true,paths:[rectangle()]})
+  moving.tracks=[tween(["transform","x"],0,120),tween(["transform","opacity"],1,0)]
+  doc.objects=[moving]
+  editor.openFile(serializeDocument(doc))
+  const surface=skia.MakeSurface(800,600)
+  t.after(()=>surface.dispose())
+  const target={kind:"page"}
+  editor.animation.startPreview()
+  editor.draw(surface.getCanvas(),1,1)
+  editor.animation.drawFrame(surface.getCanvas(),1,0)
+  assert.match(await editor.exportArtwork(target,"svg").text(),/viewBox="60 0 100 50"/)
+  const png=editor.exportArtwork(target,"png")
+  const bitmap=skia.MakeImageFromEncoded(new Uint8Array(await png.arrayBuffer()))
+  t.after(()=>bitmap.delete())
+  const pixel=bitmap.readPixels(50,25,{width:1,height:1,colorType:skia.ColorType.RGBA_8888,
+    alphaType:skia.AlphaType.Unpremul,colorSpace:skia.ColorSpace.SRGB})
+  assert.ok(Math.abs(pixel[3]-128)<=1)
+  editor.animation.endPreview()
+  assert.match(await editor.exportArtwork(target,"svg").text(),/viewBox="0 0 100 50"/)
+})
+
+test("selection exports preserve a sibling mask without exporting other siblings",()=>{
+  const doc=newDocument()
+  const mask=vector({fill:true,paths:[box(new Point(20,5),new Point(60,40),false,false,false)]})
+  const content=vector({fill:true,paths:[rectangle()]})
+  const other=vector({fill:true,paths:[rectangle()]})
+  const group={type:"group",id:"masked",maskId:mask.id,name:"Masked",center:new Point(50,25),width:100,height:50,rotation:0}
+  for (const shape of [mask,content,other]) shape.parentId=group.id
+  doc.objects=[group,mask,content,other]
+  const select=id=>planExport(skia,doc,{target:{kind:"selection",ids:[id]}})
+  const plan=select(content.id)
+  assert.deepEqual(plan.items.map(i=>i.id),[group.id,mask.id,content.id])
+  assert.deepEqual(plan.box.to_xywh,[20,5,40,35])
+  assert.deepEqual(select(mask.id).box.to_xywh,[20,5,40,35])
+  group.maskInverted=true
+  assert.deepEqual(select(content.id).box.to_xywh,[0,0,100,50])
+})
+
+test("PNG panel pins active page and selection even after the document is replaced",async t=>{
+  const {editor}=textScene(t)
+  editor.pageAction("add",editor.pageId())
+  const id=editor.pageId()
+  const file=JSON.parse(editor.exportFile().content)
+  const frame={type:"frame",pageId:id,id:"export-card",name:"Card",width:123.45,height:30,center:{x:0,y:0},
+    color:"#ffffff",rotation:0,clip:true}
+  file.objects.push(frame)
+  editor.openFile(JSON.stringify(file))
+  editor.pageAction("open",id)
+  editor.selectLayers([frame.id])
+  const session=editor.prepareExport("Sheet")
+  t.after(()=>session.dispose())
+  assert.equal(session.areas[session.initial].target.id,frame.id)
+  editor.openFile(serializeDocument(newDocument()))
+  const plan=await session.prepare(session.areas[0])
+  assert.deepEqual(plan.size(1),{width:124,height:30})
+  assert.equal(plan.size(500/plan.box.width).width,500)
+  const bytes=new Uint8Array(await (await plan.render({format:"PNG",scale:1})).arrayBuffer())
+  const image=skia.MakeImageFromEncoded(bytes)
+  t.after(()=>image.delete())
+  assert.deepEqual([image.width(),image.height()],[124,30])
+  assert.equal(JSON.parse(editor.exportFile().content).objects.length,0)
+})
+
+test("export bitmap budget keeps recently reused data across IDs and releases oversized originals",()=>{
+  const freed=[]
+  const cache=imageCache({MakeImageFromEncoded:bytes=>({
+    width:()=>bytes[0]===4?1024:128,height:()=>128,delete:()=>freed.push(bytes[0])
+  })},2*128*128*4)
+  const item=n=>({id:String(n),data:btoa(String.fromCharCode(n))})
+  const first=cache.get(item(1))
+  cache.get(item(2))
+  assert.equal(cache.get({...item(1),id:"alias"}),first)
+  cache.get(item(3))
+  assert.deepEqual(freed,[2])
+  cache.get(item(4))
+  assert.deepEqual(freed,[2,1,3])
+  cache.get(item(5))
+  assert.deepEqual(freed,[2,1,3,4])
+  cache.retain([])
+  assert.deepEqual(freed,[2,1,3,4,5])
 })

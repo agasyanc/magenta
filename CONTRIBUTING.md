@@ -204,7 +204,8 @@ Run `ruby script/workspace_benchmark.rb` for two consecutive image series
 in the same installation. It verifies both histories after restoring the
 backup and checks reuse by additional documents. Add `--browser` to restore
 version 57 in the current editor and open its export offline in the
-`v0.1.0-alpha.7`, `v0.1.0-alpha.5`, `v0.1.0-alpha.4` and `v0.1.0-alpha.2` editors. This requires Chrome, all four release
+`v0.1.0-alpha.8`, `v0.1.0-alpha.7`, `v0.1.0-alpha.5`, `v0.1.0-alpha.4` and
+`v0.1.0-alpha.2` editors. This requires Chrome, all five release
 tags, Ruby gems for the lockfiles and installed JavaScript dependencies. All checkouts
 build their own bundles. The benchmark writes JSON to stdout and browser
 test output to stderr.
@@ -234,7 +235,39 @@ sample package and JSON to `tmp/package-compatibility.*` and sample
 screenshots to `tmp/package-reference.png` and `tmp/package-reopened.png`.
 Mismatched captures are saved under `tmp/before-*` and `tmp/after-*`.
 
+Run `bin/check-export` to exercise the [export panel](docs/editor.md#export-artwork)
+in Chrome. This checks offline downloads in four formats, encoder fallback,
+quality, transparent margins, size limits, background color and opacity,
+a narrow viewport and exact preview bytes. The batch scenario checks
+cancellation and retry, name collisions, and the dimensions of all 200 PNGs
+in a ZIP of 100 frames at two scales. It forces a JPEG encoder failure
+after the first archive entry, checks a retry with a changed selection
+and waits for the worker to close after each download.
+The [pixel comparison](docs/alpha-9-exports.md#frame-export-fidelity)
+checks 112 decoded exports against editor draws and saves a 1× comparison
+sheet and raw measurements under `tmp/`.
+
+Run `bin/check-export-team` to check a remote edit during JPEG encoding,
+re-rendering from the same snapshot, server revisions and author-specific
+Undo/Redo. Run `bin/check-recovery` for offline export with separate queued
+and draft revisions, including crash recovery and subsequent sync.
+
 ### Editor performance
+
+Run `bin/check-performance --exports` for the [SVG and PNG baseline](docs/alpha-9-exports.md).
+Chrome exercises the menu commands without changing the system clipboard.
+Results go to `tmp/performance-exports.json`. Renderer RSS sampling uses
+`ps` on macOS and is omitted on other platforms.
+
+Run `bin/check-performance --export-panel` for three preview cycles per
+6,000-object scene. This records the time to decoded preview, largest
+16 ms timer interval, renderer RSS and memory after forced GC. The check
+fails if closed dialogs survive collection or if changing formats triggers
+an extra raster pass. A final untimed cycle interrupts a mixed-scene draw
+after progress begins, times the UI response and worker closure separately,
+then measures WebP directly after a PNG retry. The check also downloads
+the mixed scene's SVG and counts its images and filters. Results go to
+`tmp/performance-export-panel.json`. Run separately from other browser tests.
 
 Run `bin/check-performance --packages` for the integrated editor with
 validation and preview rendering. Allow several minutes for 36 fresh
@@ -398,14 +431,15 @@ temporary checkout. Save timings and original sizes describe alpha.2.
 Backup, upload and restore measurements describe the migrated installation.
 
 
-From the repository root with the `v0.1.0-alpha.7` tag available, run
-`ruby test/upgrade_personal.rb --alpha7` with the project gems and npm dependencies installed and
-`node test/upgrade.mjs --alpha7` with the Docker prerequisites above. The first
+From the repository root with the `v0.1.0-alpha.8` tag available, run
+`ruby test/upgrade_personal.rb --alpha8` with the project gems and npm dependencies installed and
+`node test/upgrade.mjs --alpha8` with the Docker prerequisites above. The first
 check uses isolated local Rails checkouts. The second builds the tagged
 source and current checkout with the same Dockerfile, then tests HTTP
 access, variable-width saves and recovery across three temporary Compose
 projects. Both checks import the reference package, save a native document
 with two image IDs sharing one PNG and check it again after recovery.
-Both scripts remove their own test data on exit. See the
-[upgrade guide](docs/alpha-8-upgrade.md) for the manual procedure.
-Use `--alpha6` for alpha.6, `--alpha5` for alpha.5, `--alpha4` for alpha.4, `--alpha3` for alpha.3, omit the flag for alpha.2 or pass `--alpha1` for alpha.1.
+The Personal check also exchanges packages with the tagged codec and
+restores standalone backups from both versions. Both scripts remove their own test data on exit. See the
+[upgrade guide](docs/alpha-9-upgrade.md) for the manual procedure.
+Use `--alpha7` for alpha.7, `--alpha6` for alpha.6, `--alpha5` for alpha.5, `--alpha4` for alpha.4, `--alpha3` for alpha.3, omit the flag for alpha.2 or pass `--alpha1` for alpha.1.

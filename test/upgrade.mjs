@@ -1,4 +1,4 @@
-// Run from the checkout root with a local Docker Engine and the alpha.2 tag. Pass --alpha1, --alpha3, --alpha4, --alpha5, --alpha6 or --alpha7 for other baselines.
+// Run with Docker Engine and Compose. Pass --alpha1 through --alpha8, default alpha.2.
 import assert from "node:assert/strict"
 import {execFileSync} from "node:child_process"
 import {createHash,randomBytes} from "node:crypto"
@@ -7,13 +7,14 @@ import {tmpdir} from "node:os"
 import {join} from "node:path"
 import {setTimeout as sleep} from "node:timers/promises"
 
-const legacy = process.argv.includes("--alpha1")
-const fromSeven = process.argv.includes("--alpha7")
-const fromSix = fromSeven || process.argv.includes("--alpha6")
-const fromFive = fromSix || process.argv.includes("--alpha5")
-const fromFour = fromFive || process.argv.includes("--alpha4")
-const compact = fromFour || process.argv.includes("--alpha3")
-const source = fromSeven ? "alpha.7" : fromSix ? "alpha.6" : fromFive ? "alpha.5" : fromFour ? "alpha.4" : legacy ? "alpha.1" : compact ? "alpha.3" : "alpha.2"
+const [flag="--alpha2", ...extra] = process.argv.slice(2)
+assert.ok(/^--alpha[1-8]$/.test(flag) && !extra.length, "Expected one baseline from --alpha1 to --alpha8")
+const baselineNumber = Number(flag.slice(7))
+const legacy = baselineNumber === 1
+const fromSeven = baselineNumber >= 7
+const fromFour = baselineNumber >= 4
+const compact = baselineNumber >= 3
+const source = "alpha."+baselineNumber
 const tag = "v0.1.0-"+source
 const schema = fromFour ? "20261224000015" : legacy ? "20261223000007" : compact ? "20261223000013" : "20261223000009"
 const root = process.cwd()
@@ -24,7 +25,7 @@ execFileSync("docker",["compose","version"],{stdio:"ignore"})
 const cwd = mkdtempSync(join(tmpdir(),project))
 const old = join(cwd,source)
 const previous = project+"-app:"+source
-const candidate = project+"-app:alpha8"
+const candidate = project+"-app:alpha9"
 const env = {...process.env}
 for (const key of Object.keys(env)) if (/^(MAGENTA_|SMTP_|COMPOSE_|SECRET_KEY_BASE)/.test(key)) delete env[key]
 Object.assign(env,{COMPOSE_PROJECT_NAME:project,MAGENTA_PORT:"0"})
@@ -61,7 +62,7 @@ async function request(who,path,method="GET",data,expected=200,key) {
     const csrf=html.match(/name="csrf-token" content="([^"]+)"/)?.[1]
     assert.ok(csrf && html.includes("<canvas"))
     tokens.set(who,csrf)
-    return
+    return html
   }
   return response.json()
 }
@@ -168,7 +169,18 @@ try {
     assert.equal(sql("SELECT count(*) FROM sqlite_master WHERE name='admin_events'"),upgraded || !legacy?"1":"0")
     assert.equal(sql("SELECT count(*) FROM sqlite_master WHERE name IN ('recent_documents','login_sessions')"),upgraded || fromFour ? "2":"0")
     assert.equal(sql("PRAGMA integrity_check; PRAGMA foreign_key_check"),"ok")
-    await request("owner","/")
+    const html=await request("owner","/")
+    // A separate anonymous page load would create another guest workspace.
+    if (upgraded) {
+      for (const worker of ["export","package"]) {
+        const path=html.match(new RegExp('data-'+worker+'-worker="([^"]+)"'))?.[1]
+        assert.ok(path?.startsWith("/assets/"+worker+"_worker-"))
+        const script=await fetch(base+path,{redirect:"error"})
+        assert.equal(script.status,200)
+        assert.match(script.headers.get("content-type") ?? "",/javascript/)
+        assert.ok((await script.arrayBuffer()).byteLength>0)
+      }
+    }
     assert.equal((await request("owner","/account")).user.role,"owner")
     assert.equal((await request("user","/account")).user.role,"user")
     assert.equal((await request("guest","/server_files/"+guest.id)).content,bloom)
@@ -215,7 +227,7 @@ try {
   assert.deepEqual(snapshot(),baseline)
   for (let i=0;i<30 && !jobDone();i++) await sleep(1000)
   assert.ok(jobDone())
-  console.log("alpha.8 preserved all original rows, sessions, guest storage, grants, versions, upload and job")
+  console.log("alpha.9 preserved all original rows, sessions, guest storage, grants, versions, upload and job")
   const resources = action=>exec("bin/rails","magenta:resources:"+action)
   if (!compact) {
     assert.match(resources("check"),/pending=6\b/)
@@ -240,7 +252,7 @@ try {
       widths:[{id:"middle",at:.5,left:7,right:3}]}]})
   const content=fromSeven ? execFileSync(process.execPath,["test/upgrade_package.mjs"],{encoding:"utf8"}) : JSON.stringify(book)
   if(fromSeven) assert.equal(JSON.parse(content).assets[0].data,book.assets[0].data)
-  await request("user",files+file,"PATCH",{name:"Only in alpha.8",lock_version:drawing.lock_version,content},200,key)
+  await request("user",files+file,"PATCH",{name:"Only in alpha.9",lock_version:drawing.lock_version,content},200,key)
   assert.equal((await request("user",files+file+"/versions","GET",undefined,200,key)).length,3)
   await request("owner","/admin/users","POST",{name:"New",email:"new@example.test"},201)
   assert.equal(sql("SELECT count(*) FROM users"),"3")
@@ -279,12 +291,12 @@ try {
   assert.equal((await request("user","/account/sessions")).length,1)
   const recovered=await request("user",files+file,"GET",undefined,200,key)
   assert.equal(recovered.content,content)
-  assert.equal(recovered.name,"Only in alpha.8")
+  assert.equal(recovered.name,"Only in alpha.9")
   await request("user",files+hidden,"GET",undefined,404,key)
   await request("user","/")
   await request("user",files+file,"PATCH",{name:"After recovery",lock_version:recovered.lock_version,content:bloom},200,key)
   assert.equal((await request("user",files+file+"/versions","GET",undefined,200,key)).length,4)
-  console.log("Fresh alpha.8 restore preserved new changes, original bytes, access and writes")
+  console.log("Fresh alpha.9 restore preserved new changes, original bytes, access and writes")
   compose("down")
 
   // Preserve the upgraded storage while the old service runs on a different volume.

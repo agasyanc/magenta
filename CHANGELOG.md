@@ -1,5 +1,18 @@
 # Release notes
 
+## 0.1.0-alpha.9 · Artwork and frame export
+
+- Export a page, selection or frame as PNG, JPEG, WebP or SVG. Preview the current animation frame and adjust dimensions, scale, background and image quality.
+- Download multiple frames at several scales in one ZIP. The editor preserves frame padding and resolves duplicate file names.
+- Export offline or during a shared editing session. The panel captures the artwork when it opens. Reopen it to include later edits.
+- Follow rendering progress, cancel an export and retry. A background worker reuses the prepared scene across formats on supported browsers.
+
+**Compatibility.** The database schema, native document format and package v1 remain compatible with alpha.8. Back up your installation before upgrading.
+
+**Known limits.** Raster output is limited to 8,192 pixels per side and 16,777,216 pixels overall. Large SVGs use a scene preview by default. Choose **View SVG** to inspect the actual file. Complex filters can slow down that view.
+
+[Export guide](docs/editor.md#export-artwork) · [Upgrade and rollback](docs/alpha-9-upgrade.md) · [Export measurements](docs/alpha-9-exports.md)
+
 ## 0.1.0-alpha.8 · Portable documents
 
 - Save a self-contained `.magentapack` with an editable scene, a PNG preview and a single copy of each unique image. Open packages offline from the file menu or by dragging them onto the canvas.

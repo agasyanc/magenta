@@ -32,23 +32,44 @@ function decodeBytes(data:string) {
   return bytes
 }
 
-export function imageCache(kit: CanvasKit) {
+export function imageCache(kit: CanvasKit, budget?:number) {
   // Identical payloads may have different IDs across documents.
   const decoded = new Map<string | Uint8Array, SkImage>()
+  // A sequential exporter borrows one image at a time. Charge a minimum
+  // per handle and allow one oversized original while it is being drawn.
+  let used=0
+  const cost=(image:SkImage)=>Math.max(65536,image.width()*image.height()*4)
+  function remove(data:string|Uint8Array,image:SkImage) {
+    if (budget!==undefined) used-=cost(image)
+    decoded.delete(data)
+    image.delete()
+  }
   function get(asset: ImageAsset) {
     const data = assetPayload(asset)
     const cached = decoded.get(data)
-    if (cached) return cached
+    if (cached) {
+      if (budget!==undefined) {
+        decoded.delete(data)
+        decoded.set(data,cached)
+      }
+      return cached
+    }
     const image = kit.MakeImageFromEncoded(typeof data==="string" ? decodeBytes(data) : data)
     if (!image) throw new Error("Cannot decode image")
+    if (budget!==undefined) {
+      used+=cost(image)
+      for (const [key,old] of decoded) {
+        if (used<=budget) break
+        remove(key,old)
+      }
+    }
     decoded.set(data, image)
     return image
   }
   function retain(assets: ImageAsset[]) {
     const live = new Set(assets.map(assetPayload))
     for (const [asset, image] of decoded) if (!live.has(asset)) {
-      image.delete()
-      decoded.delete(asset)
+      remove(asset,image)
     }
   }
   return { get, retain }

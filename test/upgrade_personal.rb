@@ -4,12 +4,12 @@ require "fileutils"
 require "open3"
 require "tmpdir"
 
-legacy = ARGV.include?("--alpha1")
-from_seven = ARGV.include?("--alpha7")
-from_six = from_seven || ARGV.include?("--alpha6")
-from_five = from_six || ARGV.include?("--alpha5")
-from_four = from_five || ARGV.include?("--alpha4")
-tag = "v0.1.0-" + (from_seven ? "alpha.7" : from_six ? "alpha.6" : from_five ? "alpha.5" : from_four ? "alpha.4" : legacy ? "alpha.1" : ARGV.include?("--alpha3") ? "alpha.3" : "alpha.2")
+flag = ARGV.first || "--alpha2"
+abort "Expected one baseline from --alpha1 to --alpha8" unless ARGV.size <= 1 && flag.match?(/\A--alpha[1-8]\z/)
+baseline_number = flag.delete_prefix("--alpha").to_i
+from_seven = baseline_number >= 7
+from_four = baseline_number >= 4
+tag = "v0.1.0-alpha.#{baseline_number}"
 Dir.mktmpdir("magenta-personal-") do |dir|
   old, current, rollback = %w[original candidate rollback].map { |name| File.join(dir, name) }
   archive = File.join(dir, "source.tar")
@@ -30,7 +30,9 @@ Dir.mktmpdir("magenta-personal-") do |dir|
   end
 
   if from_seven
-    content, status = Open3.capture2("node", "test/upgrade_package.mjs")
+    args = [ "node", "test/upgrade_package.mjs" ]
+    args << old if baseline_number >= 8
+    content, status = Open3.capture2(*args)
     abort "Package import failed" unless status.success?
     File.write("#{current}/tmp/import.magenta", content)
   end
@@ -44,7 +46,16 @@ Dir.mktmpdir("magenta-personal-") do |dir|
     result.lines.last&.strip
   end
 
+  def standalone_backup(root)
+    rails(root, "runner", <<~'CODE')
+      ActiveJob::Base.queue_adapter = :inline
+      ServerBackup.with_ready_file(ServerBackup.enqueue) { |path| puts path }
+    CODE
+  end
+
   probe = <<~'CODE'
+    raise unless ActiveRecord::Base.connection.select_value("PRAGMA integrity_check") == "ok"
+    raise unless ActiveRecord::Base.connection.select_all("PRAGMA foreign_key_check").empty?
     owner = User.sole
     raise unless owner.role == "owner" && owner.local_profile? && owner.email.nil?
     workspace = owner.personal_workspace
@@ -80,6 +91,15 @@ Dir.mktmpdir("magenta-personal-") do |dir|
   baseline = rails(old, "runner", "--skip-executor", probe)
   abort "No baseline" unless baseline&.match?(/\A[0-9a-f]{64}\z/)
   puts "Personal #{tag} · local owner and two revisions"
+  if baseline_number >= 8
+    backup = standalone_backup(old)
+    FileUtils.cp(backup, "#{rollback}/storage/development.sqlite3")
+    FileUtils.cp("#{old}/tmp/local_secret.txt", "#{rollback}/tmp/local_secret.txt")
+    abort "Pre-upgrade backup changed data" unless rails(rollback, "runner", "--skip-executor", probe) == baseline
+    File.rename("#{rollback}/storage", "#{rollback}/verified")
+    Dir.mkdir("#{rollback}/storage")
+    puts "Personal #{tag} · standalone backup restored before upgrade"
+  end
   [ current, rollback ].each do |target|
     FileUtils.cp_r("#{old}/storage/.", "#{target}/storage")
     FileUtils.cp("#{old}/tmp/local_secret.txt", "#{target}/tmp/local_secret.txt")
@@ -107,24 +127,21 @@ Dir.mktmpdir("magenta-personal-") do |dir|
           paths: [ { id: "path", closed: false, nodes: [ { id: "a", p: { x: 0, y: 0 } }, { id: "b", p: { x: 100, y: 0 } } ],
             widths: [ { id: "middle", at: 0.5, left: 7, right: 3 } ] } ] }
         content = File.exist?("tmp/import.magenta") ? File.read("tmp/import.magenta") : book.to_json
-        file.update!(name: "Only in alpha.8", content: content)
+        file.update!(name: "Only in alpha.9", content: content)
         raise unless file.snapshots.read == content && WorkspaceResource.count == 1
         if File.exist?("tmp/import.magenta")
           raise unless file.versions.order(:number).last.revision_assets.count == 2
         end
         raise unless ServerFile.sole.versions.count == 3
       CODE
-      backup = rails(target, "runner", <<~'CODE')
-        ActiveJob::Base.queue_adapter = :inline
-        ServerBackup.with_ready_file(ServerBackup.enqueue) { |path| puts path }
-      CODE
+      backup = standalone_backup(target)
       File.rename("#{target}/storage", "#{target}/upgraded")
       Dir.mkdir("#{target}/storage")
       FileUtils.cp(backup, "#{target}/storage/development.sqlite3")
       rails(target, "runner", <<~'CODE')
         file = ServerFile.sole
         raise unless RecentDocument.sole.server_file_id == file.id
-        raise unless file.name == "Only in alpha.8" && file.versions.count == 3 && WorkspaceResource.count.zero?
+        raise unless file.name == "Only in alpha.9" && file.versions.count == 3 && WorkspaceResource.count.zero?
         book = JSON.parse(file.snapshots.read)
         raise unless book.fetch("pages").size == 2 && book.fetch("version") == 35
         raise unless book.dig("objects", -1, "paths", 0, "widths", 0, "left") == 7
@@ -141,7 +158,7 @@ Dir.mktmpdir("magenta-personal-") do |dir|
         raise unless file.reload.versions.count == 4 && WorkspaceResource.count == 1
         raise unless file.snapshots.read == file.snapshots.read_version(file.versions.first)
       CODE
-      puts "Personal alpha.8 · upgraded, restored standalone backup and saved an older version"
+      puts "Personal alpha.9 · upgraded, restored standalone backup and saved an older version"
     else
       rails(target, "runner", <<~CODE)
         raise unless ActiveRecord::Base.connection.table_exists?(:login_sessions) == #{from_four}

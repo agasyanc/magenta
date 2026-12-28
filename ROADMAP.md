@@ -9,6 +9,56 @@ The same editable document should travel between all three.
 This is a working list. The order reflects current priorities. Dates, pricing
 and plan limits are open questions.
 
+## Released · 0.1.0-alpha.9 · Export artwork and frames
+
+Select two frames and download both at 1× and 2× in one ZIP. Preview the
+exact output size, keep transparent padding and continue editing offline.
+Exporting must leave the active file, server destination and history intact.
+
+### Implementation order
+
+1. **[Baseline and design](docs/alpha-9-exports.md).** Measured SVG and PNG
+   sizes, visible bounds on four probes, timing and sampled renderer memory.
+   Compare both outputs against the live canvas when implementing targets.
+2. **[Export targets implemented](docs/alpha-9-exports.md#exportplan-implementation).**
+   SVG and PNG share a synchronous plan for selection, frame and page
+   at the playhead. Preserve clipboard trimming and frame padding for
+   file output. Verify complex alpha coverage before batch export.
+3. **[Single PNG panel implemented](docs/editor.md#export-artwork).** Preview and
+   download the same bytes. Set the name, dimensions, scale and background.
+   Check pixel limits before allocating the surface.
+4. **[Additional formats implemented](docs/editor.md#export-artwork).** Export
+   SVG, JPEG and WebP for all targets. JPEG and WebP have separate quality
+   controls. Verify the encoder output before offering the download.
+5. **[Batch frame export implemented](docs/editor.md#export-artwork).** Select frames and scales, preview generated names,
+   resolve collisions and stream a ZIP with progress and cancellation.
+   Render sequentially to bound memory. Keep settings local for this release.
+
+### Release checks
+
+- [x] [Compare decoded pixels and dimensions](docs/alpha-9-exports.md#frame-export-fidelity) at 0.5×, 1×, 2× and 3×. Cover
+      transparent margins, shadows, text, image fills, nested components,
+      masks and an animated frame. Use tolerances for lossy output.
+- [x] [Export 100 frames at two scales and verify all 200 entries](docs/alpha-9-exports.md#batch-regression). Measure
+      peak memory and UI responsiveness. Test oversized requests, failure,
+      cancellation and retry without stale files or retained render surfaces.
+- [x] [Verify offline and concurrent export](docs/alpha-9-exports.md#concurrent-edits-and-recovery),
+      Undo/Redo, drafts and save destinations.
+- [x] Measure preview latency and retained dialogs across repeated exports
+      on large documents. Compare quick commands with alpha.8.
+- [x] [Move panel and batch raster exports to a worker](docs/alpha-9-exports.md#worker-measurements)
+      with progress, cancellation and reuse of the prepared scene.
+- [x] [Optimize the first PNG and large SVG previews](docs/alpha-9-exports.md#optimized-first-preview),
+      limit worker caches and measure peak renderer memory and the switch to WebP.
+- [x] [Compare editor performance with alpha.8](docs/alpha-9-rendering.md),
+      including Resize accuracy and memory across 48 document switches.
+- [x] [Verify upgrade, backup, recovery and rollback from alpha.8](docs/alpha-9-upgrade.md)
+      in Personal and Team installations with existing data.
+- [x] [Run browser regression and local CI](docs/alpha-9-upgrade.md#local-release-verification).
+
+Defer richer SVG import, PDF, server conversion jobs and animation file
+formats until the still-image workflow is reliable.
+
 ## Released · 0.1.0-alpha.8 · Portable documents with separate assets
 
 Open an image-heavy file offline, edit it and send a single self-contained
@@ -72,7 +122,8 @@ as the default and keep an explicit export path for alpha.7 users.
       writes after recovery and rollback.
 - [x] [Run browser regression and local CI](docs/alpha-8-upgrade.md#local-release-verification).
       All 66 Chrome tests passed, including five recovery and compatibility checks.
-Tag alpha.8 only after [GitHub CI](https://github.com/agasyanc/magenta/actions/workflows/ci.yml) passes on the release commit.
+- [x] [Pass hosted CI](https://github.com/agasyanc/magenta/actions/runs/52182285645)
+      before tagging alpha.8.
 
 ## Released · 0.1.0-alpha.7 · Navigation and editing in large scenes
 
@@ -444,7 +495,7 @@ again and recover the last draft without overwriting a newer server copy.
 - [x] Support independent playback inside nested frames.
 - [x] Adjust frame start, speed and direction from the parent timeline.
 - [x] Remap nested frame time using keyframes and interpolation curves.
-- [ ] Package large documents with separate assets, previews and a manifest.
+- [x] Package large documents with separate assets, previews and a manifest.
 - [ ] Add import and export adapters and optional server-side conversion jobs.
 - [ ] Expose a documented automation API and extension permissions.
 

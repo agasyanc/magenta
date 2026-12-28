@@ -50,7 +50,7 @@ function sameGeometry(a:string|Float32Array,b:string|Float32Array) {
 
 // Shared by hit testing and rendering. The source path is mutable during a
 // gesture, so only a committed document version permits a constant-time hit.
-export function pathCache(kit:CanvasKit) {
+export function pathCache(kit:CanvasKit,native=false) {
   type Profiles={stack:ReturnType<typeof appearance>,widths:number[],outlines:Map<Stroke,Path>}
   type Entry={geometry:VectorObject["paths"],version?:object,d:string|Float32Array,evenOdd:boolean,path:Path,profiles?:Profiles}
   function matches(shape:VectorObject,profiles:Profiles) {
@@ -93,7 +93,7 @@ export function pathCache(kit:CanvasKit) {
   function get(shape:VectorObject, version?:object) {
     const old = paths.get(shape.id)
     if (version && old?.version===version && old.geometry===shape.paths && old.evenOdd===!!shape.evenOdd) return old.path
-    const d=shape.paths.some(path=>path.nodes.length>=256) ? commands(kit,shape) : pathData(shape)
+    const d=native || shape.paths.some(path=>path.nodes.length>=256) ? commands(kit,shape) : pathData(shape)
     const evenOdd=!!shape.evenOdd
     if (old && sameGeometry(old.d,d) && old.evenOdd===evenOdd) {
       if (old.profiles && !matches(shape,old.profiles)) clearProfiles(old)

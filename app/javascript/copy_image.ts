@@ -1,5 +1,7 @@
+import type { Color } from "@agasyanc/palka/color"
+import type { ExportPlan } from "./export_plan"
 import { Stroke } from "@agasyanc/palka/appearance"
-import type { Canvas, CanvasKit } from "canvaskit-wasm"
+import type { Canvas, CanvasKit, Surface } from "canvaskit-wasm"
 import { appearance, layers } from "./appearance"
 import type { Block, TextObject, VectorObject } from "./document"
 import { effects } from "./effects"
@@ -20,7 +22,7 @@ export function textBounds(text:TextObject, typography:Typography) {
   return {...text,width:text.width*(1+2*extraX/width),height:text.height*(1+2*extraY/height)}
 }
 
-export function artworkBounds(kit:CanvasKit, items:Item[], typography?:Typography) {
+export function artworkBounds(kit:CanvasKit, items:Item[], typography?:Typography,minimumPad=1) {
   // Generated copies can put a stroke or shadow beyond the fitted group.
   // Reserve extra space here, then crop the rendered alpha as usual.
   const generated=items.some(i=>i.type==="group" && i.vectorEffect)
@@ -48,7 +50,7 @@ export function artworkBounds(kit:CanvasKit, items:Item[], typography?:Typograph
     let [l,t,r,b] = path.computeTightBounds()
     const original=[l,t,r,b]
     path.delete()
-    let pad = 1
+    let pad = minimumPad
     for (const layer of visible) if (layer instanceof Stroke) {
       pad = Math.max(pad,strokePadding(kit,layer,item,d))
     }
@@ -96,28 +98,73 @@ export function crop(kit:CanvasKit, canvas:Canvas, width:number, height:number) 
   return r>l ? [l,t,r,b] : undefined
 }
 
-export function selectionPNG(kit:CanvasKit,items:Item[],draw:(ctx:Canvas,item:Item)=>void,typography?:Typography) {
-  const box = artworkBounds(kit,items,typography)
-  if (!(box.width>0 && box.height>0)) return
-  const scale = Math.min(1,8192/Math.max(box.width,box.height),Math.sqrt(16_777_216/(box.width*box.height)))
+type RasterOptions={width:number,height:number,scale:number,background?:Color}
+type Draw=(ctx:Canvas,item:Item)=>void
+
+export function rasterSurface(kit:CanvasKit,plan:ExportPlan,draw:Draw,size?:RasterOptions) {
+  const {box,roots,transform}=plan
+  // Only clipboard copies may be downsampled or trimmed.
+  const scale=size?.scale ?? Math.min(1,8192/Math.max(box.width,box.height),Math.sqrt(16_777_216/(box.width*box.height)))
   if (!(scale>0)) throw new Error("Selection too large")
-  const width = Math.ceil(box.width*scale),height = Math.ceil(box.height*scale)
+  const width=size?.width ?? Math.ceil(box.width*scale),height=size?.height ?? Math.ceil(box.height*scale)
   const surface = kit.MakeSurface(width,height)
-  if (!surface) throw new Error("Cannot allocate clipboard surface")
+  if (!surface) throw new Error("Cannot allocate export surface")
   try {
     const ctx = surface.getCanvas()
-    ctx.clear(kit.TRANSPARENT)
+    ctx.clear(size?.background ? kit.Color(...size.background.toArray()) : kit.TRANSPARENT)
     ctx.scale(scale,scale)
     ctx.translate(-box.left,-box.top)
-    for (const item of items) draw(ctx,item)
+    const {a,b,c,d,tx,ty}=transform
+    ctx.concat([a,c,tx,b,d,ty,0,0,1])
+    for (const item of roots) draw(ctx,item)
     surface.flush()
-    const rect = crop(kit,ctx,width,height)
-    if (!rect) return
-    const image = surface.makeImageSnapshot(rect)
-    try {
-      const bytes = image.encodeToBytes(kit.ImageFormat.PNG)
-      if (!bytes) throw new Error("Cannot encode selection")
-      return new Blob([new Uint8Array(bytes)],{type:"image/png"})
-    } finally { image.delete() }
-  } finally { surface.dispose() }
+    return {surface,width,height}
+  } catch (error) {
+    surface.dispose()
+    throw error
+  }
+}
+
+type Raster=ReturnType<typeof rasterSurface>
+
+export function encodePNG(kit:CanvasKit,{surface,width,height}:Raster,trim:boolean) {
+  const rect=trim ? crop(kit,surface.getCanvas(),width,height) : [0,0,width,height]
+  if (!rect) return
+  const image=surface.makeImageSnapshot(rect)
+  try {
+    const bytes=image.encodeToBytes(kit.ImageFormat.PNG)
+    if (!bytes) throw Error("Cannot encode PNG")
+    return new Blob([new Uint8Array(bytes)],{type:"image/png"})
+  } finally { image.delete() }
+}
+
+export function renderPNG(kit:CanvasKit,plan:ExportPlan,draw:Draw,size?:RasterOptions) {
+  const raster=rasterSurface(kit,plan,draw,size)
+  try {return encodePNG(kit,raster,!size)}
+  finally {raster.surface.dispose()}
+}
+
+// The bundled CanvasKit can draw these pixels but has no JPEG or WebP
+// encoder. Copy in strips so a large frame needs no second full RGBA array.
+export function rasterCanvas(kit:CanvasKit,{surface,width,height}:Raster,matte:boolean) {
+  const canvas=typeof document==="undefined" ? new OffscreenCanvas(width,height) : document.createElement("canvas")
+  canvas.width=width
+  canvas.height=height
+  const context=canvas.getContext("2d")
+  if (!context) throw Error("Cannot allocate export canvas.")
+  for (let y=0;y<height;y+=128) {
+    const rows=Math.min(128,height-y)
+    const pixels=surface.getCanvas().readPixels(0,y,{width,height:rows,colorType:kit.ColorType.RGBA_8888,
+      alphaType:kit.AlphaType.Unpremul,colorSpace:kit.ColorSpace.SRGB})
+    if (!pixels) throw Error("Cannot read export pixels.")
+    const strip=context.createImageData(width,rows)
+    strip.data.set(pixels)
+    context.putImageData(strip,0,y)
+  }
+  if (matte) {
+    context.globalCompositeOperation="destination-over"
+    context.fillStyle="#fff"
+    context.fillRect(0,0,width,height)
+  }
+  return canvas
 }

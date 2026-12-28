@@ -1,8 +1,9 @@
+import type { Placement } from "./export_plan"
 import { blendResult } from "./blend"
 import { Stroke, type Appearance } from "@agasyanc/palka/appearance"
 import type { Canvas, CanvasKit, Paint, Path } from "canvaskit-wasm"
 import type { GroupObject, ImageAsset, VectorObject } from "./document"
-import { appearance, colorOf, layers } from "./appearance"
+import { appearance, colorOf, layers, ink, readColor } from "./appearance"
 import { beginEffects } from "./effects"
 import { drawStroke, profileOutline } from "./strokes"
 import { textureShader, isTexture } from "./texture"
@@ -12,7 +13,7 @@ import { drawContainer, type Item } from "./frames"
 import { paintChildren } from "./masks"
 import { pathEffect } from "./vector_effects"
 import { paintEnvelope } from "./surface_envelope"
-import type { pathCache } from "./render_cache"
+import { plainRect, type pathCache } from "./render_cache"
 import type { textLayout } from "./text"
 
 export function paintLayers(kit:CanvasKit,ctx:Canvas,paint:Paint,path:Path,shape:VectorObject,stack:Appearance,
@@ -45,9 +46,26 @@ export function paintLayers(kit:CanvasKit,ctx:Canvas,paint:Paint,path:Path,shape
 // Render a portable tree without editor overlays, camera culling or selection.
 export function artworkPainter(kit:CanvasKit,assets:Map<string,ImageAsset>,children:Map<string|undefined,Item[]>,
   cache:ReturnType<typeof imageCache>,typography:ReturnType<typeof textLayout>|undefined|null,
-  paths:ReturnType<typeof pathCache>,paint:Paint,resolve:(group:GroupObject)=>VectorObject|undefined) {
+  paths:ReturnType<typeof pathCache>,paint:Paint,resolve:(group:GroupObject)=>VectorObject|undefined,placements?:ReadonlyMap<Item,Placement>,onDraw?:()=>void) {
+  const defaultInk=kit.Color(...readColor(ink).toArray())
   function draw(ctx:Canvas,item:Item) {
     if (item.hidden) return
+    onDraw?.()
+    const placement=placements?.get(item)
+    if (!placement) return paintItem(ctx,item)
+    const {matrix:{a,b,c,d,tx,ty},opacity}=placement
+    const saved=ctx.getSaveCount()
+    ctx.save()
+    try {
+      ctx.concat([a,c,tx,b,d,ty,0,0,1])
+      if (opacity<1) {
+        const alpha=new kit.Paint()
+        try {alpha.setAlphaf(opacity);ctx.saveLayer(alpha)} finally {alpha.delete()}
+      }
+      paintItem(ctx,item)
+    } finally {ctx.restoreToCount(saved)}
+  }
+  function paintItem(ctx:Canvas,item:Item):void {
     if (item.type==="group" && item.vectorEffect?.kind==="blend") {
       for (const shape of blendResult(item,children.get(item.id) ?? [])) draw(ctx,shape)
       return
@@ -72,6 +90,13 @@ export function artworkPainter(kit:CanvasKit,assets:Map<string,ImageAsset>,child
       case "text": return typography!.draw(ctx,item,1)
       case "vector": {
         if (!item.paths.length) return
+        const rect=plainRect(item)
+        if (rect) {
+          paint.setStyle(kit.PaintStyle.Fill)
+          paint.setColor(defaultInk)
+          ctx.drawRect(rect,paint)
+          return
+        }
         const path=paths.get(item)
         if (path) paintLayers(kit,ctx,paint,path,item,appearance(item),assets,cache)
       }

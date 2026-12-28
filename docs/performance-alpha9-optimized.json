@@ -1,0 +1,650 @@
+{
+  "environment": {
+    "chrome": "159.0.8154.113",
+    "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version)",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "os": "darwin x64",
+    "cpu": "Intel(R) Core(TM) i5-8259U CPU @ 2.30GHz",
+    "ramMiB": 8192
+  },
+  "scenes": [
+    {
+      "name": "plain6000",
+      "open": 195.6,
+      "runs": [
+        {
+          "PNG": {
+            "stages": [
+              {
+                "stage": "Loading renderer…",
+                "ms": 195
+              },
+              {
+                "stage": "Preparing artwork…",
+                "ms": 350
+              },
+              {
+                "stage": "Rendering preview…",
+                "ms": 365
+              },
+              {
+                "stage": "Rendering…",
+                "ms": 366
+              },
+              {
+                "stage": "Encoding PNG…",
+                "ms": 425
+              },
+              {
+                "stage": "Decoding preview…",
+                "ms": 486
+              }
+            ],
+            "ms": 502,
+            "gap": 27,
+            "size": [
+              993,
+              628
+            ],
+            "label": "993 × 628 px · 55 KB"
+          },
+          "JPEG": {
+            "stages": [
+              {
+                "stage": "Encoding JPEG…",
+                "ms": 63
+              },
+              {
+                "stage": "Decoding preview…",
+                "ms": 105
+              }
+            ],
+            "ms": 123,
+            "gap": 19,
+            "size": [
+              993,
+              628
+            ],
+            "label": "993 × 628 px · 365 KB"
+          },
+          "SVG": {
+            "stages": [
+              {
+                "stage": "Writing SVG…",
+                "ms": 62
+              },
+              {
+                "stage": "Decoding preview…",
+                "ms": 99
+              }
+            ],
+            "ms": 201,
+            "gap": 98,
+            "size": [
+              993,
+              628
+            ],
+            "label": "993 × 628 px · 1.4 MB"
+          },
+          "WebP": {
+            "stages": [
+              {
+                "stage": "Encoding WebP…",
+                "ms": 68
+              },
+              {
+                "stage": "Decoding preview…",
+                "ms": 182
+              }
+            ],
+            "ms": 200,
+            "gap": 19,
+            "size": [
+              993,
+              628
+            ],
+            "label": "993 × 628 px · 32 KB"
+          },
+          "peakSampleMiB": 357.2,
+          "after": {
+            "js": 13.6,
+            "buffers": 10.4,
+            "rendererRSS": 313.9
+          },
+          "retainedDialogs": 0
+        },
+        {
+          "PNG": {
+            "stages": [
+              {
+                "stage": "Loading renderer…",
+                "ms": 70
+              },
+              {
+                "stage": "Preparing artwork…",
+                "ms": 166
+              },
+              {
+                "stage": "Rendering preview…",
+                "ms": 178
+              },
+              {
+                "stage": "Rendering…",
+                "ms": 179
+              },
+              {
+                "stage": "Encoding PNG…",
+                "ms": 224
+              },
+              {
+                "stage": "Decoding preview…",
+                "ms": 286
+              }
+            ],
+            "ms": 295,
+            "gap": 20,
+            "size": [
+              993,
+              628
+            ],
+            "label": "993 × 628 px · 55 KB"
+          },
+          "JPEG": {
+            "stages": [
+              {
+                "stage": "Encoding JPEG…",
+                "ms": 68
+              },
+              {
+                "stage": "Decoding preview…",
+                "ms": 180
+              }
+            ],
+            "ms": 215,
+            "gap": 97,
+            "size": [
+              993,
+              628
+            ],
+            "label": "993 × 628 px · 365 KB"
+          },
+          "SVG": {
+            "stages": [
+              {
+                "stage": "Writing SVG…",
+                "ms": 69
+              },
+              {
+                "stage": "Decoding preview…",
+                "ms": 93
+              }
+            ],
+            "ms": 166,
+            "gap": 81,
+            "size": [
+              993,
+              628
+            ],
+            "label": "993 × 628 px · 1.4 MB"
+          },
+          "WebP": {
+            "stages": [
+              {
+                "stage": "Encoding WebP…",
+                "ms": 70
+              },
+              {
+                "stage": "Decoding preview…",
+                "ms": 165
+              }
+            ],
+            "ms": 190,
+            "gap": 18,
+            "size": [
+              993,
+              628
+            ],
+            "label": "993 × 628 px · 32 KB"
+          },
+          "peakSampleMiB": 366.9,
+          "after": {
+            "js": 13.8,
+            "buffers": 10.4,
+            "rendererRSS": 323.9
+          },
+          "retainedDialogs": 0
+        },
+        {
+          "PNG": {
+            "stages": [
+              {
+                "stage": "Loading renderer…",
+                "ms": 69
+              },
+              {
+                "stage": "Preparing artwork…",
+                "ms": 171
+              },
+              {
+                "stage": "Rendering preview…",
+                "ms": 183
+              },
+              {
+                "stage": "Rendering…",
+                "ms": 185
+              },
+              {
+                "stage": "Encoding PNG…",
+                "ms": 226
+              },
+              {
+                "stage": "Decoding preview…",
+                "ms": 270
+              }
+            ],
+            "ms": 275,
+            "gap": 18,
+            "size": [
+              993,
+              628
+            ],
+            "label": "993 × 628 px · 55 KB"
+          },
+          "JPEG": {
+            "stages": [
+              {
+                "stage": "Encoding JPEG…",
+                "ms": 61
+              },
+              {
+                "stage": "Decoding preview…",
+                "ms": 84
+              }
+            ],
+            "ms": 103,
+            "gap": 18,
+            "size": [
+              993,
+              628
+            ],
+            "label": "993 × 628 px · 365 KB"
+          },
+          "SVG": {
+            "stages": [
+              {
+                "stage": "Writing SVG…",
+                "ms": 70
+              },
+              {
+                "stage": "Decoding preview…",
+                "ms": 100
+              }
+            ],
+            "ms": 147,
+            "gap": 61,
+            "size": [
+              993,
+              628
+            ],
+            "label": "993 × 628 px · 1.4 MB"
+          },
+          "WebP": {
+            "stages": [
+              {
+                "stage": "Encoding WebP…",
+                "ms": 69
+              },
+              {
+                "stage": "Decoding preview…",
+                "ms": 153
+              }
+            ],
+            "ms": 172,
+            "gap": 18,
+            "size": [
+              993,
+              628
+            ],
+            "label": "993 × 628 px · 32 KB"
+          },
+          "peakSampleMiB": 368.9,
+          "after": {
+            "js": 13.8,
+            "buffers": 10.4,
+            "rendererRSS": 327.5
+          },
+          "retainedDialogs": 0
+        }
+      ],
+      "before": {
+        "js": 13.4,
+        "buffers": 10.4,
+        "rendererRSS": 280.6
+      }
+    },
+    {
+      "name": "unique6000",
+      "open": 3468.1,
+      "runs": [
+        {
+          "PNG": {
+            "stages": [
+              {
+                "stage": "Loading renderer…",
+                "ms": 82
+              },
+              {
+                "stage": "Preparing artwork…",
+                "ms": 280
+              },
+              {
+                "stage": "Rendering preview…",
+                "ms": 707
+              },
+              {
+                "stage": "Rendering…",
+                "ms": 709
+              },
+              {
+                "stage": "Encoding PNG…",
+                "ms": 4442
+              },
+              {
+                "stage": "Decoding preview…",
+                "ms": 4598
+              }
+            ],
+            "ms": 4624,
+            "gap": 19,
+            "size": [
+              1012,
+              644
+            ],
+            "label": "1012 × 644 px · 1.3 MB"
+          },
+          "JPEG": {
+            "stages": [
+              {
+                "stage": "Encoding JPEG…",
+                "ms": 62
+              },
+              {
+                "stage": "Decoding preview…",
+                "ms": 102
+              }
+            ],
+            "ms": 122,
+            "gap": 18,
+            "size": [
+              1012,
+              644
+            ],
+            "label": "1012 × 644 px · 435 KB"
+          },
+          "SVG": {
+            "stages": [
+              {
+                "stage": "Writing SVG…",
+                "ms": 69
+              },
+              {
+                "stage": "Decoding preview…",
+                "ms": 403
+              }
+            ],
+            "ms": 424,
+            "gap": 18,
+            "size": [
+              1012,
+              644
+            ],
+            "label": "1012 × 644 px · 15.1 MB · Scene preview"
+          },
+          "WebP": {
+            "stages": [
+              {
+                "stage": "Encoding WebP…",
+                "ms": 68
+              },
+              {
+                "stage": "Decoding preview…",
+                "ms": 301
+              }
+            ],
+            "ms": 352,
+            "gap": 18,
+            "size": [
+              1012,
+              644
+            ],
+            "label": "1012 × 644 px · 646 KB"
+          },
+          "peakSampleMiB": 743.9,
+          "after": {
+            "js": 24.9,
+            "buffers": 10.8,
+            "rendererRSS": 633.7
+          },
+          "retainedDialogs": 0
+        },
+        {
+          "PNG": {
+            "stages": [
+              {
+                "stage": "Loading renderer…",
+                "ms": 78
+              },
+              {
+                "stage": "Preparing artwork…",
+                "ms": 256
+              },
+              {
+                "stage": "Rendering preview…",
+                "ms": 661
+              },
+              {
+                "stage": "Rendering…",
+                "ms": 663
+              },
+              {
+                "stage": "Encoding PNG…",
+                "ms": 4199
+              },
+              {
+                "stage": "Decoding preview…",
+                "ms": 4348
+              }
+            ],
+            "ms": 4377,
+            "gap": 19,
+            "size": [
+              1012,
+              644
+            ],
+            "label": "1012 × 644 px · 1.3 MB"
+          },
+          "JPEG": {
+            "stages": [
+              {
+                "stage": "Encoding JPEG…",
+                "ms": 67
+              },
+              {
+                "stage": "Decoding preview…",
+                "ms": 92
+              }
+            ],
+            "ms": 118,
+            "gap": 18,
+            "size": [
+              1012,
+              644
+            ],
+            "label": "1012 × 644 px · 435 KB"
+          },
+          "SVG": {
+            "stages": [
+              {
+                "stage": "Writing SVG…",
+                "ms": 61
+              },
+              {
+                "stage": "Decoding preview…",
+                "ms": 385
+              }
+            ],
+            "ms": 411,
+            "gap": 18,
+            "size": [
+              1012,
+              644
+            ],
+            "label": "1012 × 644 px · 15.1 MB · Scene preview"
+          },
+          "WebP": {
+            "stages": [
+              {
+                "stage": "Encoding WebP…",
+                "ms": 61
+              },
+              {
+                "stage": "Decoding preview…",
+                "ms": 277
+              }
+            ],
+            "ms": 325,
+            "gap": 19,
+            "size": [
+              1012,
+              644
+            ],
+            "label": "1012 × 644 px · 646 KB"
+          },
+          "peakSampleMiB": 774.5,
+          "after": {
+            "js": 24.9,
+            "buffers": 10.8,
+            "rendererRSS": 618.6
+          },
+          "retainedDialogs": 0
+        },
+        {
+          "PNG": {
+            "stages": [
+              {
+                "stage": "Loading renderer…",
+                "ms": 76
+              },
+              {
+                "stage": "Preparing artwork…",
+                "ms": 249
+              },
+              {
+                "stage": "Rendering preview…",
+                "ms": 618
+              },
+              {
+                "stage": "Rendering…",
+                "ms": 619
+              },
+              {
+                "stage": "Encoding PNG…",
+                "ms": 4136
+              },
+              {
+                "stage": "Decoding preview…",
+                "ms": 4286
+              }
+            ],
+            "ms": 4311,
+            "gap": 19,
+            "size": [
+              1012,
+              644
+            ],
+            "label": "1012 × 644 px · 1.3 MB"
+          },
+          "JPEG": {
+            "stages": [
+              {
+                "stage": "Encoding JPEG…",
+                "ms": 67
+              },
+              {
+                "stage": "Decoding preview…",
+                "ms": 96
+              }
+            ],
+            "ms": 117,
+            "gap": 17,
+            "size": [
+              1012,
+              644
+            ],
+            "label": "1012 × 644 px · 435 KB"
+          },
+          "SVG": {
+            "stages": [
+              {
+                "stage": "Writing SVG…",
+                "ms": 68
+              },
+              {
+                "stage": "Decoding preview…",
+                "ms": 420
+              }
+            ],
+            "ms": 441,
+            "gap": 19,
+            "size": [
+              1012,
+              644
+            ],
+            "label": "1012 × 644 px · 15.1 MB · Scene preview"
+          },
+          "WebP": {
+            "stages": [
+              {
+                "stage": "Encoding WebP…",
+                "ms": 69
+              },
+              {
+                "stage": "Decoding preview…",
+                "ms": 289
+              }
+            ],
+            "ms": 338,
+            "gap": 18,
+            "size": [
+              1012,
+              644
+            ],
+            "label": "1012 × 644 px · 646 KB"
+          },
+          "peakSampleMiB": 738,
+          "after": {
+            "js": 25,
+            "buffers": 10.8,
+            "rendererRSS": 576.9
+          },
+          "retainedDialogs": 0
+        }
+      ],
+      "before": {
+        "js": 24.9,
+        "buffers": 10.8,
+        "rendererRSS": 502
+      },
+      "cancel": {
+        "fraction": 0.005333333333333333,
+        "uiMs": 25
+      },
+      "stopMs": 2011,
+      "webpAfterPNG": 343,
+      "svgBytes": 15869422
+    }
+  ]
+}

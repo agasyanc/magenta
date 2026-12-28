@@ -49,7 +49,9 @@ pages. If someone deletes your current page, the first remaining page opens.
 Save a separate copy before introducing pages if you need to keep working
 in alpha.4. [Version 13](document.md#pages-and-scene-ownership) requires
 an updated editor and server. Downloading a native document includes all
-pages. Exporting SVG uses just the current page.
+pages. **Export SVG** uses the current page. When the timeline is open,
+SVG and **Copy selection as PNG** sample the displayed time, including
+nested frame clocks. Close the timeline to export the base pose.
 
 ## Layers
 
@@ -612,7 +614,7 @@ Use [instance settings](architecture.md#settings-and-setup) to configure access.
 ### Upgrading an existing installation
 
 Follow the upgrade and rollback guide for your starting version,
-[alpha.7](alpha-8-upgrade.md), [alpha.6](alpha-7-upgrade.md), [alpha.5](alpha-6-upgrade.md), [alpha.4](alpha-5-upgrade.md), [alpha.3](alpha-4-upgrade.md), [alpha.2](alpha-3-upgrade.md) or
+[alpha.8](alpha-9-upgrade.md), [alpha.7](alpha-8-upgrade.md), [alpha.6](alpha-7-upgrade.md), [alpha.5](alpha-6-upgrade.md), [alpha.4](alpha-5-upgrade.md), [alpha.3](alpha-4-upgrade.md), [alpha.2](alpha-3-upgrade.md) or
 [alpha.1](alpha-2-upgrade.md). The steps below
 cover the earlier transition to workspace storage.
 
@@ -886,6 +888,73 @@ existing objects adopts fully enclosed siblings. Frames can nest.
 - Delete removes the full subtree. Alt-drag and Cmd/Ctrl+D duplicate it.
   Copy and paste use editable frame data in browsers that preserve custom
   clipboard formats, with SVG as the plain-text representation.
+
+## Export artwork
+
+Open **Magenta → Export…**. The panel captures the current page and
+displayed animation time. Reopen it to include subsequent edits.
+
+- Choose **Current page**, **Selection** or a visible **Frame**. A single
+  selected frame is the default. Frame export keeps transparent margins
+  and clips to the frame even when Clip content is off.
+- Pick 1×, 2× or 3×, or enter a scale, width or height. Press Enter or
+  leave the field to update the preview. Width and height stay proportional.
+  Raster files are limited to 8,192 px per side and 16,777,216 pixels
+  overall. SVG uses the chosen dimensions with the original logical viewBox.
+- **Transparent** leaves unpainted areas clear. **Color** adds a background
+  behind the artwork. Use the picker, hex value and opacity to adjust it.
+  The frame's own fill remains part of the artwork.
+- Edit the file name and choose **Download** for the selected format. The panel
+  shows the file dimensions and encoded size. Export works offline and leaves
+  the current save destination and undo history intact.
+
+The preview displays the encoded file by default. For SVG files over 2 MiB
+or 16,777,216 pixels, **Scene preview** shows a raster rendering of the
+same artwork. Choose **View SVG** to inspect the actual file in the browser.
+Complex filters may make this slower. **Download** saves the full SVG in
+either view.
+
+The preview reports preparation, drawing and encoding separately. Its bar
+tracks objects drawn during rendering. Choose **Stop preview** to interrupt
+the current job and **Retry** to rebuild the same snapshot with the selected
+settings. Closing the panel discards the snapshot. Changing quality or
+switching formats with the same scale and painted background reuses the
+last raster. JPEG applies its default white background during encoding.
+
+On browsers with module workers and OffscreenCanvas, rendering and encoding
+run in a dedicated worker. The editor keeps its renderer and font resources
+available for offline retries in the same tab. On browsers without worker
+canvas support, the compatibility renderer runs on the main thread and
+cancellation can be delayed until a synchronous draw returns.
+
+Choose **Multiple frames…** under **Export area** to download a ZIP.
+The list starts with selected frames checked, or all visible frames on the
+current page when the selection contains no frames. Use **All frames** to
+toggle the list. Choose any combination of 0.5×, 1×, 2× and 3×. The
+format, quality and background apply to every file.
+
+Review file names beside each frame before clicking **Download ZIP**.
+For example, two frames called Card produce `Card@2x.png` and
+`Card (2)@2x.png` at 2×. The export replaces path separators and numbers
+duplicate names even when they differ only in case. This leaves layer
+names unchanged.
+
+Frames render sequentially. **Stop export** discards unfinished output
+and keeps the settings for another attempt. If a file exceeds the size
+limit, adjust the scales or deselect its frame and retry. Each ZIP must
+contain fewer than 65,535 files and fit within ZIP32 and browser Blob limits.
+
+| Format | Output | Background |
+| --- | --- | --- |
+| PNG | Lossless raster | Transparent or color with opacity |
+| JPEG | Photo-oriented raster, .jpg, default quality 90% | White or opaque color |
+| WebP | Raster, default quality 85% | Transparent or color with opacity |
+| SVG | Vector artwork with outlined text, embedded images and rasterized surface envelopes | Transparent or color with opacity |
+
+For JPEG and WebP, adjust **Quality** from 1 to 100%. The preview and file
+size update after encoding. Each format remembers its own value while the
+panel is open. If the browser lacks a requested encoder, choose another
+format. **Export SVG** in the menu still exports the current page directly.
 
 ## Editing
 

@@ -3,16 +3,17 @@ import { isPackage, packageFiles } from "./files/packages"
 import { liveEdits } from "./files/live"
 import { editable } from "./teams"
 import { fileManager, type LibraryServer } from "./files/library"
+import { exportDialog } from "./files/export_dialog"
 import { versionHistory } from "./files/versions"
 import { bindSync } from "./files/sync"
 import { bindRecovery } from "./files/recovery"
 import { Button, Dialog, MenuButton } from "@agasyanc/palka/ui"
 import { notify } from "./notifications"
 import type { createEditor } from "./editor"
-import { Formats } from "./files/formats"
+import { Formats, exportName } from "./files/formats"
 import { LocalStorageAdapter, ServerStorageAdapter, type ServerHandle, type LibraryAccount } from "./files/storage"
 
-type Editor = Pick<ReturnType<typeof createEditor>, "openPackage" | "packageThumbnail" | "packageCheckpoint" | "pageId" | "exportFile" | "openFile" | "fileSession" | "copyImage" | "watchDocument" | "sharedReady" | "applyShared">
+type Editor = Pick<ReturnType<typeof createEditor>, "openPackage" | "packageThumbnail" | "packageCheckpoint" | "pageId" | "prepareExport" | "exportArtwork" | "exportName" | "exportFile" | "openFile" | "fileSession" | "copyImage" | "watchDocument" | "sharedReady" | "applyShared">
 
 export function bindDocumentFiles(editor: Editor, formats = new Formats(),
   local = new LocalStorageAdapter(), server?: LibraryServer & Pick<ServerStorageAdapter, "read" | "write" | "list" | "workspace" | "versions" | "version" | "labelVersion" | "restore" | "discussions" | "changes" | "patchDrawing">,
@@ -53,7 +54,22 @@ export function bindDocumentFiles(editor: Editor, formats = new Formats(),
     } finally { busy = false }
   }
 
+  function openExport() {
+    if (busy || dialog?.isOpen) return
+    try {
+      const name=pending()?.name ?? destination()?.name ?? editor.exportName()
+      dialog=exportDialog(editor.prepareExport(name),local,()=>{dialog=undefined})
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Unable to open export.","error")
+    }
+  }
+
   function download(extension = "magenta",primary = false) {
+    if (extension==="svg") return run(async()=>{
+      const name=pending()?.name ?? destination()?.name ?? editor.exportName()
+      const blob=editor.exportArtwork({kind:"page"},"svg")
+      if (blob) await local.write({name:exportName(name)+".svg",blob})
+    })
     const file = editor.exportFile()
     if (!file) return
     const name = pending()?.name ?? destination()?.name ?? file.name
@@ -258,6 +274,7 @@ export function bindDocumentFiles(editor: Editor, formats = new Formats(),
           { divider: true },
           ...(packages ? [{label:"Export .magentapack copy",action:()=>downloadPackage()}] : []),
           { label: "Download .magenta copy", action: () => download() },
+          { label: "Export…", action: openExport },
           { label: "Export SVG", action: () => download("svg") },
           { label: "Copy selection as PNG", action: () => void editor.copyImage() }
         ]
@@ -302,6 +319,7 @@ export function bindDocumentFiles(editor: Editor, formats = new Formats(),
     const file=destination()
     if (!file || !server?.team) return
     packages?.cancel()
+    if (dialog?.element.id==="artwork-export") dialog.close()
     const session=editor.fileSession()
     destinations.delete(session)
     sync?.detach(session,file.id)

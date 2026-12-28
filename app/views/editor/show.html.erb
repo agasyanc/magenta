@@ -1,4 +1,4 @@
-<canvas data-package-worker="<%= asset_path("package_worker.js") %>" data-workspace="<%= @workspace&.sync_key %>" data-files="<%= @files_url %>" data-fonts="<%= %w[Inter_400Regular Inter_700Bold NotoSerif_400Regular NotoSerif_700Bold Inter-Variable Inter-Italic-Variable NotoSerif-Variable NotoSerif-Italic-Variable].map { |name| asset_path("#{name}.ttf") }.join(" ") %>" tabindex="-1" data-wasm="<%= asset_path("canvaskit.wasm") %>?v=1" aria-label="Infinite canvas"></canvas>
+<canvas data-export-worker="<%= asset_path("export_worker.js") %>" data-package-worker="<%= asset_path("package_worker.js") %>" data-workspace="<%= @workspace&.sync_key %>" data-files="<%= @files_url %>" data-fonts="<%= %w[Inter_400Regular Inter_700Bold NotoSerif_400Regular NotoSerif_700Bold Inter-Variable Inter-Italic-Variable NotoSerif-Variable NotoSerif-Italic-Variable].map { |name| asset_path("#{name}.ttf") }.join(" ") %>" tabindex="-1" data-wasm="<%= asset_path("canvaskit.wasm") %>?v=1" aria-label="Infinite canvas"></canvas>
 <div id="frame-labels"></div>
 <aside id="frame-panel" hidden></aside>
 <header><button id="files">Magenta</button></header>

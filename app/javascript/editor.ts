@@ -41,7 +41,9 @@ import { frameControls } from "./frame_controls"
 import { paintChildren } from "./masks"
 import { contains, framePath, container, fitGroupBounds, fitGroups, groupScopes, adopt, frameSelection, unpackFrames, followFrames, childrenOf, drawContainer, extent, frameAt, makeFrame, orderFrames, reparent, subtree, visibleAt, type Item } from "./frames"
 import type { FrameObject, GroupObject } from "./document"
-import { selectionPNG } from "./copy_image"
+import { exportSession } from "./files/export_session"
+import { renderPNG } from "./copy_image"
+import { planExport, rasterSize, type ExportPlan, type ExportTarget } from "./export_plan"
 import { thumbnailPNG, type Thumbnail } from "./thumbnail"
 import { textChanges, initialPose, propertyAt, animationProperties, pruneTracks, sampleObject, validateTracks, type AnimationKey, type AnimationTrack } from "./animation"
 import { artworkPainter, paintLayers } from "./artwork_painter"
@@ -1544,13 +1546,13 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     added.flatMap(shapeKnots).forEach(n => selected.add(n))
     choose("move")
   })
-  function staticPainter(items:Item[]) {
+  function staticPainter(items:Item[],plan?:ExportPlan) {
     const assets=new Map(doc.assets.map(asset=>[asset.id,asset]))
-    const children=childrenOf(items)
+    const children=plan?.groups ?? childrenOf(items)
     return artworkPainter(kit,assets,children,cache,typography,paths,paint,item=>{
       const cached=booleanCache.get(item)
       return cached?.version===version ? cached.result : booleanResult(kit,item,children)
-    })
+    },plan?.placements)
   }
 
   function maskedHit(group:GroupObject,p:Point) {
@@ -1570,24 +1572,35 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     } finally { surface.dispose() }
   }
 
+  let displayedTime:number|undefined
+  function prepareExport(name:string) {
+    if (!fonts || pointer!==undefined || editing) throw Error("Finish the current edit before exporting.")
+    return exportSession(kit,fonts,doc,layerSelection(),name,previewing ? displayedTime : undefined,
+      previewing ? timelineView : undefined,canvas,sharedReady() && !previewing ? checkpoint : undefined)
+  }
+  function exportArtwork(target:ExportTarget,format:"svg"|"png"|"clipboard",scale=1) {
+    if (pointer!==undefined || editing) throw Error("Finish the current edit before exporting.")
+    const request={target,clipboard:format==="clipboard",time:previewing ? displayedTime : undefined,view:previewing ? timelineView : undefined}
+    if (format==="svg") {
+      if (!fonts) throw Error("Fonts are not available.")
+      return new Blob([svgMarkup(doc,kit,fonts,request)],{type:"image/svg+xml"})
+    }
+    const plan=planExport(kit,doc,request,typography,format==="clipboard" ? undefined : fonts)
+    const size=format==="clipboard" ? undefined : {...rasterSize(plan,scale),scale}
+    try {return renderPNG(kit,plan,staticPainter(plan.items,plan),size)}
+    finally {paths.retain(doc.objects)}
+  }
+
   async function copyImage() {
     if (pointer!==undefined || editing) return
-    const shapes = new Set(pickedShapes())
-    const included = subtree(doc.objects,[...shapes,...blocks])
-    const expanded=portableItems(doc,visibleItems().filter(item=>included.has(item)),typography?.reflow)
-    const {hidden}=layerState(expanded)
-    const items=expanded.filter(item=>!hidden.has(item.id))
-    if (!items.length) { notify("Select objects to copy as PNG."); return }
+    const ids=[...pickedShapes(),...blocks].map(item=>item.id)
+    if (!ids.length) { notify("Select objects to copy as PNG."); return }
     if (!navigator.clipboard?.write || typeof ClipboardItem==="undefined") {
       notify("Copy as PNG requires clipboard access over HTTPS or localhost.", "error")
       return
     }
     try {
-      const paintItem=staticPainter(items)
-      const ids = new Set(items.map(item=>item.id))
-      const png = selectionPNG(kit,items,(ctx,item)=>{
-        if (!item.parentId || !ids.has(item.parentId)) paintItem(ctx,item)
-      },typography)
+      const png=exportArtwork({kind:"selection",ids},"clipboard")
       if (!png) { notify("Nothing visible to copy."); return }
       await navigator.clipboard.write([new ClipboardItem({"image/png":png})])
       notify("Copied as PNG")
@@ -4211,6 +4224,7 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
       animatedText = undefined
       autoKey.configure()
       previewing = false
+      displayedTime=undefined
       updateCursor()
     },
     revision: () => revision,
@@ -4354,7 +4368,10 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     overrideImage:(id:string)=>doc.assets.find(a=>a.id===id)?.data, componentLibrary, componentAction, goToComponent, selectionProperties, changeProperty, alignSelection, groupSelection, primitiveSelection, changePrimitive, expandPrimitive, highlightCorner, cornerSelection, changeCorner, resetCorners, pointActions, pointAction, maskAction, selectedMask, exitGroup, isolatedGroup:()=>!previewing && isolation ? state().groups.get(isolation) : undefined,
     layerItems:()=>doc.objects, selectLayers, updateLayer, layerSelection,
     pageAction, pageId:()=>activePage(doc), pages:()=>scenes(doc).map(({id,name})=>({id,name})),
-    down, draw, navigationPending:()=>!!released || navigation.previewing || navigation.refining, clearRasterCache(){batch?.clearImage();discardRelease();navigation.clear();rasters.clear()},
+    down, draw(...args:Parameters<typeof draw>) {
+      draw(...args)
+      displayedTime=args[2]
+    }, navigationPending:()=>!!released || navigation.previewing || navigation.refining, clearRasterCache(){batch?.clearImage();discardRelease();navigation.clear();rasters.clear()},
     viewportBytes:()=>navigation.bytes,
-    animation, copyImage, exportFile, openFile, openPackage, packageCheckpoint, packageThumbnail, watchDocument, comments, sharedSelection, sharedReady, applyShared, gesturePaths, fileSession: () => session }
+    animation, copyImage, prepareExport, exportArtwork, exportName:()=>doc.name, exportFile, openFile, openPackage, packageCheckpoint, packageThumbnail, watchDocument, comments, sharedSelection, sharedReady, applyShared, gesturePaths, fileSession: () => session }
 }

@@ -1,0 +1,307 @@
+{
+  "environment": {
+    "chrome": "159.0.8154.113",
+    "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version)",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "os": "darwin x64",
+    "cpu": "Intel(R) Core(TM) i5-8259U CPU @ 2.30GHz",
+    "ramMiB": 8192
+  },
+  "scenes": [
+    {
+      "name": "plain6000",
+      "open": 201.5,
+      "runs": [
+        {
+          "PNG": {
+            "ms": 387,
+            "gap": 274,
+            "size": [
+              993,
+              628
+            ],
+            "label": "993 × 628 px · 54 KB"
+          },
+          "JPEG": {
+            "ms": 178,
+            "gap": 76,
+            "size": [
+              993,
+              628
+            ],
+            "label": "993 × 628 px · 364 KB"
+          },
+          "SVG": {
+            "ms": 166,
+            "gap": 71,
+            "size": [
+              993,
+              628
+            ],
+            "label": "993 × 628 px · 1.4 MB"
+          },
+          "WebP": {
+            "ms": 240,
+            "gap": 70,
+            "size": [
+              993,
+              628
+            ],
+            "label": "993 × 628 px · 23 KB"
+          },
+          "peakSampleMiB": 364.7,
+          "after": {
+            "js": 13.9,
+            "buffers": 10.4,
+            "rendererRSS": 321.2
+          },
+          "retainedDialogs": 0
+        },
+        {
+          "PNG": {
+            "ms": 315,
+            "gap": 209,
+            "size": [
+              993,
+              628
+            ],
+            "label": "993 × 628 px · 54 KB"
+          },
+          "JPEG": {
+            "ms": 156,
+            "gap": 54,
+            "size": [
+              993,
+              628
+            ],
+            "label": "993 × 628 px · 364 KB"
+          },
+          "SVG": {
+            "ms": 148,
+            "gap": 56,
+            "size": [
+              993,
+              628
+            ],
+            "label": "993 × 628 px · 1.4 MB"
+          },
+          "WebP": {
+            "ms": 252,
+            "gap": 69,
+            "size": [
+              993,
+              628
+            ],
+            "label": "993 × 628 px · 23 KB"
+          },
+          "peakSampleMiB": 353.9,
+          "after": {
+            "js": 14,
+            "buffers": 10.4,
+            "rendererRSS": 262.1
+          },
+          "retainedDialogs": 0
+        },
+        {
+          "PNG": {
+            "ms": 316,
+            "gap": 210,
+            "size": [
+              993,
+              628
+            ],
+            "label": "993 × 628 px · 54 KB"
+          },
+          "JPEG": {
+            "ms": 172,
+            "gap": 55,
+            "size": [
+              993,
+              628
+            ],
+            "label": "993 × 628 px · 364 KB"
+          },
+          "SVG": {
+            "ms": 212,
+            "gap": 89,
+            "size": [
+              993,
+              628
+            ],
+            "label": "993 × 628 px · 1.4 MB"
+          },
+          "WebP": {
+            "ms": 219,
+            "gap": 53,
+            "size": [
+              993,
+              628
+            ],
+            "label": "993 × 628 px · 23 KB"
+          },
+          "peakSampleMiB": 299.8,
+          "after": {
+            "js": 14.1,
+            "buffers": 10.4,
+            "rendererRSS": 266.5
+          },
+          "retainedDialogs": 0
+        }
+      ],
+      "before": {
+        "js": 13.3,
+        "buffers": 10.4,
+        "rendererRSS": 314.9
+      }
+    },
+    {
+      "name": "unique6000",
+      "open": 3725.6,
+      "runs": [
+        {
+          "PNG": {
+            "ms": 5296,
+            "gap": 5141,
+            "size": [
+              1012,
+              644
+            ],
+            "label": "1012 × 644 px · 1.3 MB"
+          },
+          "JPEG": {
+            "ms": 3126,
+            "gap": 3024,
+            "size": [
+              1012,
+              644
+            ],
+            "label": "1012 × 644 px · 435 KB"
+          },
+          "SVG": {
+            "ms": 1146,
+            "gap": 700,
+            "size": [
+              1012,
+              644
+            ],
+            "label": "1012 × 644 px · 15.1 MB"
+          },
+          "WebP": {
+            "ms": 5721,
+            "gap": 5351,
+            "size": [
+              1012,
+              644
+            ],
+            "label": "1012 × 644 px · 646 KB"
+          },
+          "peakSampleMiB": 751.7,
+          "after": {
+            "js": 30.8,
+            "buffers": 10.8,
+            "rendererRSS": 594.5
+          },
+          "retainedDialogs": 0
+        },
+        {
+          "PNG": {
+            "ms": 6292,
+            "gap": 6127,
+            "size": [
+              1012,
+              644
+            ],
+            "label": "1012 × 644 px · 1.3 MB"
+          },
+          "JPEG": {
+            "ms": 3144,
+            "gap": 3044,
+            "size": [
+              1012,
+              644
+            ],
+            "label": "1012 × 644 px · 435 KB"
+          },
+          "SVG": {
+            "ms": 1223,
+            "gap": 727,
+            "size": [
+              1012,
+              644
+            ],
+            "label": "1012 × 644 px · 15.1 MB"
+          },
+          "WebP": {
+            "ms": 5037,
+            "gap": 4687,
+            "size": [
+              1012,
+              644
+            ],
+            "label": "1012 × 644 px · 646 KB"
+          },
+          "peakSampleMiB": 772.6,
+          "after": {
+            "js": 31,
+            "buffers": 10.8,
+            "rendererRSS": 566.8
+          },
+          "retainedDialogs": 0
+        },
+        {
+          "PNG": {
+            "ms": 5020,
+            "gap": 4850,
+            "size": [
+              1012,
+              644
+            ],
+            "label": "1012 × 644 px · 1.3 MB"
+          },
+          "JPEG": {
+            "ms": 3503,
+            "gap": 3401,
+            "size": [
+              1012,
+              644
+            ],
+            "label": "1012 × 644 px · 435 KB"
+          },
+          "SVG": {
+            "ms": 1204,
+            "gap": 661,
+            "size": [
+              1012,
+              644
+            ],
+            "label": "1012 × 644 px · 15.1 MB"
+          },
+          "WebP": {
+            "ms": 4942,
+            "gap": 4590,
+            "size": [
+              1012,
+              644
+            ],
+            "label": "1012 × 644 px · 646 KB"
+          },
+          "peakSampleMiB": 700.2,
+          "after": {
+            "js": 31.1,
+            "buffers": 10.8,
+            "rendererRSS": 562
+          },
+          "retainedDialogs": 0
+        }
+      ],
+      "before": {
+        "js": 25.1,
+        "buffers": 10.8,
+        "rendererRSS": 468.1
+      }
+    }
+  ]
+}

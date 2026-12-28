@@ -1,0 +1,575 @@
+{
+  "environment": {
+    "chrome": "159.0.8154.113",
+    "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version)",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "os": "darwin x64",
+    "cpu": "Intel(R) Core(TM) i5-8259U CPU @ 2.30GHz",
+    "ramMiB": 8192
+  },
+  "scenes": [
+    {
+      "name": "Magenta • Bloom",
+      "objects": 17,
+      "svg": {
+        "runs": [
+          {
+            "ms": 56.7,
+            "bytes": 83885,
+            "size": [
+              1160,
+              334
+            ]
+          },
+          {
+            "ms": 15.4,
+            "bytes": 83885,
+            "size": [
+              1160,
+              334
+            ]
+          },
+          {
+            "ms": 14.7,
+            "bytes": 83885,
+            "size": [
+              1160,
+              334
+            ],
+            "ink": {
+              "left": 0,
+              "top": 0,
+              "width": 1160,
+              "height": 334,
+              "opaqueEquivalent": 387440
+            }
+          }
+        ],
+        "before": {
+          "js": 6,
+          "buffers": 9.5,
+          "rendererRSS": 262.8
+        },
+        "after": {
+          "js": 11.6,
+          "buffers": 9.5,
+          "rendererRSS": 277
+        },
+        "peakSampleMiB": 281.4,
+        "samples": 3
+      },
+      "png": {
+        "runs": [
+          {
+            "ms": 65.1,
+            "bytes": 48995,
+            "size": [
+              1160,
+              334
+            ]
+          },
+          {
+            "ms": 40.6,
+            "bytes": 48995,
+            "size": [
+              1160,
+              334
+            ]
+          },
+          {
+            "ms": 37.1,
+            "bytes": 48995,
+            "size": [
+              1160,
+              334
+            ],
+            "ink": {
+              "left": 0,
+              "top": 0,
+              "width": 1160,
+              "height": 334,
+              "opaqueEquivalent": 387440
+            }
+          }
+        ],
+        "before": {
+          "js": 11.6,
+          "buffers": 9.5,
+          "rendererRSS": 277
+        },
+        "after": {
+          "js": 11.7,
+          "buffers": 9.5,
+          "rendererRSS": 288.6
+        },
+        "peakSampleMiB": 286.2,
+        "samples": 3
+      }
+    },
+    {
+      "name": "transparent",
+      "objects": 2,
+      "svg": {
+        "runs": [
+          {
+            "ms": 0.9,
+            "bytes": 402,
+            "size": [
+              200,
+              100
+            ]
+          },
+          {
+            "ms": 0.9,
+            "bytes": 402,
+            "size": [
+              200,
+              100
+            ]
+          },
+          {
+            "ms": 0.9,
+            "bytes": 402,
+            "size": [
+              200,
+              100
+            ],
+            "ink": {
+              "left": 80,
+              "top": 40,
+              "width": 40,
+              "height": 20,
+              "opaqueEquivalent": 800
+            }
+          }
+        ],
+        "before": {
+          "js": 11.8,
+          "buffers": 9.5,
+          "rendererRSS": 289.1
+        },
+        "after": {
+          "js": 11.9,
+          "buffers": 9.5,
+          "rendererRSS": 289.5
+        },
+        "peakSampleMiB": null,
+        "samples": 0
+      },
+      "png": {
+        "runs": [
+          {
+            "ms": 2.1,
+            "bytes": 141,
+            "size": [
+              40,
+              20
+            ]
+          },
+          {
+            "ms": 1.4,
+            "bytes": 141,
+            "size": [
+              40,
+              20
+            ]
+          },
+          {
+            "ms": 1.2,
+            "bytes": 141,
+            "size": [
+              40,
+              20
+            ],
+            "ink": {
+              "left": 0,
+              "top": 0,
+              "width": 40,
+              "height": 20,
+              "opaqueEquivalent": 800
+            }
+          }
+        ],
+        "before": {
+          "js": 11.9,
+          "buffers": 9.5,
+          "rendererRSS": 289.5
+        },
+        "after": {
+          "js": 11.9,
+          "buffers": 9.5,
+          "rendererRSS": 289.8
+        },
+        "peakSampleMiB": null,
+        "samples": 0
+      }
+    },
+    {
+      "name": "lens",
+      "objects": 1,
+      "svg": {
+        "runs": [
+          {
+            "ms": 0.8,
+            "bytes": 204,
+            "size": [
+              200,
+              150
+            ]
+          },
+          {
+            "ms": 0.8,
+            "bytes": 204,
+            "size": [
+              200,
+              150
+            ]
+          },
+          {
+            "ms": 0.7,
+            "bytes": 204,
+            "size": [
+              200,
+              150
+            ],
+            "ink": {
+              "left": 0,
+              "top": 0,
+              "width": 200,
+              "height": 150,
+              "opaqueEquivalent": 23991
+            }
+          }
+        ],
+        "before": {
+          "js": 12,
+          "buffers": 9.5,
+          "rendererRSS": 293
+        },
+        "after": {
+          "js": 12.1,
+          "buffers": 9.5,
+          "rendererRSS": 293.2
+        },
+        "peakSampleMiB": null,
+        "samples": 0
+      },
+      "png": {
+        "runs": [
+          {
+            "ms": 3.9,
+            "bytes": 3079,
+            "size": [
+              200,
+              150
+            ]
+          },
+          {
+            "ms": 4.1,
+            "bytes": 3079,
+            "size": [
+              200,
+              150
+            ]
+          },
+          {
+            "ms": 3.7,
+            "bytes": 3079,
+            "size": [
+              200,
+              150
+            ],
+            "ink": {
+              "left": 0,
+              "top": 0,
+              "width": 200,
+              "height": 150,
+              "opaqueEquivalent": 23991
+            }
+          }
+        ],
+        "before": {
+          "js": 12.1,
+          "buffers": 9.5,
+          "rendererRSS": 293.7
+        },
+        "after": {
+          "js": 12.1,
+          "buffers": 9.5,
+          "rendererRSS": 294.2
+        },
+        "peakSampleMiB": null,
+        "samples": 0
+      }
+    },
+    {
+      "name": "wide",
+      "objects": 1,
+      "svg": {
+        "runs": [
+          {
+            "ms": 0.8,
+            "bytes": 197,
+            "size": [
+              10000,
+              100
+            ]
+          },
+          {
+            "ms": 0.8,
+            "bytes": 197,
+            "size": [
+              10000,
+              100
+            ]
+          },
+          {
+            "ms": 0.7,
+            "bytes": 197,
+            "size": [
+              10000,
+              100
+            ],
+            "ink": {
+              "left": 0,
+              "top": 0,
+              "width": 10000,
+              "height": 100,
+              "opaqueEquivalent": 1000000
+            }
+          }
+        ],
+        "before": {
+          "js": 12.2,
+          "buffers": 9.5,
+          "rendererRSS": 294.6
+        },
+        "after": {
+          "js": 12.2,
+          "buffers": 9.5,
+          "rendererRSS": 298.3
+        },
+        "peakSampleMiB": null,
+        "samples": 0
+      },
+      "png": {
+        "runs": [
+          {
+            "ms": 45.4,
+            "bytes": 3027,
+            "size": [
+              8192,
+              83
+            ]
+          },
+          {
+            "ms": 42.1,
+            "bytes": 3027,
+            "size": [
+              8192,
+              83
+            ]
+          },
+          {
+            "ms": 42,
+            "bytes": 3027,
+            "size": [
+              8192,
+              83
+            ],
+            "ink": {
+              "left": 0,
+              "top": 0,
+              "width": 8192,
+              "height": 83,
+              "opaqueEquivalent": 671610
+            }
+          }
+        ],
+        "before": {
+          "js": 12.2,
+          "buffers": 9.5,
+          "rendererRSS": 298.3
+        },
+        "after": {
+          "js": 12.2,
+          "buffers": 9.5,
+          "rendererRSS": 308.9
+        },
+        "peakSampleMiB": 306.2,
+        "samples": 3
+      }
+    },
+    {
+      "name": "plain6000",
+      "objects": 6000,
+      "svg": {
+        "runs": [
+          {
+            "ms": 38.3,
+            "bytes": 1497522,
+            "size": [
+              992.9613037109375,
+              627.1548461914062
+            ]
+          },
+          {
+            "ms": 41.9,
+            "bytes": 1497522,
+            "size": [
+              992.9613037109375,
+              627.1548461914062
+            ]
+          },
+          {
+            "ms": 32.9,
+            "bytes": 1497522,
+            "size": [
+              992.9613037109375,
+              627.1548461914062
+            ]
+          }
+        ],
+        "before": {
+          "js": 20,
+          "buffers": 10.2,
+          "rendererRSS": 256.2
+        },
+        "after": {
+          "js": 20.1,
+          "buffers": 10.2,
+          "rendererRSS": 253.2
+        },
+        "peakSampleMiB": 296.4,
+        "samples": 7
+      },
+      "png": {
+        "runs": [
+          {
+            "ms": 246.1,
+            "bytes": 54643,
+            "size": [
+              993,
+              628
+            ]
+          },
+          {
+            "ms": 102.7,
+            "bytes": 54643,
+            "size": [
+              993,
+              628
+            ]
+          },
+          {
+            "ms": 107.1,
+            "bytes": 54643,
+            "size": [
+              993,
+              628
+            ]
+          }
+        ],
+        "before": {
+          "js": 20.1,
+          "buffers": 10.2,
+          "rendererRSS": 253.2
+        },
+        "after": {
+          "js": 22.1,
+          "buffers": 10.2,
+          "rendererRSS": 259.4
+        },
+        "peakSampleMiB": 268.9,
+        "samples": 9
+      }
+    },
+    {
+      "name": "unique6000",
+      "objects": 6000,
+      "svg": {
+        "runs": [
+          {
+            "ms": 1587.1,
+            "bytes": 15869396,
+            "size": [
+              1011.3363037109375,
+              643.2173461914062
+            ]
+          },
+          {
+            "ms": 1440.3,
+            "bytes": 15869396,
+            "size": [
+              1011.3363037109375,
+              643.2173461914062
+            ]
+          },
+          {
+            "ms": 1356.7,
+            "bytes": 15869396,
+            "size": [
+              1011.3363037109375,
+              643.2173461914062
+            ]
+          }
+        ],
+        "before": {
+          "js": 30.9,
+          "buffers": 10.6,
+          "rendererRSS": 477.6
+        },
+        "after": {
+          "js": 31.3,
+          "buffers": 10.6,
+          "rendererRSS": 464.3
+        },
+        "peakSampleMiB": 729,
+        "samples": 85
+      },
+      "png": {
+        "runs": [
+          {
+            "ms": 3248.7,
+            "bytes": 1334737,
+            "size": [
+              1005,
+              639
+            ]
+          },
+          {
+            "ms": 3170.3,
+            "bytes": 1334737,
+            "size": [
+              1005,
+              639
+            ]
+          },
+          {
+            "ms": 3320.7,
+            "bytes": 1334737,
+            "size": [
+              1005,
+              639
+            ]
+          }
+        ],
+        "before": {
+          "js": 31.3,
+          "buffers": 10.6,
+          "rendererRSS": 464.6
+        },
+        "after": {
+          "js": 31.4,
+          "buffers": 10.6,
+          "rendererRSS": 454.3
+        },
+        "peakSampleMiB": 488.8,
+        "samples": 187
+      }
+    }
+  ]
+}

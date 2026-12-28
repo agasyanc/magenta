@@ -19,6 +19,21 @@ export function indexAssets(assets) {
   return {paths,manifest:JSON.stringify({format:packageMarker,version:packageVersion,resources})}
 }
 
+// fflate 0.8.4 writes bit 3 only in streaming local headers. The final
+// chunk contains the whole central directory and a 22-byte ZIP32 footer.
+// Our entries have UTF-8 names without comments or extra fields.
+export function fixZipDirectory(data){
+  const view=new DataView(data.buffer,data.byteOffset,data.byteLength)
+  const end=data.length-22
+  let pos=0
+  while(pos<end){
+    if(pos+46>end || view.getUint32(pos,true)!==0x02014b50) throw Error("Invalid ZIP directory output.")
+    data[pos+8]|=8
+    pos+=46+view.getUint16(pos+28,true)
+  }
+  if(pos!==end || view.getUint32(end,true)!==0x06054b50) throw Error("Invalid ZIP footer output.")
+}
+
 // Encoding and ZIP callbacks are synchronous. Drain between pushes so a
 // slow destination cannot queue the rest of the archive in memory.
 export async function streamPackage({content,assets,thumbnail},level,writer,signal,onInput) {
@@ -39,20 +54,7 @@ export async function streamPackage({content,assets,thumbnail},level,writer,sign
   const pending=[]
   const zip=new Zip((error,data,final)=>{
     if(error) throw error
-    // fflate 0.8.4 writes bit 3 only in streaming local headers. The final
-    // chunk contains the whole central directory and a 22-byte ZIP32 footer.
-    // Our entries have ASCII names without comments or extra fields.
-    if(final){
-      const view=new DataView(data.buffer,data.byteOffset,data.byteLength)
-      const end=data.length-22
-      let pos=0
-      while(pos<end){
-        if(pos+46>end || view.getUint32(pos,true)!==0x02014b50) throw Error("Invalid ZIP directory output.")
-        data[pos+8]|=8
-        pos+=46+view.getUint16(pos+28,true)
-      }
-      if(pos!==end || view.getUint32(end,true)!==0x06054b50) throw Error("Invalid ZIP footer output.")
-    }
+    if(final) fixZipDirectory(data)
     pending.push(data)
   })
   async function drain(){

@@ -2,7 +2,9 @@
 require_relative "../test/browser/server"
 
 check_browser("performance", mode: "personal") do
-  { "CHECK_CONTAINERS" => (ARGV & %w[--packages --containers --compression --session --incremental --indexed]).any? ? "1" : nil,
+  { "CHECK_EXPORTS" => ARGV.include?("--exports") ? "1" : nil,
+    "CHECK_EXPORT_PANEL" => ARGV.include?("--export-panel") ? "1" : nil,
+    "CHECK_CONTAINERS" => (ARGV & %w[--packages --containers --compression --session --incremental --indexed]).any? ? "1" : nil,
     "CHECK_PACKAGES" => ARGV.include?("--packages") ? "1" : nil,
     "CHECK_INDEXED" => ARGV.include?("--indexed") ? "1" : nil,
     "CHECK_INCREMENTAL" => ARGV.include?("--incremental") ? "1" : nil,

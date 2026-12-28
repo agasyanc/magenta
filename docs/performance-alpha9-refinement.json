@@ -1,0 +1,432 @@
+{
+  "runs": [
+    {
+      "environment": {
+        "chrome": "159.0.8154.113",
+        "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version)",
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "os": "darwin x64",
+        "cpu": "Intel(R) Core(TM) i5-8259U CPU @ 2.30GHz",
+        "ramMiB": 8192
+      },
+      "scenes": [
+        {
+          "name": "plain",
+          "open": 158.5,
+          "active": {
+            "js": 11.5,
+            "buffers": 10.3,
+            "rendererRSS": 280.4
+          },
+          "pan": {
+            "fps": 60,
+            "p95": 19.3,
+            "frames": 133
+          },
+          "zoom": {
+            "fps": 60,
+            "p95": 19,
+            "frames": 133
+          },
+          "after": {
+            "js": 15.1,
+            "buffers": 10.3,
+            "rendererRSS": 292.7
+          }
+        },
+        {
+          "name": "mixed",
+          "open": 544.2,
+          "active": {
+            "js": 14.8,
+            "buffers": 10.1,
+            "rendererRSS": 259.2
+          },
+          "pan": {
+            "fps": 59.5,
+            "p95": 19.3,
+            "frames": 131
+          },
+          "zoom": {
+            "fps": 60,
+            "p95": 18.4,
+            "frames": 133
+          },
+          "after": {
+            "js": 16.8,
+            "buffers": 10.1,
+            "rendererRSS": 271.4
+          }
+        },
+        {
+          "name": "unique3000",
+          "open": 1268.3,
+          "active": {
+            "js": 19.3,
+            "buffers": 10.3,
+            "rendererRSS": 369.8
+          },
+          "pan": {
+            "fps": 60,
+            "p95": 19,
+            "frames": 133
+          },
+          "zoom": {
+            "fps": 60,
+            "p95": 19.7,
+            "frames": 133
+          },
+          "after": {
+            "js": 20.5,
+            "buffers": 10.3,
+            "rendererRSS": 378.1
+          }
+        },
+        {
+          "name": "unique6000",
+          "open": 2362.4,
+          "active": {
+            "js": 29.4,
+            "buffers": 10.7,
+            "rendererRSS": 444.3
+          },
+          "pan": {
+            "fps": 60,
+            "p95": 19.4,
+            "frames": 133
+          },
+          "zoom": {
+            "fps": 60,
+            "p95": 19.1,
+            "frames": 133
+          },
+          "move": {
+            "fps": 60,
+            "p95": 19,
+            "frames": 133,
+            "release": {
+              "first": 16,
+              "detail": 609
+            }
+          },
+          "resize": {
+            "fps": 60,
+            "p95": 19,
+            "frames": 133,
+            "release": {
+              "first": 12,
+              "detail": 466
+            }
+          },
+          "nudge": {
+            "first": 153,
+            "detail": 153
+          },
+          "undo": {
+            "first": 143,
+            "detail": 143
+          },
+          "redo": {
+            "first": 129,
+            "detail": 129
+          },
+          "after": {
+            "js": 37,
+            "buffers": 11.3,
+            "rendererRSS": 476.8
+          }
+        }
+      ]
+    },
+    {
+      "environment": {
+        "chrome": "159.0.8154.113",
+        "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version)",
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "os": "darwin x64",
+        "cpu": "Intel(R) Core(TM) i5-8259U CPU @ 2.30GHz",
+        "ramMiB": 8192
+      },
+      "scenes": [
+        {
+          "name": "plain",
+          "open": 161.6,
+          "active": {
+            "js": 11.5,
+            "buffers": 10.3,
+            "rendererRSS": 299.8
+          },
+          "pan": {
+            "fps": 60,
+            "p95": 18.9,
+            "frames": 133
+          },
+          "zoom": {
+            "fps": 60,
+            "p95": 18.4,
+            "frames": 133
+          },
+          "after": {
+            "js": 14.2,
+            "buffers": 10.3,
+            "rendererRSS": 315.9
+          }
+        },
+        {
+          "name": "mixed",
+          "open": 621.9,
+          "active": {
+            "js": 14.8,
+            "buffers": 10.1,
+            "rendererRSS": 299.6
+          },
+          "pan": {
+            "fps": 60,
+            "p95": 18.3,
+            "frames": 133
+          },
+          "zoom": {
+            "fps": 60.1,
+            "p95": 17.7,
+            "frames": 133
+          },
+          "after": {
+            "js": 16.7,
+            "buffers": 10.1,
+            "rendererRSS": 309.9
+          }
+        },
+        {
+          "name": "unique3000",
+          "open": 1144.8,
+          "active": {
+            "js": 19.3,
+            "buffers": 10.3,
+            "rendererRSS": 354.9
+          },
+          "pan": {
+            "fps": 60.1,
+            "p95": 18.8,
+            "frames": 133
+          },
+          "zoom": {
+            "fps": 60,
+            "p95": 18.5,
+            "frames": 133
+          },
+          "after": {
+            "js": 22.3,
+            "buffers": 10.3,
+            "rendererRSS": 305.7
+          }
+        },
+        {
+          "name": "unique6000",
+          "open": 2461.2,
+          "active": {
+            "js": 29.4,
+            "buffers": 10.7,
+            "rendererRSS": 436.4
+          },
+          "pan": {
+            "fps": 60,
+            "p95": 18.5,
+            "frames": 133
+          },
+          "zoom": {
+            "fps": 60,
+            "p95": 19.1,
+            "frames": 133
+          },
+          "move": {
+            "fps": 60,
+            "p95": 19.3,
+            "frames": 133,
+            "release": {
+              "first": 14,
+              "detail": 520
+            }
+          },
+          "resize": {
+            "fps": 60,
+            "p95": 18.4,
+            "frames": 133,
+            "release": {
+              "first": 14,
+              "detail": 471
+            }
+          },
+          "nudge": {
+            "first": 155,
+            "detail": 155
+          },
+          "undo": {
+            "first": 142,
+            "detail": 142
+          },
+          "redo": {
+            "first": 140,
+            "detail": 140
+          },
+          "after": {
+            "js": 37,
+            "buffers": 11.3,
+            "rendererRSS": 441.3
+          }
+        }
+      ]
+    },
+    {
+      "environment": {
+        "chrome": "159.0.8154.113",
+        "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version)",
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "os": "darwin x64",
+        "cpu": "Intel(R) Core(TM) i5-8259U CPU @ 2.30GHz",
+        "ramMiB": 8192
+      },
+      "scenes": [
+        {
+          "name": "plain",
+          "open": 160.6,
+          "active": {
+            "js": 11.5,
+            "buffers": 10.3,
+            "rendererRSS": 297.1
+          },
+          "pan": {
+            "fps": 60,
+            "p95": 19.1,
+            "frames": 133
+          },
+          "zoom": {
+            "fps": 60,
+            "p95": 19.1,
+            "frames": 133
+          },
+          "after": {
+            "js": 14.2,
+            "buffers": 10.3,
+            "rendererRSS": 270.8
+          }
+        },
+        {
+          "name": "mixed",
+          "open": 536,
+          "active": {
+            "js": 14.8,
+            "buffers": 10.1,
+            "rendererRSS": 250.5
+          },
+          "pan": {
+            "fps": 60,
+            "p95": 20.6,
+            "frames": 133
+          },
+          "zoom": {
+            "fps": 60,
+            "p95": 20.1,
+            "frames": 132
+          },
+          "after": {
+            "js": 16.7,
+            "buffers": 10.1,
+            "rendererRSS": 262.2
+          }
+        },
+        {
+          "name": "unique3000",
+          "open": 1128.7,
+          "active": {
+            "js": 19.3,
+            "buffers": 10.3,
+            "rendererRSS": 371.4
+          },
+          "pan": {
+            "fps": 60.1,
+            "p95": 19.8,
+            "frames": 134
+          },
+          "zoom": {
+            "fps": 59.9,
+            "p95": 19.5,
+            "frames": 133
+          },
+          "after": {
+            "js": 20.5,
+            "buffers": 10.3,
+            "rendererRSS": 377.4
+          }
+        },
+        {
+          "name": "unique6000",
+          "open": 2352.7,
+          "active": {
+            "js": 29.3,
+            "buffers": 10.7,
+            "rendererRSS": 473.6
+          },
+          "pan": {
+            "fps": 59.9,
+            "p95": 20,
+            "frames": 133
+          },
+          "zoom": {
+            "fps": 60,
+            "p95": 20.1,
+            "frames": 133
+          },
+          "move": {
+            "fps": 60,
+            "p95": 19.7,
+            "frames": 133,
+            "release": {
+              "first": 13,
+              "detail": 547
+            }
+          },
+          "resize": {
+            "fps": 59.9,
+            "p95": 19.5,
+            "frames": 132,
+            "release": {
+              "first": 13,
+              "detail": 469
+            }
+          },
+          "nudge": {
+            "first": 154,
+            "detail": 154
+          },
+          "undo": {
+            "first": 140,
+            "detail": 140
+          },
+          "redo": {
+            "first": 138,
+            "detail": 138
+          },
+          "after": {
+            "js": 37,
+            "buffers": 11.3,
+            "rendererRSS": 470.4
+          }
+        }
+      ]
+    }
+  ],
+  "pixelCheck": {
+    "mean": 0.008259765625,
+    "peak": 2,
+    "over8": 0
+  }
+}

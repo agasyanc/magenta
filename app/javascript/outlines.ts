@@ -17,7 +17,7 @@ export function registerFont(provider: TypefaceFontProvider, bytes: ArrayBuffer,
   sources.get(provider)!.set(name,{bytes})
 }
 
-function glyphPaths(commands: PathCommand[], project: (x: number,y: number) => Point) {
+function glyphPaths(commands: PathCommand[], project: (x: number,y: number) => Point,editable:boolean) {
   const paths: Contour[] = []
   let nodes: Anchor[] = []
   for (const cmd of commands) {
@@ -43,12 +43,12 @@ function glyphPaths(commands: PathCommand[], project: (x: number,y: number) => P
     }
   }
   for (const path of paths) if (!path.closed) closeContour(path)
-  inferSmooth(paths)
+  if (editable) inferSmooth(paths)
   return paths.filter(path => path.nodes.length > 1)
 }
 
 export function outlineText(t: TextObject, layout: { paragraph: Paragraph, width: number, height: number },
-  provider: TypefaceFontProvider): VectorObject[] {
+  provider: TypefaceFontProvider,editable=true): VectorObject[] {
   const result: VectorObject[] = []
   const faces = sources.get(provider)
   // Shaped glyph clusters use UTF-8 byte offsets, text runs use UTF-16.
@@ -78,10 +78,13 @@ export function outlineText(t: TextObject, layout: { paragraph: Paragraph, width
         const glyph = font.glyphs.get(run.glyphs[i])
         const options = {variation:span.variation}
         const path = glyph.getPath(run.positions[2*i],run.positions[2*i+1],run.size,options as Parameters<typeof glyph.getPath>[3],font)
-        const paths = glyphPaths(path.commands,project)
+        const paths = glyphPaths(path.commands,project,editable)
         const color = (spans.find(s => s.end > run.offsets[i]) ?? span).color
         const appearance = color ? new Appearance([new Fill({ id: "fill", paint: color })]) : undefined
-        if (paths.length) result.push(vector({ paths, fill:true, appearance }))
+        // Transient export paths never enter the document or animation tracks.
+        // Leave the thousands of individual anchors anonymous.
+        if (paths.length) result.push(editable ? vector({paths,fill:true,appearance}) :
+          {type:"vector",id:t.id+"-glyph-"+result.length,paths,fill:true,appearance})
       }
     }
   } finally {

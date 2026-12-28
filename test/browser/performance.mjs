@@ -558,6 +558,18 @@ test("editor performance",async t=>{
   })
   const environment={chrome:browser.version(),renderer,viewport,os:platform()+" "+arch(),cpu:cpus()[0].model,ramMiB:mib(totalmem())}
   console.log(environment)
+  if (process.env.CHECK_EXPORT_PANEL==="1") {
+    const {measurePanel}=await import("./exports.mjs")
+    await measurePanel({...first,system,environment,scene,uniqueScene,open})
+    assert.deepEqual(errors,[])
+    return
+  }
+  if (process.env.CHECK_EXPORTS==="1") {
+    const {measureExports}=await import("./exports.mjs")
+    await measureExports({...first,system,environment,scene,uniqueScene,open})
+    assert.deepEqual(errors,[])
+    return
+  }
   if (process.env.CHECK_CONTAINERS==="1") {
     const {compareContainers}=await import("./containers.mjs")
     return compareContainers({browser,system,environment,url,page:first.page,scene,uniqueScene})

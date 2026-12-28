@@ -8,7 +8,7 @@ editor without an account and keep editable files on your own device.
 
 [Editor guide](docs/editor.md) · [Roadmap](ROADMAP.md) · [Architecture](docs/architecture.md) · [Document format](docs/document.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
 
-**0.1.0-alpha.8 preview** · [Release notes](CHANGELOG.md) · [Upgrade and rollback](docs/alpha-8-upgrade.md)
+**0.1.0-alpha.9 preview** · [Release notes](CHANGELOG.md) · [Upgrade and rollback](docs/alpha-9-upgrade.md)
 
 Keep a separate copy of important work. Before updating an existing
 installation, follow the [backup and upgrade steps](docs/editor.md#upgrading-an-existing-installation).
@@ -96,7 +96,7 @@ turn off **Clip content** to reveal the rest of the flower.
 | [Set and outline text](docs/editor.md#text) | Create a block with **T** and format individual ranges. |
 | [Style artwork](docs/editor.md#appearance) | Combine fills, strokes, gradients, patterns, shadows and blur. |
 | [Place images](docs/editor.md#images) | Paste or drop images, then scale, rotate and duplicate them. |
-| [Share the result](docs/editor.md#editing) | Export SVG or copy a selection as a transparent PNG with **Cmd/Ctrl+Shift+C**. |
+| [Share the result](docs/editor.md#export-artwork) | Export PNG, JPEG, WebP or SVG individually or in a ZIP at multiple scales. Copy a selection as a transparent PNG with **Cmd/Ctrl+Shift+C**. |
 
 ## Development
 

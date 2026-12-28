@@ -104,6 +104,34 @@ test("a crashed tab recovers the last draft including text still being edited",a
   await q.getByText("No other drafts in this browser.",{exact:true}).waitFor()
 })
 
+// Read both stores in one transaction so the metadata stamp and payload
+// refer to the same draft. Include the queued Blob bytes in the comparison.
+async function offlineRecords(page) {
+  return page.evaluate(async()=>{
+    async function records(name,stores) {
+      const db=await new Promise((resolve,reject)=>{
+        const request=indexedDB.open(name)
+        request.onsuccess=()=>resolve(request.result)
+        request.onerror=()=>reject(request.error)
+      })
+      try {
+        const tx=db.transaction(stores)
+        return await Promise.all(stores.map(store=>new Promise((resolve,reject)=>{
+          const all=tx.objectStore(store).getAll()
+          all.onsuccess=()=>resolve(all.result)
+          all.onerror=()=>reject(all.error)
+        })))
+      } finally {db.close()}
+    }
+    const [meta,docs]=await records("magenta-recovery",["drafts","documents"])
+    const [queue]=await records("magenta-sync",["outbox"])
+    for(const entry of queue) for(const intent of [entry,entry.next]) {
+      if(intent) intent.file.blob=await intent.file.blob.text()
+    }
+    return {meta,docs,queue}
+  })
+}
+
 test("offline saves coalesce and edits after Save survive a renderer crash separately",async t=>{
   const c=await profile(t)
   const p=await open(c)
@@ -125,6 +153,24 @@ test("offline saves coalesce and edits after Save survive a renderer crash separ
   await save(p)
   await queued(p)
   await draw(p,710)
+  const before=await offlineRecords(p)
+  assert.equal(before.meta.length,1)
+  assert.equal(before.docs.length,1)
+  assert.equal(before.queue.length,1)
+  assert.equal(JSON.parse(before.docs[0].content).objects.length,4)
+  assert.equal(JSON.parse(before.queue[0].file.blob).objects.length,3)
+  await menu(p,"Export…")
+  const panel=p.locator("#artwork-export")
+  await panel.getByRole("combobox",{name:"Format"}).selectOption("WebP")
+  await panel.getByLabel("File name",{exact:true}).fill("Proof")
+  const exported=p.waitForEvent("download")
+  await panel.getByRole("button",{name:"Download WebP"}).click()
+  const artwork=await exported
+  assert.equal(artwork.suggestedFilename(),"Proof.webp")
+  assert.equal((await readFile(await artwork.path())).toString("ascii",8,12),"WEBP")
+  await state(p,"Draft saved")
+  await queued(p)
+  assert.deepEqual(await offlineRecords(p),before)
   await crash(p)
   await c.setOffline(false)
   const q=await c.newPage()

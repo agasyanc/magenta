@@ -1,3 +1,4 @@
+import { exportRuntime } from "./files/export_runtime"
 import { RenderStats } from "./render_stats"
 import { bindRulers } from "./rulers"
 import { bindInspector } from "./inspector"
@@ -27,7 +28,8 @@ async function start() {
   const center = () => new Point(canvas.clientWidth / 2, canvas.clientHeight / 2)
   const camera = new Camera({ minZoom: 0.01, maxZoom: 64, pan: center() })
   const controls = new CameraControls(camera)
-  const kit = await CanvasKitInit({ locateFile: () => canvas.dataset.wasm! })
+  const runtime=await exportRuntime(canvas)
+  const kit = await CanvasKitInit({ locateFile: () => runtime.wasm })
   const paint = new kit.Paint()
   const background = kit.Color(248, 248, 250)
   const grid = kit.Color(185, 184, 194)
@@ -56,7 +58,7 @@ async function start() {
     navigating=true
     refresh()
   }
-  const fonts = await loadFonts(kit, canvas.dataset.fonts!.split(" "))
+  const fonts = await loadFonts(kit, runtime.fonts)
   const stats=new URLSearchParams(location.search).has("renderStats") ? new RenderStats() : undefined
   if (stats) for (const type of ["wheel","pointerdown","pointermove","pointerup","keydown"]) {
     window.addEventListener(type,()=>stats.input(type),{capture:true,passive:true})
