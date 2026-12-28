@@ -115,7 +115,8 @@ export function svgLayers(kit: CanvasKit, shape: Shape, d: string, textures: Tex
   if (clipboard) for (const {paint} of layers(stack)) if (isTexture(paint)) textures.register(paint.asset)
   const open = !shape.fill && !shape.width ? ' data-magenta-open="true"' : ""
   const data = shape.appearance ? encodeURIComponent(JSON.stringify({
-    layers: encodeAppearance(stack), fill: !!shape.fill, width: shape.width
+    layers: encodeAppearance(stack), fill: !!shape.fill, width: shape.width,
+    compositeOpacity:clipboard ? shape.compositeOpacity : undefined
   })) : ""
   const rule = shape.evenOdd ? "evenodd" : "nonzero"
   const visible = layers(stack).filter(layer => layer.visible)

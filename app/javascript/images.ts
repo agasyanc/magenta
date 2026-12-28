@@ -7,7 +7,7 @@ import { Point } from "@agasyanc/palka/geometry"
 import { newId, type ImageAsset, type Block, type ImageObject } from "./document"
 import { frame, frameHit, frameDrag, type Drag } from "./selection"
 
-export function imageFiles(data: DataTransfer) {
+export function transferFiles(data: DataTransfer) {
   const files = Array.from(data.files ?? [])
   if (!files.length) {
     for (const item of Array.from(data.items ?? [])) {
@@ -15,7 +15,11 @@ export function imageFiles(data: DataTransfer) {
       if (file) files.push(file)
     }
   }
-  return files.filter(f => /^image\/(png|jpeg|webp|gif)$/i.test(f.type) ||
+  return files
+}
+
+export function imageFiles(data: DataTransfer) {
+  return transferFiles(data).filter(f => /^image\/(png|jpeg|webp|gif)$/i.test(f.type) ||
     !f.type && /\.(png|jpe?g|webp|gif)$/i.test(f.name))
 }
 
@@ -23,7 +27,7 @@ export async function encodeImage(file: Blob) {
   return imageData(new Uint8Array(await file.arrayBuffer()))
 }
 
-function decodeBytes(data:string) {
+export function decodeBytes(data:string) {
   const native=Uint8Array as Uint8ArrayConstructor & {fromBase64?:(s:string)=>Uint8Array}
   if (native.fromBase64) return native.fromBase64(data)
   const binary=atob(data)

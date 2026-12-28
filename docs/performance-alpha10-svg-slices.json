@@ -1,0 +1,2563 @@
+{
+  "environment": {
+    "chrome": "159.0.8154.113",
+    "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version)",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "os": "darwin x64",
+    "cpu": "Intel(R) Core(TM) i5-8259U CPU @ 2.30GHz",
+    "ramMiB": 8192
+  },
+  "drop": {
+    "prevented": true,
+    "objects": 1
+  },
+  "clipboard": {
+    "path": {
+      "prevented": true,
+      "added": 1
+    },
+    "xml": {
+      "prevented": true,
+      "added": 1
+    },
+    "file": {
+      "prevented": true,
+      "added": 1
+    },
+    "oversize": {
+      "prevented": true,
+      "added": 0
+    }
+  },
+  "trials": [
+    {
+      "mode": "open",
+      "count": 1000,
+      "firstMs": 90,
+      "gapMs": 59,
+      "phases": {
+        "prepareMs": 49.6,
+        "placementMs": 4,
+        "validationMs": 2.1,
+        "serializeMs": 3.5,
+        "historyMs": 0.5,
+        "slices": 1,
+        "maxSliceMs": 1.4,
+        "waitMs": 1.9,
+        "frameMs": 27.7,
+        "flushMs": 12.4
+      },
+      "worker": {
+        "reused": false,
+        "startupMs": 14,
+        "wasm": 0,
+        "moduleReused": 0
+      },
+      "before": {
+        "js": 5.4,
+        "buffers": 9.8,
+        "rendererRSS": 278.6
+      },
+      "active": {
+        "js": 7.5,
+        "buffers": 9.8,
+        "rendererRSS": 296.3
+      }
+    },
+    {
+      "mode": "paste",
+      "count": 1000,
+      "firstMs": 111,
+      "gapMs": 64,
+      "phases": {
+        "prepareMs": 55.2,
+        "placementMs": 4.5,
+        "validationMs": 2.4,
+        "serializeMs": 3.7,
+        "historyMs": 1.2,
+        "slices": 1,
+        "maxSliceMs": 1.5,
+        "waitMs": 1.8,
+        "frameMs": 40.6,
+        "flushMs": 20.6
+      },
+      "worker": {
+        "reused": false,
+        "startupMs": 16,
+        "wasm": 0,
+        "moduleReused": 0
+      },
+      "before": {
+        "js": 5.4,
+        "buffers": 9.8,
+        "rendererRSS": 280.6
+      },
+      "active": {
+        "js": 7.3,
+        "buffers": 9.8,
+        "rendererRSS": 295.8
+      },
+      "afterUndo": {
+        "js": 6.8,
+        "buffers": 9.8,
+        "rendererRSS": 299
+      }
+    },
+    {
+      "mode": "open",
+      "count": 10000,
+      "firstMs": 314,
+      "gapMs": 112,
+      "phases": {
+        "prepareMs": 187.1,
+        "placementMs": 20.7,
+        "validationMs": 11.8,
+        "serializeMs": 22.8,
+        "historyMs": 0.5,
+        "slices": 10,
+        "maxSliceMs": 2.1,
+        "waitMs": 6.9,
+        "frameMs": 62.9,
+        "flushMs": 17
+      },
+      "worker": {
+        "reused": false,
+        "startupMs": 16,
+        "wasm": 0,
+        "moduleReused": 0
+      },
+      "before": {
+        "js": 5.4,
+        "buffers": 9.8,
+        "rendererRSS": 274.3
+      },
+      "active": {
+        "js": 20.1,
+        "buffers": 9.8,
+        "rendererRSS": 321.9
+      }
+    },
+    {
+      "mode": "paste",
+      "count": 10000,
+      "firstMs": 313,
+      "gapMs": 116,
+      "phases": {
+        "prepareMs": 187.9,
+        "placementMs": 12,
+        "validationMs": 12.4,
+        "serializeMs": 24.3,
+        "historyMs": 3.6,
+        "slices": 10,
+        "maxSliceMs": 1.4,
+        "waitMs": 9.2,
+        "frameMs": 62.5,
+        "flushMs": 20
+      },
+      "worker": {
+        "reused": false,
+        "startupMs": 15,
+        "wasm": 0,
+        "moduleReused": 0
+      },
+      "before": {
+        "js": 5.4,
+        "buffers": 9.8,
+        "rendererRSS": 276.8
+      },
+      "active": {
+        "js": 19.8,
+        "buffers": 9.8,
+        "rendererRSS": 322.3
+      },
+      "afterUndo": {
+        "js": 11,
+        "buffers": 9.8,
+        "rendererRSS": 315.8
+      }
+    },
+    {
+      "mode": "open",
+      "count": 1000,
+      "firstMs": 97,
+      "gapMs": 48,
+      "phases": {
+        "prepareMs": 54,
+        "placementMs": 5.1,
+        "validationMs": 2.1,
+        "serializeMs": 3.5,
+        "historyMs": 0.5,
+        "slices": 1,
+        "maxSliceMs": 2.1,
+        "waitMs": 2,
+        "frameMs": 28.6,
+        "flushMs": 12.6
+      },
+      "worker": {
+        "reused": false,
+        "startupMs": 16,
+        "wasm": 0,
+        "moduleReused": 0
+      },
+      "before": {
+        "js": 5.4,
+        "buffers": 9.8,
+        "rendererRSS": 274.3
+      },
+      "active": {
+        "js": 7.5,
+        "buffers": 9.8,
+        "rendererRSS": 292.8
+      }
+    },
+    {
+      "mode": "paste",
+      "count": 1000,
+      "firstMs": 101,
+      "gapMs": 53,
+      "phases": {
+        "prepareMs": 53,
+        "placementMs": 3.8,
+        "validationMs": 2,
+        "serializeMs": 3.4,
+        "historyMs": 1,
+        "slices": 1,
+        "maxSliceMs": 1.4,
+        "waitMs": 1.7,
+        "frameMs": 34.8,
+        "flushMs": 19.3
+      },
+      "worker": {
+        "reused": false,
+        "startupMs": 15,
+        "wasm": 0,
+        "moduleReused": 0
+      },
+      "before": {
+        "js": 5.4,
+        "buffers": 9.8,
+        "rendererRSS": 274.9
+      },
+      "active": {
+        "js": 7.3,
+        "buffers": 9.8,
+        "rendererRSS": 290
+      },
+      "afterUndo": {
+        "js": 6.6,
+        "buffers": 9.8,
+        "rendererRSS": 292
+      }
+    },
+    {
+      "mode": "open",
+      "count": 10000,
+      "firstMs": 313,
+      "gapMs": 97,
+      "phases": {
+        "prepareMs": 196.4,
+        "placementMs": 23.2,
+        "validationMs": 11.3,
+        "serializeMs": 22.4,
+        "historyMs": 0.5,
+        "slices": 10,
+        "maxSliceMs": 3.5,
+        "waitMs": 5,
+        "frameMs": 53.1,
+        "flushMs": 12.7
+      },
+      "worker": {
+        "reused": false,
+        "startupMs": 16,
+        "wasm": 0,
+        "moduleReused": 0
+      },
+      "before": {
+        "js": 5.4,
+        "buffers": 9.8,
+        "rendererRSS": 277.1
+      },
+      "active": {
+        "js": 20.1,
+        "buffers": 9.8,
+        "rendererRSS": 326.6
+      }
+    },
+    {
+      "mode": "paste",
+      "count": 10000,
+      "firstMs": 330,
+      "gapMs": 124,
+      "phases": {
+        "prepareMs": 189.4,
+        "placementMs": 20.8,
+        "validationMs": 16.1,
+        "serializeMs": 28.4,
+        "historyMs": 4.2,
+        "slices": 10,
+        "maxSliceMs": 2.6,
+        "waitMs": 9.4,
+        "frameMs": 60.7,
+        "flushMs": 16.7
+      },
+      "worker": {
+        "reused": false,
+        "startupMs": 14,
+        "wasm": 0,
+        "moduleReused": 0
+      },
+      "before": {
+        "js": 5.4,
+        "buffers": 9.8,
+        "rendererRSS": 276.1
+      },
+      "active": {
+        "js": 19.8,
+        "buffers": 9.8,
+        "rendererRSS": 321
+      },
+      "afterUndo": {
+        "js": 11,
+        "buffers": 9.8,
+        "rendererRSS": 314.4
+      }
+    },
+    {
+      "mode": "open",
+      "count": 1000,
+      "firstMs": 88,
+      "gapMs": 57,
+      "phases": {
+        "prepareMs": 49.8,
+        "placementMs": 4,
+        "validationMs": 2,
+        "serializeMs": 3.7,
+        "historyMs": 0.4,
+        "slices": 1,
+        "maxSliceMs": 1.4,
+        "waitMs": 2,
+        "frameMs": 25.4,
+        "flushMs": 10.4
+      },
+      "worker": {
+        "reused": false,
+        "startupMs": 15,
+        "wasm": 0,
+        "moduleReused": 0
+      },
+      "before": {
+        "js": 5.4,
+        "buffers": 9.8,
+        "rendererRSS": 278.1
+      },
+      "active": {
+        "js": 7.5,
+        "buffers": 9.8,
+        "rendererRSS": 296
+      }
+    },
+    {
+      "mode": "paste",
+      "count": 1000,
+      "firstMs": 109,
+      "gapMs": 61,
+      "phases": {
+        "prepareMs": 61.1,
+        "placementMs": 4.3,
+        "validationMs": 2.1,
+        "serializeMs": 3.5,
+        "historyMs": 0.9,
+        "slices": 1,
+        "maxSliceMs": 1.6,
+        "waitMs": 1.6,
+        "frameMs": 34.1,
+        "flushMs": 18.1
+      },
+      "worker": {
+        "reused": false,
+        "startupMs": 23,
+        "wasm": 0,
+        "moduleReused": 0
+      },
+      "before": {
+        "js": 5.4,
+        "buffers": 9.8,
+        "rendererRSS": 278.6
+      },
+      "active": {
+        "js": 7.3,
+        "buffers": 9.8,
+        "rendererRSS": 293.8
+      },
+      "afterUndo": {
+        "js": 6.6,
+        "buffers": 9.8,
+        "rendererRSS": 296.4
+      }
+    },
+    {
+      "mode": "open",
+      "count": 10000,
+      "firstMs": 312,
+      "gapMs": 108,
+      "phases": {
+        "prepareMs": 185.4,
+        "placementMs": 22.8,
+        "validationMs": 17,
+        "serializeMs": 29,
+        "historyMs": 0.6,
+        "slices": 10,
+        "maxSliceMs": 2.4,
+        "waitMs": 4.5,
+        "frameMs": 51.4,
+        "flushMs": 12.3
+      },
+      "worker": {
+        "reused": false,
+        "startupMs": 16,
+        "wasm": 0,
+        "moduleReused": 0
+      },
+      "before": {
+        "js": 5.4,
+        "buffers": 9.8,
+        "rendererRSS": 278
+      },
+      "active": {
+        "js": 20.1,
+        "buffers": 9.8,
+        "rendererRSS": 325.3
+      }
+    },
+    {
+      "mode": "paste",
+      "count": 10000,
+      "firstMs": 335,
+      "gapMs": 117,
+      "phases": {
+        "prepareMs": 207.9,
+        "placementMs": 12.8,
+        "validationMs": 12,
+        "serializeMs": 25.4,
+        "historyMs": 3.6,
+        "slices": 10,
+        "maxSliceMs": 1.4,
+        "waitMs": 9.3,
+        "frameMs": 62.7,
+        "flushMs": 18.7
+      },
+      "worker": {
+        "reused": false,
+        "startupMs": 15,
+        "wasm": 0,
+        "moduleReused": 0
+      },
+      "before": {
+        "js": 5.4,
+        "buffers": 9.8,
+        "rendererRSS": 278.1
+      },
+      "active": {
+        "js": 19.8,
+        "buffers": 9.8,
+        "rendererRSS": 323
+      },
+      "afterUndo": {
+        "js": 11,
+        "buffers": 9.8,
+        "rendererRSS": 316.3
+      }
+    }
+  ],
+  "repeated": [
+    {
+      "mode": "paste",
+      "count": 10000,
+      "firstMs": 324,
+      "gapMs": 120,
+      "phases": {
+        "prepareMs": 189.9,
+        "placementMs": 16.8,
+        "validationMs": 14.5,
+        "serializeMs": 21.8,
+        "historyMs": 4.6,
+        "slices": 10,
+        "maxSliceMs": 2.2,
+        "waitMs": 9,
+        "frameMs": 65.9,
+        "flushMs": 19.8
+      },
+      "worker": {
+        "reused": false,
+        "startupMs": 14,
+        "wasm": 0,
+        "moduleReused": 0
+      },
+      "before": {
+        "js": 5.4,
+        "buffers": 9.8,
+        "rendererRSS": 277.9
+      },
+      "active": {
+        "js": 19.8,
+        "buffers": 9.8,
+        "rendererRSS": 321.7
+      },
+      "afterUndo": {
+        "js": 11,
+        "buffers": 9.8,
+        "rendererRSS": 315.5
+      }
+    },
+    {
+      "mode": "paste",
+      "count": 10000,
+      "firstMs": 228,
+      "gapMs": 98,
+      "phases": {
+        "prepareMs": 122.8,
+        "placementMs": 11.3,
+        "validationMs": 10.2,
+        "serializeMs": 25.6,
+        "historyMs": 5.4,
+        "slices": 10,
+        "maxSliceMs": 1.4,
+        "waitMs": 9.4,
+        "frameMs": 43.4,
+        "flushMs": 2.6
+      },
+      "worker": {
+        "reused": true,
+        "startupMs": 14,
+        "wasm": 0,
+        "moduleReused": 0
+      },
+      "before": {
+        "js": 11,
+        "buffers": 9.8,
+        "rendererRSS": 315.5
+      },
+      "active": {
+        "js": 20.4,
+        "buffers": 9.8,
+        "rendererRSS": 330.2
+      },
+      "afterUndo": {
+        "js": 11.2,
+        "buffers": 9.8,
+        "rendererRSS": 321.1
+      }
+    },
+    {
+      "mode": "paste",
+      "count": 10000,
+      "firstMs": 219,
+      "gapMs": 81,
+      "phases": {
+        "prepareMs": 120.7,
+        "placementMs": 19.8,
+        "validationMs": 8.9,
+        "serializeMs": 26.2,
+        "historyMs": 2.9,
+        "slices": 10,
+        "maxSliceMs": 1.1,
+        "waitMs": 9.7,
+        "frameMs": 30.1,
+        "flushMs": 2
+      },
+      "worker": {
+        "reused": true,
+        "startupMs": 14,
+        "wasm": 0,
+        "moduleReused": 0
+      },
+      "before": {
+        "js": 11.2,
+        "buffers": 9.8,
+        "rendererRSS": 321.1
+      },
+      "active": {
+        "js": 20.5,
+        "buffers": 9.8,
+        "rendererRSS": 336.7
+      },
+      "afterUndo": {
+        "js": 11.3,
+        "buffers": 9.8,
+        "rendererRSS": 327.3
+      }
+    },
+    {
+      "mode": "paste",
+      "count": 10000,
+      "firstMs": 202,
+      "gapMs": 76,
+      "phases": {
+        "prepareMs": 117.4,
+        "placementMs": 11.1,
+        "validationMs": 8.3,
+        "serializeMs": 20.2,
+        "historyMs": 3.4,
+        "slices": 10,
+        "maxSliceMs": 1,
+        "waitMs": 9.6,
+        "frameMs": 31.9,
+        "flushMs": 2.2
+      },
+      "worker": {
+        "reused": true,
+        "startupMs": 14,
+        "wasm": 0,
+        "moduleReused": 0
+      },
+      "before": {
+        "js": 11.3,
+        "buffers": 9.8,
+        "rendererRSS": 327.3
+      },
+      "active": {
+        "js": 20.5,
+        "buffers": 9.8,
+        "rendererRSS": 339.4
+      },
+      "afterUndo": {
+        "js": 11.3,
+        "buffers": 9.8,
+        "rendererRSS": 329.8
+      }
+    },
+    {
+      "mode": "paste",
+      "count": 10000,
+      "firstMs": 204,
+      "gapMs": 76,
+      "phases": {
+        "prepareMs": 116.3,
+        "placementMs": 13.7,
+        "validationMs": 8,
+        "serializeMs": 20.9,
+        "historyMs": 3.4,
+        "slices": 10,
+        "maxSliceMs": 1,
+        "waitMs": 9.2,
+        "frameMs": 32,
+        "flushMs": 2
+      },
+      "worker": {
+        "reused": true,
+        "startupMs": 14,
+        "wasm": 0,
+        "moduleReused": 0
+      },
+      "before": {
+        "js": 11.3,
+        "buffers": 9.8,
+        "rendererRSS": 329.8
+      },
+      "active": {
+        "js": 20.6,
+        "buffers": 9.8,
+        "rendererRSS": 342.1
+      },
+      "afterUndo": {
+        "js": 11.5,
+        "buffers": 9.8,
+        "rendererRSS": 332.3
+      }
+    },
+    {
+      "mode": "paste",
+      "count": 10000,
+      "firstMs": 197,
+      "gapMs": 72,
+      "phases": {
+        "prepareMs": 116.6,
+        "placementMs": 10.3,
+        "validationMs": 7.9,
+        "serializeMs": 20.7,
+        "historyMs": 3,
+        "slices": 10,
+        "maxSliceMs": 1.2,
+        "waitMs": 9,
+        "frameMs": 28.8,
+        "flushMs": 2.2
+      },
+      "worker": {
+        "reused": true,
+        "startupMs": 14,
+        "wasm": 0,
+        "moduleReused": 0
+      },
+      "before": {
+        "js": 11.5,
+        "buffers": 9.8,
+        "rendererRSS": 332.3
+      },
+      "active": {
+        "js": 20.7,
+        "buffers": 9.8,
+        "rendererRSS": 343.7
+      },
+      "afterUndo": {
+        "js": 11.5,
+        "buffers": 9.8,
+        "rendererRSS": 334.2
+      }
+    },
+    {
+      "mode": "paste",
+      "count": 10000,
+      "firstMs": 208,
+      "gapMs": 82,
+      "phases": {
+        "prepareMs": 114.9,
+        "placementMs": 12.8,
+        "validationMs": 7.9,
+        "serializeMs": 22.4,
+        "historyMs": 3.1,
+        "slices": 10,
+        "maxSliceMs": 1.2,
+        "waitMs": 11.1,
+        "frameMs": 35.2,
+        "flushMs": 2.6
+      },
+      "worker": {
+        "reused": true,
+        "startupMs": 14,
+        "wasm": 0,
+        "moduleReused": 0
+      },
+      "before": {
+        "js": 11.5,
+        "buffers": 9.8,
+        "rendererRSS": 334.2
+      },
+      "active": {
+        "js": 20.8,
+        "buffers": 9.8,
+        "rendererRSS": 352.4
+      },
+      "afterUndo": {
+        "js": 11.6,
+        "buffers": 9.8,
+        "rendererRSS": 342.8
+      }
+    },
+    {
+      "mode": "paste",
+      "count": 10000,
+      "firstMs": 198,
+      "gapMs": 71,
+      "phases": {
+        "prepareMs": 117.7,
+        "placementMs": 11.8,
+        "validationMs": 7.7,
+        "serializeMs": 19.2,
+        "historyMs": 3,
+        "slices": 10,
+        "maxSliceMs": 1,
+        "waitMs": 11,
+        "frameMs": 27.7,
+        "flushMs": 2
+      },
+      "worker": {
+        "reused": true,
+        "startupMs": 14,
+        "wasm": 0,
+        "moduleReused": 0
+      },
+      "before": {
+        "js": 11.6,
+        "buffers": 9.8,
+        "rendererRSS": 342.8
+      },
+      "active": {
+        "js": 20.8,
+        "buffers": 9.8,
+        "rendererRSS": 354.5
+      },
+      "afterUndo": {
+        "js": 11.6,
+        "buffers": 9.8,
+        "rendererRSS": 344.9
+      }
+    },
+    {
+      "mode": "paste",
+      "count": 10000,
+      "firstMs": 203,
+      "gapMs": 79,
+      "phases": {
+        "prepareMs": 114.1,
+        "placementMs": 13.7,
+        "validationMs": 6.5,
+        "serializeMs": 19.8,
+        "historyMs": 4.5,
+        "slices": 10,
+        "maxSliceMs": 1.1,
+        "waitMs": 10.3,
+        "frameMs": 34.3,
+        "flushMs": 2.1
+      },
+      "worker": {
+        "reused": true,
+        "startupMs": 14,
+        "wasm": 0,
+        "moduleReused": 0
+      },
+      "before": {
+        "js": 11.6,
+        "buffers": 9.8,
+        "rendererRSS": 344.9
+      },
+      "active": {
+        "js": 20.9,
+        "buffers": 9.8,
+        "rendererRSS": 356.7
+      },
+      "afterUndo": {
+        "js": 11.8,
+        "buffers": 9.8,
+        "rendererRSS": 347.2
+      }
+    },
+    {
+      "mode": "paste",
+      "count": 10000,
+      "firstMs": 199,
+      "gapMs": 83,
+      "phases": {
+        "prepareMs": 106.1,
+        "placementMs": 18.4,
+        "validationMs": 8.8,
+        "serializeMs": 23.2,
+        "historyMs": 3.3,
+        "slices": 10,
+        "maxSliceMs": 1,
+        "waitMs": 8.6,
+        "frameMs": 30.1,
+        "flushMs": 2.1
+      },
+      "worker": {
+        "reused": true,
+        "startupMs": 14,
+        "wasm": 0,
+        "moduleReused": 0
+      },
+      "before": {
+        "js": 11.8,
+        "buffers": 9.8,
+        "rendererRSS": 347.2
+      },
+      "active": {
+        "js": 21,
+        "buffers": 9.8,
+        "rendererRSS": 360.3
+      },
+      "afterUndo": {
+        "js": 11.8,
+        "buffers": 9.8,
+        "rendererRSS": 349.7
+      }
+    }
+  ],
+  "opens": [
+    {
+      "mode": "open",
+      "count": 10000,
+      "firstMs": 308,
+      "gapMs": 97,
+      "phases": {
+        "prepareMs": 195.5,
+        "placementMs": 18.5,
+        "validationMs": 10,
+        "serializeMs": 20.9,
+        "historyMs": 0.7,
+        "slices": 10,
+        "maxSliceMs": 3,
+        "waitMs": 5.3,
+        "frameMs": 55.7,
+        "flushMs": 15.9
+      },
+      "worker": {
+        "reused": false,
+        "startupMs": 20,
+        "wasm": 0,
+        "moduleReused": 0
+      },
+      "before": {
+        "js": 5.4,
+        "buffers": 9.8,
+        "rendererRSS": 277.3
+      },
+      "active": {
+        "js": 20.1,
+        "buffers": 9.8,
+        "rendererRSS": 324.4
+      }
+    },
+    {
+      "mode": "open",
+      "count": 10000,
+      "firstMs": 241,
+      "gapMs": 86,
+      "phases": {
+        "prepareMs": 138.8,
+        "placementMs": 18.9,
+        "validationMs": 13.1,
+        "serializeMs": 39.1,
+        "historyMs": 0.8,
+        "slices": 10,
+        "maxSliceMs": 0.9,
+        "waitMs": 2.6,
+        "frameMs": 27.6,
+        "flushMs": 2.5
+      },
+      "worker": {
+        "reused": true,
+        "startupMs": 20,
+        "wasm": 0,
+        "moduleReused": 0
+      },
+      "before": {
+        "js": 21.2,
+        "buffers": 9.8,
+        "rendererRSS": 325.9
+      },
+      "active": {
+        "js": 25,
+        "buffers": 9.8,
+        "rendererRSS": 337.1
+      }
+    },
+    {
+      "mode": "open",
+      "count": 10000,
+      "firstMs": 194,
+      "gapMs": 63,
+      "phases": {
+        "prepareMs": 121.1,
+        "placementMs": 12,
+        "validationMs": 8.2,
+        "serializeMs": 20.3,
+        "historyMs": 0.2,
+        "slices": 10,
+        "maxSliceMs": 0.4,
+        "waitMs": 2.5,
+        "frameMs": 29.1,
+        "flushMs": 2
+      },
+      "worker": {
+        "reused": true,
+        "startupMs": 20,
+        "wasm": 0,
+        "moduleReused": 0
+      },
+      "before": {
+        "js": 26,
+        "buffers": 9.8,
+        "rendererRSS": 338.2
+      },
+      "active": {
+        "js": 29.8,
+        "buffers": 9.8,
+        "rendererRSS": 347.8
+      }
+    },
+    {
+      "mode": "open",
+      "count": 10000,
+      "firstMs": 182,
+      "gapMs": 57,
+      "phases": {
+        "prepareMs": 117.1,
+        "placementMs": 9.6,
+        "validationMs": 7.2,
+        "serializeMs": 20,
+        "historyMs": 0.2,
+        "slices": 10,
+        "maxSliceMs": 0.4,
+        "waitMs": 2.4,
+        "frameMs": 24.8,
+        "flushMs": 2.1
+      },
+      "worker": {
+        "reused": true,
+        "startupMs": 20,
+        "wasm": 0,
+        "moduleReused": 0
+      },
+      "before": {
+        "js": 30.8,
+        "buffers": 9.8,
+        "rendererRSS": 349
+      },
+      "active": {
+        "js": 34.5,
+        "buffers": 9.8,
+        "rendererRSS": 354.8
+      }
+    },
+    {
+      "mode": "open",
+      "count": 10000,
+      "firstMs": 194,
+      "gapMs": 63,
+      "phases": {
+        "prepareMs": 120.6,
+        "placementMs": 13.1,
+        "validationMs": 8,
+        "serializeMs": 22,
+        "historyMs": 0.4,
+        "slices": 10,
+        "maxSliceMs": 0.6,
+        "waitMs": 2.5,
+        "frameMs": 27.3,
+        "flushMs": 2
+      },
+      "worker": {
+        "reused": true,
+        "startupMs": 20,
+        "wasm": 0,
+        "moduleReused": 0
+      },
+      "before": {
+        "js": 35.4,
+        "buffers": 9.8,
+        "rendererRSS": 355.9
+      },
+      "active": {
+        "js": 39.2,
+        "buffers": 9.8,
+        "rendererRSS": 361.8
+      }
+    },
+    {
+      "mode": "open",
+      "count": 10000,
+      "firstMs": 173,
+      "gapMs": 67,
+      "phases": {
+        "prepareMs": 102,
+        "placementMs": 17.2,
+        "validationMs": 7.2,
+        "serializeMs": 19.7,
+        "historyMs": 0.3,
+        "slices": 10,
+        "maxSliceMs": 0.5,
+        "waitMs": 2,
+        "frameMs": 24.7,
+        "flushMs": 2
+      },
+      "worker": {
+        "reused": true,
+        "startupMs": 20,
+        "wasm": 0,
+        "moduleReused": 0
+      },
+      "before": {
+        "js": 40.2,
+        "buffers": 9.8,
+        "rendererRSS": 362.9
+      },
+      "active": {
+        "js": 43.9,
+        "buffers": 9.8,
+        "rendererRSS": 368.6
+      }
+    },
+    {
+      "mode": "open",
+      "count": 10000,
+      "firstMs": 187,
+      "gapMs": 46,
+      "phases": {
+        "prepareMs": 121,
+        "placementMs": 9.1,
+        "validationMs": 6.4,
+        "serializeMs": 21.9,
+        "historyMs": 0.2,
+        "slices": 10,
+        "maxSliceMs": 0.4,
+        "waitMs": 2.6,
+        "frameMs": 25.3,
+        "flushMs": 1.9
+      },
+      "worker": {
+        "reused": true,
+        "startupMs": 20,
+        "wasm": 0,
+        "moduleReused": 0
+      },
+      "before": {
+        "js": 44.8,
+        "buffers": 9.8,
+        "rendererRSS": 369.8
+      },
+      "active": {
+        "js": 48.5,
+        "buffers": 9.8,
+        "rendererRSS": 381.5
+      }
+    },
+    {
+      "mode": "open",
+      "count": 10000,
+      "firstMs": 165,
+      "gapMs": 64,
+      "phases": {
+        "prepareMs": 98.5,
+        "placementMs": 13.7,
+        "validationMs": 5.6,
+        "serializeMs": 19.5,
+        "historyMs": 0.3,
+        "slices": 10,
+        "maxSliceMs": 0.4,
+        "waitMs": 2.8,
+        "frameMs": 24.4,
+        "flushMs": 2
+      },
+      "worker": {
+        "reused": true,
+        "startupMs": 20,
+        "wasm": 0,
+        "moduleReused": 0
+      },
+      "before": {
+        "js": 49.5,
+        "buffers": 9.8,
+        "rendererRSS": 382.5
+      },
+      "active": {
+        "js": 48.5,
+        "buffers": 9.8,
+        "rendererRSS": 383.5
+      }
+    },
+    {
+      "mode": "open",
+      "count": 10000,
+      "firstMs": 179,
+      "gapMs": 57,
+      "phases": {
+        "prepareMs": 117.1,
+        "placementMs": 7.1,
+        "validationMs": 6,
+        "serializeMs": 21.5,
+        "historyMs": 0.3,
+        "slices": 10,
+        "maxSliceMs": 0.4,
+        "waitMs": 2.7,
+        "frameMs": 24.2,
+        "flushMs": 2.2
+      },
+      "worker": {
+        "reused": true,
+        "startupMs": 20,
+        "wasm": 0,
+        "moduleReused": 0
+      },
+      "before": {
+        "js": 49.5,
+        "buffers": 9.8,
+        "rendererRSS": 384.6
+      },
+      "active": {
+        "js": 48.7,
+        "buffers": 9.8,
+        "rendererRSS": 385.6
+      }
+    },
+    {
+      "mode": "open",
+      "count": 10000,
+      "firstMs": 188,
+      "gapMs": 74,
+      "phases": {
+        "prepareMs": 119.2,
+        "placementMs": 8.1,
+        "validationMs": 7.3,
+        "serializeMs": 23.2,
+        "historyMs": 0.2,
+        "slices": 10,
+        "maxSliceMs": 0.5,
+        "waitMs": 2.8,
+        "frameMs": 26.9,
+        "flushMs": 2.1
+      },
+      "worker": {
+        "reused": true,
+        "startupMs": 20,
+        "wasm": 0,
+        "moduleReused": 0
+      },
+      "before": {
+        "js": 49.6,
+        "buffers": 9.8,
+        "rendererRSS": 386.5
+      },
+      "active": {
+        "js": 48.7,
+        "buffers": 9.8,
+        "rendererRSS": 387.5
+      }
+    },
+    {
+      "mode": "open",
+      "count": 10000,
+      "firstMs": 189,
+      "gapMs": 68,
+      "phases": {
+        "prepareMs": 115.6,
+        "placementMs": 8.1,
+        "validationMs": 5.8,
+        "serializeMs": 25.6,
+        "historyMs": 0.3,
+        "slices": 10,
+        "maxSliceMs": 0.5,
+        "waitMs": 3.3,
+        "frameMs": 29.8,
+        "flushMs": 2.6
+      },
+      "worker": {
+        "reused": true,
+        "startupMs": 20,
+        "wasm": 0,
+        "moduleReused": 0
+      },
+      "before": {
+        "js": 49.7,
+        "buffers": 9.8,
+        "rendererRSS": 388.7
+      },
+      "active": {
+        "js": 48.7,
+        "buffers": 9.8,
+        "rendererRSS": 389.4
+      }
+    },
+    {
+      "mode": "open",
+      "count": 10000,
+      "firstMs": 203,
+      "gapMs": 70,
+      "phases": {
+        "prepareMs": 128.4,
+        "placementMs": 8.1,
+        "validationMs": 6.6,
+        "serializeMs": 24.9,
+        "historyMs": 0.3,
+        "slices": 10,
+        "maxSliceMs": 0.4,
+        "waitMs": 7.4,
+        "frameMs": 26.7,
+        "flushMs": 2.4
+      },
+      "worker": {
+        "reused": true,
+        "startupMs": 20,
+        "wasm": 0,
+        "moduleReused": 0
+      },
+      "before": {
+        "js": 49.7,
+        "buffers": 9.8,
+        "rendererRSS": 390.5
+      },
+      "active": {
+        "js": 48.7,
+        "buffers": 9.8,
+        "rendererRSS": 391.2
+      }
+    },
+    {
+      "mode": "open",
+      "count": 10000,
+      "firstMs": 182,
+      "gapMs": 57,
+      "phases": {
+        "prepareMs": 118.1,
+        "placementMs": 9.3,
+        "validationMs": 5.5,
+        "serializeMs": 19,
+        "historyMs": 0.3,
+        "slices": 10,
+        "maxSliceMs": 0.7,
+        "waitMs": 2.7,
+        "frameMs": 27.1,
+        "flushMs": 1.9
+      },
+      "worker": {
+        "reused": true,
+        "startupMs": 20,
+        "wasm": 0,
+        "moduleReused": 0
+      },
+      "before": {
+        "js": 49.7,
+        "buffers": 9.8,
+        "rendererRSS": 392.8
+      },
+      "active": {
+        "js": 48.8,
+        "buffers": 9.8,
+        "rendererRSS": 393.3
+      }
+    },
+    {
+      "mode": "open",
+      "count": 10000,
+      "firstMs": 176,
+      "gapMs": 53,
+      "phases": {
+        "prepareMs": 118,
+        "placementMs": 8.7,
+        "validationMs": 5.8,
+        "serializeMs": 18.2,
+        "historyMs": 0.1,
+        "slices": 10,
+        "maxSliceMs": 0.6,
+        "waitMs": 4.4,
+        "frameMs": 20.6,
+        "flushMs": 1.9
+      },
+      "worker": {
+        "reused": true,
+        "startupMs": 20,
+        "wasm": 0,
+        "moduleReused": 0
+      },
+      "before": {
+        "js": 49.7,
+        "buffers": 9.8,
+        "rendererRSS": 394.3
+      },
+      "active": {
+        "js": 48.8,
+        "buffers": 9.8,
+        "rendererRSS": 401.4
+      }
+    },
+    {
+      "mode": "open",
+      "count": 10000,
+      "firstMs": 180,
+      "gapMs": 57,
+      "phases": {
+        "prepareMs": 116.5,
+        "placementMs": 8.5,
+        "validationMs": 6.5,
+        "serializeMs": 20.8,
+        "historyMs": 0.1,
+        "slices": 10,
+        "maxSliceMs": 0.9,
+        "waitMs": 2.6,
+        "frameMs": 24.5,
+        "flushMs": 2.1
+      },
+      "worker": {
+        "reused": true,
+        "startupMs": 20,
+        "wasm": 0,
+        "moduleReused": 0
+      },
+      "before": {
+        "js": 49.7,
+        "buffers": 9.8,
+        "rendererRSS": 402.5
+      },
+      "active": {
+        "js": 48.8,
+        "buffers": 9.8,
+        "rendererRSS": 409.2
+      }
+    },
+    {
+      "mode": "open",
+      "count": 10000,
+      "firstMs": 169,
+      "gapMs": 38,
+      "phases": {
+        "prepareMs": 99.4,
+        "placementMs": 14.8,
+        "validationMs": 6.1,
+        "serializeMs": 18.2,
+        "historyMs": 0.2,
+        "slices": 10,
+        "maxSliceMs": 0.4,
+        "waitMs": 3.3,
+        "frameMs": 27.1,
+        "flushMs": 2.1
+      },
+      "worker": {
+        "reused": true,
+        "startupMs": 20,
+        "wasm": 0,
+        "moduleReused": 0
+      },
+      "before": {
+        "js": 49.7,
+        "buffers": 9.8,
+        "rendererRSS": 407.1
+      },
+      "active": {
+        "js": 48.8,
+        "buffers": 9.8,
+        "rendererRSS": 408
+      }
+    },
+    {
+      "mode": "open",
+      "count": 10000,
+      "firstMs": 167,
+      "gapMs": 35,
+      "phases": {
+        "prepareMs": 103.9,
+        "placementMs": 13.5,
+        "validationMs": 5,
+        "serializeMs": 17.5,
+        "historyMs": 0.1,
+        "slices": 10,
+        "maxSliceMs": 0.4,
+        "waitMs": 2.7,
+        "frameMs": 24.3,
+        "flushMs": 2
+      },
+      "worker": {
+        "reused": true,
+        "startupMs": 20,
+        "wasm": 0,
+        "moduleReused": 0
+      },
+      "before": {
+        "js": 49.7,
+        "buffers": 9.8,
+        "rendererRSS": 398.7
+      },
+      "active": {
+        "js": 48.8,
+        "buffers": 9.8,
+        "rendererRSS": 399.5
+      }
+    },
+    {
+      "mode": "open",
+      "count": 10000,
+      "firstMs": 166,
+      "gapMs": 36,
+      "phases": {
+        "prepareMs": 101.6,
+        "placementMs": 13.7,
+        "validationMs": 6.3,
+        "serializeMs": 17.7,
+        "historyMs": 0.2,
+        "slices": 10,
+        "maxSliceMs": 0.4,
+        "waitMs": 2.6,
+        "frameMs": 24,
+        "flushMs": 1.8
+      },
+      "worker": {
+        "reused": true,
+        "startupMs": 20,
+        "wasm": 0,
+        "moduleReused": 0
+      },
+      "before": {
+        "js": 49.7,
+        "buffers": 9.8,
+        "rendererRSS": 375.1
+      },
+      "active": {
+        "js": 48.8,
+        "buffers": 9.8,
+        "rendererRSS": 376.5
+      }
+    },
+    {
+      "mode": "open",
+      "count": 10000,
+      "firstMs": 169,
+      "gapMs": 36,
+      "phases": {
+        "prepareMs": 103.4,
+        "placementMs": 14.2,
+        "validationMs": 5.7,
+        "serializeMs": 18.3,
+        "historyMs": 0.1,
+        "slices": 10,
+        "maxSliceMs": 0.4,
+        "waitMs": 2.6,
+        "frameMs": 24.2,
+        "flushMs": 2.1
+      },
+      "worker": {
+        "reused": true,
+        "startupMs": 20,
+        "wasm": 0,
+        "moduleReused": 0
+      },
+      "before": {
+        "js": 49.7,
+        "buffers": 9.8,
+        "rendererRSS": 370.5
+      },
+      "active": {
+        "js": 48.8,
+        "buffers": 9.8,
+        "rendererRSS": 373
+      }
+    },
+    {
+      "mode": "open",
+      "count": 10000,
+      "firstMs": 167,
+      "gapMs": 45,
+      "phases": {
+        "prepareMs": 104.1,
+        "placementMs": 12.8,
+        "validationMs": 4.8,
+        "serializeMs": 17.5,
+        "historyMs": 0.1,
+        "slices": 10,
+        "maxSliceMs": 0.4,
+        "waitMs": 2.6,
+        "frameMs": 24.6,
+        "flushMs": 2
+      },
+      "worker": {
+        "reused": true,
+        "startupMs": 20,
+        "wasm": 0,
+        "moduleReused": 0
+      },
+      "before": {
+        "js": 49.7,
+        "buffers": 9.8,
+        "rendererRSS": 362.4
+      },
+      "active": {
+        "js": 48.8,
+        "buffers": 9.8,
+        "rendererRSS": 368.4
+      }
+    }
+  ],
+  "small": {
+    "js": 34.9,
+    "buffers": 9.8,
+    "rendererRSS": 322.1
+  },
+  "evicted": {
+    "js": 7.7,
+    "buffers": 9.8,
+    "rendererRSS": 292
+  },
+  "curves": [
+    {
+      "cold": {
+        "mode": "open",
+        "count": 1000,
+        "firstMs": 179,
+        "gapMs": 78,
+        "phases": {
+          "prepareMs": 89.6,
+          "placementMs": 26,
+          "validationMs": 3.4,
+          "serializeMs": 7.8,
+          "historyMs": 0.5,
+          "slices": 3,
+          "maxSliceMs": 5.1,
+          "waitMs": 3.2,
+          "frameMs": 47.7,
+          "flushMs": 28
+        },
+        "worker": {
+          "reused": false,
+          "startupMs": 43,
+          "wasm": 1,
+          "moduleReused": 1
+        },
+        "before": {
+          "js": 5.4,
+          "buffers": 9.8,
+          "rendererRSS": 274.9
+        },
+        "active": {
+          "js": 8.2,
+          "buffers": 9.9,
+          "rendererRSS": 321.8
+        }
+      },
+      "warm": {
+        "mode": "open",
+        "count": 1000,
+        "firstMs": 67,
+        "gapMs": 19,
+        "phases": {
+          "prepareMs": 26.4,
+          "placementMs": 7.5,
+          "validationMs": 2,
+          "serializeMs": 3.8,
+          "historyMs": 1.4,
+          "slices": 2,
+          "maxSliceMs": 5.1,
+          "waitMs": 8.9,
+          "frameMs": 17,
+          "flushMs": 6.9
+        },
+        "worker": {
+          "reused": true,
+          "startupMs": 43,
+          "wasm": 1,
+          "moduleReused": 1
+        },
+        "before": {
+          "js": 8.5,
+          "buffers": 9.9,
+          "rendererRSS": 323.6
+        },
+        "active": {
+          "js": 9.1,
+          "buffers": 9.9,
+          "rendererRSS": 326.6
+        }
+      }
+    },
+    {
+      "cold": {
+        "mode": "open",
+        "count": 1000,
+        "firstMs": 170,
+        "gapMs": 74,
+        "phases": {
+          "prepareMs": 86.2,
+          "placementMs": 25,
+          "validationMs": 3.1,
+          "serializeMs": 7.7,
+          "historyMs": 0.5,
+          "slices": 2,
+          "maxSliceMs": 5.3,
+          "waitMs": 3.2,
+          "frameMs": 43.8,
+          "flushMs": 22.3
+        },
+        "worker": {
+          "reused": false,
+          "startupMs": 38,
+          "wasm": 1,
+          "moduleReused": 1
+        },
+        "before": {
+          "js": 5.4,
+          "buffers": 9.8,
+          "rendererRSS": 275.5
+        },
+        "active": {
+          "js": 8.2,
+          "buffers": 9.9,
+          "rendererRSS": 321.6
+        }
+      },
+      "warm": {
+        "mode": "open",
+        "count": 1000,
+        "firstMs": 55,
+        "gapMs": 39,
+        "phases": {
+          "prepareMs": 23.8,
+          "placementMs": 7.2,
+          "validationMs": 1.9,
+          "serializeMs": 3.7,
+          "historyMs": 1.1,
+          "slices": 2,
+          "maxSliceMs": 5,
+          "waitMs": 1.3,
+          "frameMs": 15.4,
+          "flushMs": 5.4
+        },
+        "worker": {
+          "reused": true,
+          "startupMs": 38,
+          "wasm": 1,
+          "moduleReused": 1
+        },
+        "before": {
+          "js": 8.5,
+          "buffers": 9.9,
+          "rendererRSS": 324
+        },
+        "active": {
+          "js": 9.1,
+          "buffers": 9.9,
+          "rendererRSS": 327
+        }
+      }
+    },
+    {
+      "cold": {
+        "mode": "open",
+        "count": 1000,
+        "firstMs": 153,
+        "gapMs": 73,
+        "phases": {
+          "prepareMs": 87.2,
+          "placementMs": 11.8,
+          "validationMs": 3.1,
+          "serializeMs": 6.4,
+          "historyMs": 0.5,
+          "slices": 2,
+          "maxSliceMs": 5,
+          "waitMs": 2.5,
+          "frameMs": 40,
+          "flushMs": 20.7
+        },
+        "worker": {
+          "reused": false,
+          "startupMs": 40,
+          "wasm": 1,
+          "moduleReused": 1
+        },
+        "before": {
+          "js": 5.4,
+          "buffers": 9.8,
+          "rendererRSS": 277.4
+        },
+        "active": {
+          "js": 8.1,
+          "buffers": 9.9,
+          "rendererRSS": 320.9
+        }
+      },
+      "warm": {
+        "mode": "open",
+        "count": 1000,
+        "firstMs": 64,
+        "gapMs": 26,
+        "phases": {
+          "prepareMs": 23.7,
+          "placementMs": 7.3,
+          "validationMs": 2.1,
+          "serializeMs": 3.8,
+          "historyMs": 1.4,
+          "slices": 2,
+          "maxSliceMs": 5.1,
+          "waitMs": 9.9,
+          "frameMs": 15.7,
+          "flushMs": 5.6
+        },
+        "worker": {
+          "reused": true,
+          "startupMs": 40,
+          "wasm": 1,
+          "moduleReused": 1
+        },
+        "before": {
+          "js": 8.3,
+          "buffers": 9.9,
+          "rendererRSS": 322.3
+        },
+        "active": {
+          "js": 9.1,
+          "buffers": 9.9,
+          "rendererRSS": 325.9
+        }
+      }
+    }
+  ],
+  "largeCurves": [
+    {
+      "cold": {
+        "mode": "open",
+        "count": 10000,
+        "firstMs": 566,
+        "gapMs": 213,
+        "phases": {
+          "prepareMs": 285.5,
+          "placementMs": 74.8,
+          "validationMs": 15.8,
+          "serializeMs": 46.7,
+          "historyMs": 0.5,
+          "slices": 12,
+          "maxSliceMs": 7.3,
+          "waitMs": 6.8,
+          "frameMs": 134.8,
+          "flushMs": 58.8
+        },
+        "worker": {
+          "reused": false,
+          "startupMs": 39,
+          "wasm": 1,
+          "moduleReused": 1
+        },
+        "before": {
+          "js": 5.4,
+          "buffers": 9.8,
+          "rendererRSS": 272.1
+        },
+        "active": {
+          "js": 25.3,
+          "buffers": 11,
+          "rendererRSS": 362.5
+        }
+      },
+      "warm": {
+        "mode": "open",
+        "count": 10000,
+        "firstMs": 457,
+        "gapMs": 187,
+        "phases": {
+          "prepareMs": 206.5,
+          "placementMs": 72.3,
+          "validationMs": 37.7,
+          "serializeMs": 50.1,
+          "historyMs": 6.2,
+          "slices": 12,
+          "maxSliceMs": 7.6,
+          "waitMs": 4.5,
+          "frameMs": 79.5,
+          "flushMs": 30.8
+        },
+        "worker": {
+          "reused": true,
+          "startupMs": 39,
+          "wasm": 1,
+          "moduleReused": 1
+        },
+        "before": {
+          "js": 26.4,
+          "buffers": 11,
+          "rendererRSS": 364.3
+        },
+        "active": {
+          "js": 31.1,
+          "buffers": 11,
+          "rendererRSS": 384
+        }
+      }
+    },
+    {
+      "cold": {
+        "mode": "open",
+        "count": 10000,
+        "firstMs": 606,
+        "gapMs": 136,
+        "phases": {
+          "prepareMs": 319.5,
+          "placementMs": 82.7,
+          "validationMs": 14.8,
+          "serializeMs": 48.2,
+          "historyMs": 0.5,
+          "slices": 13,
+          "maxSliceMs": 8.9,
+          "waitMs": 6.9,
+          "frameMs": 132.5,
+          "flushMs": 59.4
+        },
+        "worker": {
+          "reused": false,
+          "startupMs": 42,
+          "wasm": 1,
+          "moduleReused": 1
+        },
+        "before": {
+          "js": 5.4,
+          "buffers": 9.8,
+          "rendererRSS": 276.4
+        },
+        "active": {
+          "js": 25.3,
+          "buffers": 11,
+          "rendererRSS": 365.9
+        }
+      },
+      "warm": {
+        "mode": "open",
+        "count": 10000,
+        "firstMs": 426,
+        "gapMs": 161,
+        "phases": {
+          "prepareMs": 191.3,
+          "placementMs": 77.9,
+          "validationMs": 16.8,
+          "serializeMs": 45.8,
+          "historyMs": 4.9,
+          "slices": 11,
+          "maxSliceMs": 15.7,
+          "waitMs": 4.4,
+          "frameMs": 84.1,
+          "flushMs": 28.1
+        },
+        "worker": {
+          "reused": true,
+          "startupMs": 42,
+          "wasm": 1,
+          "moduleReused": 1
+        },
+        "before": {
+          "js": 26.3,
+          "buffers": 11,
+          "rendererRSS": 367.4
+        },
+        "active": {
+          "js": 31.1,
+          "buffers": 11,
+          "rendererRSS": 387.1
+        }
+      }
+    },
+    {
+      "cold": {
+        "mode": "open",
+        "count": 10000,
+        "firstMs": 570,
+        "gapMs": 203,
+        "phases": {
+          "prepareMs": 294,
+          "placementMs": 76.6,
+          "validationMs": 14.7,
+          "serializeMs": 48.1,
+          "historyMs": 0.5,
+          "slices": 13,
+          "maxSliceMs": 7.2,
+          "waitMs": 7.5,
+          "frameMs": 127.8,
+          "flushMs": 57.5
+        },
+        "worker": {
+          "reused": false,
+          "startupMs": 40,
+          "wasm": 1,
+          "moduleReused": 1
+        },
+        "before": {
+          "js": 5.4,
+          "buffers": 9.8,
+          "rendererRSS": 277.2
+        },
+        "active": {
+          "js": 25.3,
+          "buffers": 11,
+          "rendererRSS": 364.7
+        }
+      },
+      "warm": {
+        "mode": "open",
+        "count": 10000,
+        "firstMs": 492,
+        "gapMs": 163,
+        "phases": {
+          "prepareMs": 279.5,
+          "placementMs": 64.2,
+          "validationMs": 17.2,
+          "serializeMs": 40.9,
+          "historyMs": 6.8,
+          "slices": 11,
+          "maxSliceMs": 5.2,
+          "waitMs": 8.8,
+          "frameMs": 74.6,
+          "flushMs": 26.9
+        },
+        "worker": {
+          "reused": true,
+          "startupMs": 40,
+          "wasm": 1,
+          "moduleReused": 1
+        },
+        "before": {
+          "js": 26.3,
+          "buffers": 11,
+          "rendererRSS": 366.2
+        },
+        "active": {
+          "js": 31.1,
+          "buffers": 11,
+          "rendererRSS": 387.8
+        }
+      }
+    }
+  ],
+  "rows": [
+    {
+      "name": "control",
+      "pasteShapes": 1,
+      "types": [
+        "frame",
+        "vector"
+      ],
+      "styled": 0,
+      "assets": 0,
+      "bounds": [
+        -80,
+        -48,
+        160,
+        96
+      ],
+      "changedPct": 0,
+      "alphaPct": 0
+    },
+    {
+      "name": "compound",
+      "pasteShapes": 1,
+      "types": [
+        "frame",
+        "vector"
+      ],
+      "styled": 0,
+      "assets": 0,
+      "bounds": [
+        -80,
+        -48,
+        160,
+        96
+      ],
+      "changedPct": 0,
+      "alphaPct": 0
+    },
+    {
+      "name": "nested",
+      "pasteShapes": 3,
+      "types": [
+        "frame",
+        "group",
+        "group",
+        "vector"
+      ],
+      "styled": 0,
+      "assets": 0,
+      "bounds": [
+        -80,
+        -48,
+        160,
+        96
+      ],
+      "changedPct": 0,
+      "alphaPct": 0
+    },
+    {
+      "name": "viewport",
+      "pasteShapes": 1,
+      "types": [
+        "frame",
+        "vector"
+      ],
+      "styled": 0,
+      "assets": 0,
+      "bounds": [
+        -80,
+        -48,
+        160,
+        96
+      ],
+      "changedPct": 0,
+      "alphaPct": 0
+    },
+    {
+      "name": "padding",
+      "pasteShapes": 1,
+      "types": [
+        "frame",
+        "vector"
+      ],
+      "styled": 0,
+      "assets": 0,
+      "bounds": [
+        -80,
+        -48,
+        160,
+        96
+      ],
+      "changedPct": 0,
+      "alphaPct": 0
+    },
+    {
+      "name": "rounded",
+      "pasteShapes": 1,
+      "types": [
+        "frame",
+        "vector"
+      ],
+      "styled": 0,
+      "assets": 0,
+      "bounds": [
+        -80,
+        -48,
+        160,
+        96
+      ],
+      "changedPct": 0.83,
+      "alphaPct": 0.83
+    },
+    {
+      "name": "inherited",
+      "pasteShapes": 2,
+      "types": [
+        "frame",
+        "group",
+        "vector"
+      ],
+      "styled": 1,
+      "assets": 0,
+      "bounds": [
+        -80,
+        -48,
+        160,
+        96
+      ],
+      "changedPct": 0,
+      "alphaPct": 0
+    },
+    {
+      "name": "stroke",
+      "pasteShapes": 1,
+      "types": [
+        "frame",
+        "vector"
+      ],
+      "styled": 1,
+      "assets": 0,
+      "svgChangedPct": 0,
+      "bounds": [
+        -80,
+        -48,
+        160,
+        96
+      ],
+      "changedPct": 0,
+      "alphaPct": 0
+    },
+    {
+      "name": "gradient",
+      "pasteShapes": 1,
+      "types": [
+        "frame",
+        "vector"
+      ],
+      "styled": 1,
+      "assets": 0,
+      "svgChangedPct": 0,
+      "bounds": [
+        -80,
+        -48,
+        160,
+        96
+      ],
+      "changedPct": 0,
+      "alphaPct": 0
+    },
+    {
+      "name": "ellipseGradient",
+      "pasteShapes": 1,
+      "types": [
+        "frame",
+        "vector"
+      ],
+      "styled": 1,
+      "assets": 0,
+      "svgChangedPct": 0,
+      "bounds": [
+        -80,
+        -48,
+        160,
+        96
+      ],
+      "changedPct": 0,
+      "alphaPct": 0
+    },
+    {
+      "name": "diagonal",
+      "pasteShapes": 1,
+      "types": [
+        "frame",
+        "vector"
+      ],
+      "styled": 1,
+      "assets": 0,
+      "svgChangedPct": 0,
+      "bounds": [
+        -80,
+        -48,
+        160,
+        96
+      ],
+      "changedPct": 0,
+      "alphaPct": 0
+    },
+    {
+      "name": "userSpace",
+      "pasteShapes": 2,
+      "types": [
+        "frame",
+        "group",
+        "vector"
+      ],
+      "styled": 1,
+      "assets": 0,
+      "svgChangedPct": 0,
+      "bounds": [
+        -80,
+        -48,
+        160,
+        96
+      ],
+      "changedPct": 0,
+      "alphaPct": 0
+    },
+    {
+      "name": "overlap",
+      "pasteShapes": 3,
+      "types": [
+        "frame",
+        "group",
+        "vector",
+        "vector"
+      ],
+      "styled": 2,
+      "assets": 0,
+      "svgChangedPct": 0,
+      "bounds": [
+        -80,
+        -48,
+        160,
+        96
+      ],
+      "changedPct": 0,
+      "alphaPct": 0
+    },
+    {
+      "name": "css",
+      "pasteShapes": 2,
+      "types": [
+        "frame",
+        "group",
+        "vector"
+      ],
+      "styled": 1,
+      "assets": 0,
+      "svgChangedPct": 0,
+      "bounds": [
+        -80,
+        -48,
+        160,
+        96
+      ],
+      "changedPct": 0,
+      "alphaPct": 0
+    },
+    {
+      "name": "clip",
+      "pasteShapes": 3,
+      "types": [
+        "frame",
+        "group",
+        "vector",
+        "vector"
+      ],
+      "styled": 0,
+      "assets": 0,
+      "bounds": [
+        -80,
+        -48,
+        160,
+        96
+      ],
+      "changedPct": 1.13,
+      "alphaPct": 1.13
+    },
+    {
+      "name": "unitClip",
+      "pasteShapes": 4,
+      "types": [
+        "frame",
+        "group",
+        "group",
+        "vector",
+        "vector"
+      ],
+      "styled": 1,
+      "assets": 0,
+      "bounds": [
+        -80,
+        -48,
+        160,
+        96
+      ],
+      "changedPct": 0,
+      "alphaPct": 0
+    },
+    {
+      "name": "unionClip",
+      "pasteShapes": 7,
+      "types": [
+        "frame",
+        "group",
+        "vector",
+        "group",
+        "group",
+        "vector",
+        "group",
+        "vector"
+      ],
+      "styled": 1,
+      "assets": 0,
+      "bounds": [
+        -80,
+        -48,
+        160,
+        96
+      ],
+      "changedPct": 0,
+      "alphaPct": 0
+    },
+    {
+      "name": "nestedClip",
+      "pasteShapes": 6,
+      "types": [
+        "frame",
+        "group",
+        "group",
+        "group",
+        "vector",
+        "vector",
+        "vector"
+      ],
+      "styled": 1,
+      "assets": 0,
+      "bounds": [
+        -80,
+        -48,
+        160,
+        96
+      ],
+      "changedPct": 0,
+      "alphaPct": 0
+    },
+    {
+      "name": "reuse",
+      "pasteShapes": 3,
+      "types": [
+        "frame",
+        "group",
+        "group",
+        "vector"
+      ],
+      "styled": 0,
+      "assets": 0,
+      "bounds": [
+        -80,
+        -48,
+        160,
+        96
+      ],
+      "changedPct": 0,
+      "alphaPct": 0
+    },
+    {
+      "name": "text",
+      "pasteShapes": 1,
+      "types": [
+        "frame",
+        "text"
+      ],
+      "styled": 0,
+      "assets": 0,
+      "bounds": [
+        -80,
+        -48,
+        160,
+        96
+      ],
+      "changedPct": 6.87,
+      "alphaPct": 6.87
+    },
+    {
+      "name": "hidden",
+      "pasteShapes": 2,
+      "types": [
+        "frame",
+        "vector",
+        "vector"
+      ],
+      "styled": 1,
+      "assets": 0,
+      "bounds": [
+        -80,
+        -48,
+        160,
+        96
+      ],
+      "changedPct": 0,
+      "alphaPct": 0
+    },
+    {
+      "name": "image",
+      "pasteShapes": 1,
+      "types": [
+        "frame",
+        "image"
+      ],
+      "styled": 0,
+      "assets": 1,
+      "bounds": [
+        -80,
+        -48,
+        160,
+        96
+      ],
+      "changedPct": 0,
+      "alphaPct": 0
+    },
+    {
+      "name": "photo",
+      "pasteShapes": 5,
+      "types": [
+        "frame",
+        "group",
+        "frame",
+        "image",
+        "vector"
+      ],
+      "styled": 0,
+      "assets": 1,
+      "bounds": [
+        -80,
+        -48,
+        160,
+        96
+      ],
+      "changedPct": 0,
+      "alphaPct": 0
+    },
+    {
+      "name": "mixed",
+      "pasteShapes": 3,
+      "types": [
+        "frame",
+        "vector",
+        "image",
+        "text"
+      ],
+      "styled": 0,
+      "assets": 1,
+      "bounds": [
+        -80,
+        -48,
+        160,
+        96
+      ],
+      "changedPct": 2.17,
+      "alphaPct": 0
+    },
+    {
+      "name": "magentaPaint",
+      "pasteShapes": 1,
+      "types": [
+        "frame",
+        "vector"
+      ],
+      "styled": 1,
+      "assets": 0,
+      "bounds": [
+        -80,
+        -48,
+        160,
+        96
+      ],
+      "changedPct": 0,
+      "alphaPct": 0
+    },
+    {
+      "name": "magentaMixed",
+      "pasteShapes": 7,
+      "types": [
+        "frame",
+        "vector",
+        "image",
+        "vector",
+        "vector",
+        "vector",
+        "vector",
+        "vector"
+      ],
+      "styled": 1,
+      "assets": 1,
+      "bounds": [
+        -80,
+        -48,
+        160,
+        96
+      ],
+      "changedPct": 0,
+      "alphaPct": 0
+    }
+  ],
+  "timings": [
+    {
+      "bytes": 26784,
+      "runs": [
+        {
+          "shapes": 1000,
+          "objects": 1000,
+          "prepareMs": 15.1,
+          "serializeMs": 3.6,
+          "readMs": 17.6,
+          "reparseMs": 8.2,
+          "jsonBytes": 487645
+        },
+        {
+          "shapes": 1000,
+          "objects": 1000,
+          "prepareMs": 11.6,
+          "serializeMs": 2.2,
+          "readMs": 13.9,
+          "reparseMs": 6.9,
+          "jsonBytes": 487645
+        },
+        {
+          "shapes": 1000,
+          "objects": 1000,
+          "prepareMs": 11.4,
+          "serializeMs": 1.7,
+          "readMs": 13.2,
+          "reparseMs": 7.2,
+          "jsonBytes": 487645
+        }
+      ]
+    },
+    {
+      "bytes": 277094,
+      "runs": [
+        {
+          "shapes": 10000,
+          "objects": 10000,
+          "prepareMs": 114.2,
+          "serializeMs": 24,
+          "readMs": 150.4,
+          "reparseMs": 73.7,
+          "jsonBytes": 4837685
+        },
+        {
+          "shapes": 10000,
+          "objects": 10000,
+          "prepareMs": 133.1,
+          "serializeMs": 22.1,
+          "readMs": 116.3,
+          "reparseMs": 64.9,
+          "jsonBytes": 4837685
+        },
+        {
+          "shapes": 10000,
+          "objects": 10000,
+          "prepareMs": 91.6,
+          "serializeMs": 19.6,
+          "readMs": 116.3,
+          "reparseMs": 76,
+          "jsonBytes": 4837685
+        }
+      ]
+    }
+  ]
+}

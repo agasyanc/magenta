@@ -1,13 +1,13 @@
 import { Rectangle } from "@agasyanc/palka/geometry"
 import type { Camera } from "@agasyanc/palka/camera"
-import type { Canvas, CanvasKit, Image } from "canvaskit-wasm"
+import type { Canvas, CanvasKit, Image, Surface } from "canvaskit-wasm"
 import { viewportTiles } from "./viewport_tiles"
 
 const side=256, gutter=2, stride=side+2*gutter
 const maxPixels=8_000_000 // per level, including the initial snapshot
 type Piece={image:Image,bounds:Rectangle}
 type Level={scale:number,dx:number,dy:number,tiles:Map<string,Piece>,seed?:Piece & {dirty:Set<string>},capacity:number}
-type Paint=(target:Canvas,area:Rectangle,tiled:boolean)=>void
+type Paint=(target:Canvas,area:Rectangle,tiled:boolean,pass?:number)=>void
 const key=(cell:{x:number,y:number})=>cell.x+","+cell.y
 const covers=(outer:Rectangle,inner:Rectangle)=>outer.left<=inner.left && outer.top<=inner.top &&
   outer.right>=inner.right && outer.bottom>=inner.bottom
@@ -16,6 +16,8 @@ const covers=(outer:Rectangle,inner:Rectangle)=>outer.left<=inner.left && outer.
 // a time. Never composite a transparent replacement over its old pixels.
 export function navigationPreview(kit:CanvasKit) {
   let base:Level|undefined,next:Level|undefined
+  // Only a completed snapshot can enter the navigation/thumbnail cache.
+  let partial:{surface:Surface,plan:object,index:number,bounds:Rectangle,scale:number}|undefined
   let parent:Canvas|undefined
   let previewing=false,builds=0
   function release(level?:Level) {
@@ -24,6 +26,8 @@ export function navigationPreview(kit:CanvasKit) {
   }
   function clear() {
     parent=undefined
+    partial?.surface.dispose()
+    partial=undefined
     release(base)
     release(next)
     base=next=undefined
@@ -74,7 +78,7 @@ export function navigationPreview(kit:CanvasKit) {
     }
   }
 
-  function capture(ctx:Canvas,bounds:Rectangle,scale:number,paint:Paint,tiled:boolean) {
+  function begin(ctx:Canvas,bounds:Rectangle,scale:number) {
     const width=Math.round(bounds.width*scale)+2*gutter,height=Math.round(bounds.height*scale)+2*gutter
     const surface=ctx.makeSurface({width,height,colorType:kit.ColorType.RGBA_8888,
       alphaType:kit.AlphaType.Premul,colorSpace:kit.ColorSpace.SRGB})
@@ -84,10 +88,16 @@ export function navigationPreview(kit:CanvasKit) {
       target.clear(kit.TRANSPARENT)
       target.translate(gutter-bounds.x*scale,gutter-bounds.y*scale)
       target.scale(scale,scale)
-      paint(target,bounds.expanded(gutter/scale),tiled)
+      return surface
+    } catch(error){surface.dispose();throw error}
+  }
+  function capture(ctx:Canvas,bounds:Rectangle,scale:number,paint:Paint,tiled:boolean) {
+    const surface=begin(ctx,bounds,scale)
+    if(!surface) return
+    try {
+      paint(surface.getCanvas(),bounds.expanded(gutter/scale),tiled)
       // The parent surface submits the snapshot and its dependencies.
       // Flushing each offscreen target separately serializes GPU work.
-      if (!tiled) surface.flush()
       if (tiled) builds++
       return {image:surface.makeImageSnapshot(),bounds}
     } finally {surface.dispose()}
@@ -176,8 +186,9 @@ export function navigationPreview(kit:CanvasKit) {
     return true
   }
 
-  function render(ctx:Canvas,camera:Camera,ratio:number,w:number,h:number,moving:boolean,paint:Paint,preview?:(ctx:Canvas)=>void) {
+  function render(ctx:Canvas,camera:Camera,ratio:number,w:number,h:number,moving:boolean,paint:Paint,preview?:(ctx:Canvas)=>void,plan?:{passes:readonly unknown[],pacing:ReturnType<typeof import("./render_cache").importPacing>}) {
     builds=0
+    if(partial && (plan!==partial.plan || moving || preview)) clear()
     const scale=camera.zoom*ratio
     const width=Math.round(w*ratio),height=Math.round(h*ratio)
     const view=new Rectangle(-camera.pan.x/camera.zoom,-camera.pan.y/camera.zoom,width/scale,height/scale)
@@ -263,15 +274,44 @@ export function navigationPreview(kit:CanvasKit) {
     }
     // A cold page or extreme jump uses one pass instead of traversing
     // the whole scene for each tile. Leave room for edge tiles.
-    clear()
+    if(!partial) clear()
     const margin=Math.ceil(Math.max(width,height)*.15)
     // Reserve room for new columns on HiDPI screens instead of filling
     // the entire budget with overscan on the first frame.
     const seedBudget=Math.min(maxPixels,Math.max(6_000_000,(width+8)*(height+8)))
     const pad=Math.min(margin,Math.floor((4096-Math.max(width,height))/2),
       Math.floor((Math.sqrt((width-height)**2+4*seedBudget)-width-height)/4))-gutter
-    if (pad<2 || !width || !height) return
-    const seed=capture(ctx,view.expanded(pad/scale),scale,paint,false)
+    if (pad<2 || !width || !height) {clear();return}
+    const bounds=view.expanded(pad/scale)
+    let seed:Piece|undefined
+    if(plan && !moving && !preview){
+      if(partial && (partial.scale!==scale || !covers(bounds,partial.bounds) || !covers(partial.bounds,bounds))) clear()
+      if(!partial){
+        const surface=begin(ctx,bounds,scale)
+        if(!surface) return
+        partial={surface,plan,index:0,bounds,scale}
+      }
+      const {surface}=partial
+      try{
+        const target=surface.getCanvas()
+        const area=bounds.expanded(gutter/scale)
+        const start=performance.now()
+        plan.pacing.begin()
+        do {
+          const depth=target.getSaveCount()
+          target.save()
+          try {paint(target,area,false,partial.index++)}
+          finally {target.restoreToCount(depth)}
+        } while(plan.pacing.more(performance.now()-start) && partial.index<plan.passes.length)
+        seed={image:surface.makeImageSnapshot(),bounds}
+        if(partial.index<plan.passes.length){
+          try {blit(ctx,seed,scale)} finally {seed.image.delete()}
+          return "refining"
+        }
+      } catch(error){clear();throw error}
+      surface.dispose()
+      partial=undefined
+    }else seed=capture(ctx,bounds,scale,paint,false)
     if (!seed) return
     const pixels=(width+2*(pad+gutter))*(height+2*(pad+gutter))
     base={seed:{...seed,dirty:new Set()},scale,dx,dy,tiles:new Map(),capacity:Math.floor((maxPixels-pixels)/(stride*stride))}
@@ -354,6 +394,6 @@ export function navigationPreview(kit:CanvasKit) {
     return 4*(level.tiles.size*stride*stride+(seed ? seed.width()*seed.height() : 0))
   }
 
-  return {draw,thumbnail,clear,invalidate,translate,get bytes(){return bytes(base)+bytes(next)},get ready(){return !!base},get previewing(){return previewing},get refining(){return !!next},
+  return {draw,thumbnail,clear,invalidate,translate,get bytes(){return bytes(base)+bytes(next)+(partial ? partial.surface.width()*partial.surface.height()*4 : 0)},get ready(){return !!base},get previewing(){return previewing},get refining(){return !!next || !!partial},
     get builds(){return builds},get count(){return (base?.tiles.size ?? 0)+(next?.tiles.size ?? 0)}}
 }

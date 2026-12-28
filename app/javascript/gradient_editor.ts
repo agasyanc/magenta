@@ -3,7 +3,7 @@ import { Stroke } from "@agasyanc/palka/appearance"
 import type { Canvas, CanvasKit, Paint } from "canvaskit-wasm"
 import { newId, type VectorObject } from "./document"
 import { appearance, layers } from "./appearance"
-import { axis, gradientFrame, isRamp, moveHandle, sample, type Ramp } from "./gradients"
+import { axis, radialMap, gradientFrame, isRamp, moveHandle, sample, type Ramp } from "./gradients"
 import type { Drag } from "./selection"
 
 export class GradientEditor {
@@ -49,7 +49,15 @@ export class GradientEditor {
 
   down(target: Target, p: Point, zoom: number): Drag | undefined {
     const {ramp,frame,shape,layer,set} = target
-    const {a,b,markers,offset} = controls(target,zoom)
+    const {a,b,markers,offset,focus} = controls(target,zoom)
+    if(ramp.kind==="radial" && focus && p.distance(focus)*zoom<=6){
+      const inverse=ramp.transform.inverted()
+      return q=>{
+        const local=inverse.transformPoint(q.subtract(a))
+        const factor=Math.min(1,a.distance(b)/Math.max(local.length(),1e-10))
+        set(ramp.with({focal:frame.local(a.add(local.multiply(factor)))}))
+      }
+    }
     const hit = markers.slice().reverse().find(m => m.p.distance(p)*zoom <= 10)
     const start = a.distance(p) <= b.distance(p)
     if (!hit && (start ? a : b).distance(p)*zoom <= 9) {
@@ -76,14 +84,19 @@ export class GradientEditor {
   }
 
   draw(target: Target, kit: CanvasKit, ctx: Canvas, paint: Paint, z: number) {
-    const {a,b,markers} = controls(target,z)
+    const {a,b,markers,focus} = controls(target,z)
     const dark = kit.Color(44,40,54)
     const accent = kit.Color(237,0,124)
     paint.setStyle(kit.PaintStyle.Stroke)
     for (const [width,color] of [[3,kit.WHITE],[1,dark]] as const) {
       paint.setColor(color)
       paint.setStrokeWidth(width/z)
-      if (target.ramp.kind !== "linear") ctx.drawCircle(a.x,a.y,a.distance(b),paint)
+      if(target.ramp.kind==="radial" && !target.ramp.transform.is_identity()){
+        ctx.save()
+        ctx.concat(radialMap(target.ramp,a))
+        ctx.drawCircle(a.x,a.y,a.distance(b),paint)
+        ctx.restore()
+      } else if(target.ramp.kind!=="linear") ctx.drawCircle(a.x,a.y,a.distance(b),paint)
       ctx.drawLine(a.x,a.y,b.x,b.y,paint)
       for (const m of markers) ctx.drawLine(m.base.x,m.base.y,m.p.x,m.p.y,paint)
     }
@@ -93,6 +106,12 @@ export class GradientEditor {
       paint.setColor(kit.WHITE)
       ctx.drawCircle(point.x,point.y,4.5/z,paint)
       paint.setColor(dark)
+    }
+    if(focus){
+      paint.setColor(kit.WHITE)
+      ctx.drawCircle(focus.x,focus.y,5/z,paint)
+      paint.setColor(accent)
+      ctx.drawCircle(focus.x,focus.y,3/z,paint)
     }
     for (const {p,stop} of markers) {
       const active = stop.id === target.stop.id
@@ -119,5 +138,6 @@ function controls({ramp,frame,stop}: Target, zoom: number) {
   // Draw the selected stop last, even when two offsets coincide.
   markers.sort((l,r) => Number(l.stop.id === stop.id)-Number(r.stop.id === stop.id))
   const offset = (p: Point) => Math.max(0,Math.min(1,p.subtract(a).dot(v)/Math.max(1e-12,v.dot(v))))
-  return {a,b,markers,offset}
+  const focus=ramp.kind==="radial" ? a.add(ramp.transform.transformPoint(frame.world(ramp.focal).subtract(a))) : undefined
+  return {a,b,markers,offset,focus:focus && focus.distance(a)*zoom>9 ? focus : undefined}
 }

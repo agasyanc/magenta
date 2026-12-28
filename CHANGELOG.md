@@ -1,5 +1,17 @@
 # Release notes
 
+## 0.1.0-alpha.10 · Editable SVG import
+
+- Open an SVG as a local document or use **Place SVG**, paste or drag and drop to add it to the current page. Undo the insertion in one step.
+- Edit points, nested groups, fills, strokes, linear and radial gradients, text, embedded images and clip paths. Local `<use>` references become independent copies.
+- Review unsupported content before importing. Follow progress on large files and cancel with Escape. XML parsing, geometry and paint preparation run in a background worker.
+
+**Upgrade and rollback.** Back up your installation before upgrading. The database schema and package v1 are unchanged. Restore the pre-upgrade backup to roll back. Saving newer artwork in alpha.9 can discard object opacity, radial gradient focus and gradient transforms. Keep newer edits separately for alpha.10.
+
+**Known limits.** Complex CSS, filters, SVG masks and text on paths can lose detail. External images and fonts are skipped. Very large imports can still pause the editor.
+
+[Editor guide](docs/editor.md#documents) · [Upgrade and rollback](docs/alpha-10-upgrade.md) · [SVG import measurements](docs/alpha-10-svg-import.md) · [Export comparison](docs/alpha-10-export.png)
+
 ## 0.1.0-alpha.9 · Artwork and frame export
 
 - Export a page, selection or frame as PNG, JPEG, WebP or SVG. Preview the current animation frame and adjust dimensions, scale, background and image quality.

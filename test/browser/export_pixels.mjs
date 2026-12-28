@@ -17,7 +17,7 @@ test("decoded export pixels against direct editor animation frames",async t=>{
   await writeFile("tmp/export-pixels.json",JSON.stringify(rows,null,2))
   await writeFile("tmp/export-sheet.png",Buffer.from(sheet,"base64"))
   assert.deepEqual(errors,[])
-  assert.equal(rows.length,112)
+  assert.equal(rows.length,128)
   // MAE in 8-bit premultiplied channels, then % of pixels with any error >32.
   const limits={PNG:[.05,0,0],JPEG:[3,0,2],WebP:[2,0,1.6],SVG:[1.2,3,3.5]}
   for (const sample of rows) {

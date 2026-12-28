@@ -596,9 +596,42 @@ For very dense paths, hold Space while dragging or use Hand (H) to hide
 point controls while navigating. Return to Move (V) to edit the points.
 
 - Native .magenta files retain editable objects, text styles and images.
-- SVG import reads path geometry, basic shapes and Magenta paint metadata.
-  Arbitrary SVG styles, images, text, masks and effects are not restored. SVG export outlines text and
-  embeds raster assets. Keep a native copy for editing.
+- **Files → Open local file…** opens an SVG as a new local document.
+  **Files → Place SVG…** inserts one file at the center of the current view.
+  Paste SVG markup, a file or raw path commands with Cmd/Ctrl+V, or drop
+  the SVG on the canvas to center its viewport at the pointer. Without a
+  viewport the anchors determine the center. Undo removes the insertion in
+  one step. Longer imports show **Import SVG** with the file name, stage
+  and progress. During XML parsing the count shows elements read so far.
+  Choose **Cancel** or press Escape to stop before the
+  document changes. The next import can restart offline in the loaded tab.
+- Open preserves an explicit SVG viewport as a transparent frame. Nested
+  SVGs and referenced symbols have their own frames. Move selects the
+  inserted top-level objects together. Double-click a group to edit its
+  children. Individual paths keep editable points and handles. Each local
+  `<use>` is an independent copy. Editing it leaves the other copies intact.
+- SVG fills, strokes and gradients open in **Appearance**. Import resolves
+  inherited colors, currentColor, inline styles and simple embedded selectors.
+  Stroke caps, joins, miter limits, dash spacing and offsets remain editable.
+  Group opacity applies once to overlapping children.
+- Choose **Edit on canvas** to change a linear or radial gradient. Drag its
+  endpoints or stops. An offset focus appears as a pink dot away from the
+  radial center. Drag it to change the focus. The native file retains
+  elliptical gradients and their focal points.
+- Embedded PNG, JPEG, WebP and GIF images become editable image objects.
+  Slice cropping uses a transparent frame. Identical images share storage.
+  The editor skips external image URLs and never downloads fonts from SVGs.
+- Select an imported text block and press Enter to edit it. Inline spans
+  retain formatting. Positioned spans become separate blocks. Missing fonts
+  use Inter or Noto Serif. Text converted to outlines stays editable as paths.
+- Local SVG `clipPath` references become [alpha masks](#alpha-masks).
+  Choose **Properties → Edit mask** to change the clipping shape. **Release**
+  restores the underlying objects.
+- External styles, SVG masks, text on paths and effects may be lost. Repeating
+  gradients and nonuniform stroke scaling are approximated.
+  When a partial import dialog appears, review the omissions
+  and choose **Import supported layers** or **Cancel**. Keep a native copy
+  for editing.
 - PNG, JPEG, WebP and GIF open as image objects. UTF-8 TXT opens as text.
 - Server files → Save new copy creates a server record and makes that record
   the active save destination. Opening an existing server file does the same.
@@ -614,7 +647,7 @@ Use [instance settings](architecture.md#settings-and-setup) to configure access.
 ### Upgrading an existing installation
 
 Follow the upgrade and rollback guide for your starting version,
-[alpha.8](alpha-9-upgrade.md), [alpha.7](alpha-8-upgrade.md), [alpha.6](alpha-7-upgrade.md), [alpha.5](alpha-6-upgrade.md), [alpha.4](alpha-5-upgrade.md), [alpha.3](alpha-4-upgrade.md), [alpha.2](alpha-3-upgrade.md) or
+[alpha.9](alpha-10-upgrade.md), [alpha.8](alpha-9-upgrade.md), [alpha.7](alpha-8-upgrade.md), [alpha.6](alpha-7-upgrade.md), [alpha.5](alpha-6-upgrade.md), [alpha.4](alpha-5-upgrade.md), [alpha.3](alpha-4-upgrade.md), [alpha.2](alpha-3-upgrade.md) or
 [alpha.1](alpha-2-upgrade.md). The steps below
 cover the earlier transition to workspace storage.
 
@@ -959,7 +992,7 @@ format. **Export SVG** in the menu still exports the current page directly.
 ## Editing
 
 Copy a selection as SVG with Cmd/Ctrl+C. Paste SVG paths or raw path data with Cmd/Ctrl+V.
-Magenta preserves its own paint metadata. External SVG support is limited to geometry and basic fill rules.
+Magenta preserves its own paint metadata. Review warnings before accepting a partial SVG import.
 
 Use **Cmd/Ctrl+Shift+C** or **Magenta → Copy selection as PNG** to copy selected
 objects as one transparent image. The editor includes entire objects, even when

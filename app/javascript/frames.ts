@@ -1,3 +1,5 @@
+import { assetPayload, imageData } from "./binary_asset"
+import type { ImportPlan } from "./files/import_plan"
 import { blendBounds } from "./blend"
 import { effectBounds, scaleEffect } from "./vector_effects"
 import { isOperand, validEffectSources } from "./path_operations"
@@ -27,6 +29,30 @@ export function outlineMetrics(group:GroupObject,first:Item) {
 }
 
 export function fitGroupBounds(group:GroupObject,members:Item[]) {
+  // Plain groups need only the extrema of the control hull. Constructing
+  // editor Handle instances for every tangent is costly on imported paths.
+  if(!group.vectorEffect && !group.rotation && !group.shear && members.length>=32){
+    let l=Infinity,t=Infinity,r=-Infinity,b=-Infinity
+    function include(x:number,y:number){
+      l=Math.min(l,x);t=Math.min(t,y);r=Math.max(r,x);b=Math.max(b,y)
+    }
+    for(const item of members){
+      if(item.type!=="vector"){
+        for(const p of extent(item)) include(p.x,p.y)
+        continue
+      }
+      for(const path of item.paths) for(const {p,left,right} of path.nodes){
+        include(p.x,p.y)
+        if(left) include(p.x+left.x,p.y+left.y)
+        if(right) include(p.x+right.x,p.y+right.y)
+      }
+    }
+    if(l===Infinity) return false
+    group.center=new Point(l+(r-l)/2,t+(b-t)/2)
+    group.width=Math.max(.01,r-l)
+    group.height=Math.max(.01,b-t)
+    return true
+  }
   let points=members.flatMap(extent)
   if (group.vectorEffect?.kind==="blend") points=blendBounds(group,members) ?? points
   else if (group.vectorEffect && points.length) {
@@ -35,7 +61,7 @@ export function fitGroupBounds(group:GroupObject,members:Item[]) {
   }
   if (!points.length) return false
   const shear=group.shear ?? 0
-  const box=bounds(points.map(p=>{
+  const box=!group.rotation && !shear ? bounds(points) : bounds(points.map(p=>{
     const local=p.rotate(-group.rotation)
     return new Point(local.x-shear*local.y,local.y)
   }))
@@ -241,20 +267,37 @@ export function frameSelection(doc:MagentaDocument,roots:Item[]) {
 export function unpackFrames(content:string,doc:MagentaDocument,center:Point) {
   const source=parseDocument(content)
   if (!source.objects.some(container) && !source.objects.some(hasGeometry)) throw new Error("Missing frame")
+  return placeArtwork(source,doc,center)
+}
+
+function sameOriginal(a:ReturnType<typeof assetPayload>,b:ReturnType<typeof assetPayload>){
+  if(a===b) return true
+  if(typeof a==="string") return typeof b!=="string" && a.length===4*Math.ceil(b.length/3) && a===imageData(b)
+  if(typeof b==="string") return sameOriginal(b,a)
+  return a.length===b.length && a.every((byte,i)=>byte===b[i])
+}
+
+export function placeArtwork(source:MagentaDocument|ImportPlan,doc:MagentaDocument,center:Point) {
+  // Native copies may share IDs with their destination. A detached import
+  // already has fresh IDs, including every point of the new paths.
+  const fresh="anchorBounds" in source
   const assets=[...doc.assets]
   const resources=new Map<string,string>()
   for (const asset of source.assets) {
-    let target=assets.find(a=>a.data===asset.data)
-    if (!target) { target={id:newId(),data:asset.data}; assets.push(target) }
+    const data=assetPayload(asset)
+    let target=assets.find(a=>sameOriginal(assetPayload(a),data))
+    if (!target) { target=fresh ? asset : {id:newId(),data:asset.data}; assets.push(target) }
     resources.set(asset.id,target.id)
   }
-  const ids=new Map(source.objects.map(item=>[item.id,newId()]))
+  const ids=fresh ? undefined : new Map(source.objects.map(item=>[item.id,newId()]))
   const roots=source.objects.filter(item=>!item.parentId)
-  const delta=center.subtract(bounds(roots.flatMap(extent)).center)
+  const delta=center.subtract(fresh ? (source.viewport ?? source.anchorBounds).center : bounds(roots.flatMap(extent)).center)
   for (const item of source.objects) {
-    item.id=ids.get(item.id)!
-    if (item.type==="group" && item.maskId) item.maskId=ids.get(item.maskId)!
-    if (item.parentId) item.parentId=ids.get(item.parentId)
+    if (ids) {
+      item.id=ids.get(item.id)!
+      if (item.type==="group" && item.maskId) item.maskId=ids.get(item.maskId)!
+      if (item.parentId) item.parentId=ids.get(item.parentId)
+    }
     if (item.type==="vector") {
       for (const path of item.paths) for (const node of path.nodes) node.p=node.p.add(delta)
       if (item.appearance) for (const layer of layers(item.appearance)) {

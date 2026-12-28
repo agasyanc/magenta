@@ -1,6 +1,6 @@
 import { container, childrenOf, orderFrames, type Item } from "./frames"
 
-export type LayerFlags = { links?:import("./styles").Link[], sizing?:import("./auto_layout").Sizing, constraints?:import("./constraints").Constraints, hidden?:boolean, locked?:boolean, layerName?:string }
+export type LayerFlags = { compositeOpacity?:number, links?:import("./styles").Link[], sizing?:import("./auto_layout").Sizing, constraints?:import("./constraints").Constraints, hidden?:boolean, locked?:boolean, layerName?:string }
 export type Drop = "above" | "below" | "inside" | "root"
 export type LayerChange =
   | {action:"rename",id:string,name:string}

@@ -63,7 +63,7 @@ async function start() {
   if (stats) for (const type of ["wheel","pointerdown","pointermove","pointerup","keydown"]) {
     window.addEventListener(type,()=>stats.input(type),{capture:true,passive:true})
   }
-  const editor = createEditor(kit, camera, canvas, refresh, fonts,()=>inspector.open(),stats)
+  const editor = createEditor(kit, camera, canvas, refresh, fonts,()=>inspector.open(),stats,()=>lost ? null : surface)
   let renderedSession=editor.fileSession()
   const timeline = bindTimeline(editor, refresh)
   const pages = bindPages(editor)
@@ -150,6 +150,7 @@ async function start() {
       context.setResourceCacheLimitBytes(0)
       context.setResourceCacheLimitBytes(resourceBudget)
     }
+    const drawStart=performance.now()
     stats?.begin()
     const ctx = surface.getCanvas()
     ctx.clear(background)
@@ -191,6 +192,7 @@ async function start() {
     }
     const beforeFlush=stats ? performance.now() : 0
     surface.flush()
+    editor.frameSubmitted(performance.now()-drawStart)
     // Start the idle period after submission. A busy compositor can
     // delay the first preview beyond the entire debounce interval.
     if (navigating && settleTimer===undefined) {

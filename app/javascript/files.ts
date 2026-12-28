@@ -1,3 +1,4 @@
+import { svgFile } from "./files/svg_import"
 import { assetPayload } from "./binary_asset"
 import { isPackage, packageFiles } from "./files/packages"
 import { liveEdits } from "./files/live"
@@ -13,7 +14,7 @@ import type { createEditor } from "./editor"
 import { Formats, exportName } from "./files/formats"
 import { LocalStorageAdapter, ServerStorageAdapter, type ServerHandle, type LibraryAccount } from "./files/storage"
 
-type Editor = Pick<ReturnType<typeof createEditor>, "openPackage" | "packageThumbnail" | "packageCheckpoint" | "pageId" | "prepareExport" | "exportArtwork" | "exportName" | "exportFile" | "openFile" | "fileSession" | "copyImage" | "watchDocument" | "sharedReady" | "applyShared">
+type Editor = Pick<ReturnType<typeof createEditor>, "importSVG" | "openPackage" | "packageThumbnail" | "packageCheckpoint" | "pageId" | "prepareExport" | "exportArtwork" | "exportName" | "exportFile" | "openFile" | "fileSession" | "copyImage" | "watchDocument" | "sharedReady" | "applyShared">
 
 export function bindDocumentFiles(editor: Editor, formats = new Formats(),
   local = new LocalStorageAdapter(), server?: LibraryServer & Pick<ServerStorageAdapter, "read" | "write" | "list" | "workspace" | "versions" | "version" | "labelVersion" | "restore" | "discussions" | "changes" | "patchDrawing">,
@@ -90,10 +91,16 @@ export function bindDocumentFiles(editor: Editor, formats = new Formats(),
         })
         return
       }
-      const content = await formats.read(await local.read(file))
-      editor.openFile(content)
+      if(svgFile(file)){
+        if(!await editor.importSVG({kind:"file",file:await local.read(file)},"open")) return
+      } else editor.openFile(await formats.read(await local.read(file)))
       notify("Opened locally · " + file.name)
     })
+  }
+  function place() {
+    if(!busy) local.pick(".svg,image/svg+xml",file=>run(async()=>{
+      await editor.importSVG({kind:"file",file:await local.read(file)},"place")
+    }))
   }
   function browse() {
     if(!busy) local.pick(formats.accept+(packages ? ",.magentapack" : ""),openLocal)
@@ -264,6 +271,7 @@ export function bindDocumentFiles(editor: Editor, formats = new Formats(),
         return [
           { label: handle ? (writable ? "Server · " : "View only · ") + handle.name : portable() ? "Local · .magentapack" : "Local file", disabled: true },
           { label: "Open local file…", action: browse },
+          { label: "Place SVG…", action: place },
           { label: handle && writable ? "Save to server" : !handle && portable() ? "Save .magentapack" : "Save locally", action: save },
           ...(packages && !handle && !portable() ? [{label:"Save as .magentapack",action:()=>downloadPackage(true)}] : []),
           server ? { label: "Server files…", action: ()=>serverFiles() } :

@@ -1,11 +1,11 @@
 import type { Placement } from "./export_plan"
 import { blendResult } from "./blend"
-import { Stroke, type Appearance } from "@agasyanc/palka/appearance"
+import { Fill, Stroke, type Appearance } from "@agasyanc/palka/appearance"
 import type { Canvas, CanvasKit, Paint, Path } from "canvaskit-wasm"
 import type { GroupObject, ImageAsset, VectorObject } from "./document"
 import { appearance, colorOf, layers, ink, readColor } from "./appearance"
 import { beginEffects } from "./effects"
-import { drawStroke, profileOutline } from "./strokes"
+import { drawStroke, profileOutline, positionOf } from "./strokes"
 import { textureShader, isTexture } from "./texture"
 import { gradientFrame, isRamp, shader } from "./gradients"
 import { drawImage, type imageCache } from "./images"
@@ -43,6 +43,15 @@ export function paintLayers(kit:CanvasKit,ctx:Canvas,paint:Paint,path:Path,shape
   finishEffects?.()
 }
 
+// Group and object opacity apply once after all overlapping children or paints.
+export function composite(kit:CanvasKit,ctx:Canvas,opacity:number,draw:()=>void){
+  if(opacity===0) return
+  const saved=ctx.getSaveCount()
+  const alpha=new kit.Paint()
+  try {alpha.setAlphaf(opacity);ctx.saveLayer(alpha)} finally {alpha.delete()}
+  try {draw()} finally {ctx.restoreToCount(saved)}
+}
+
 // Render a portable tree without editor overlays, camera culling or selection.
 export function artworkPainter(kit:CanvasKit,assets:Map<string,ImageAsset>,children:Map<string|undefined,Item[]>,
   cache:ReturnType<typeof imageCache>,typography:ReturnType<typeof textLayout>|undefined|null,
@@ -52,15 +61,19 @@ export function artworkPainter(kit:CanvasKit,assets:Map<string,ImageAsset>,child
     if (item.hidden) return
     onDraw?.()
     const placement=placements?.get(item)
-    if (!placement) return paintItem(ctx,item)
+    if (!placement) {
+      if(item.compositeOpacity!==undefined) return composite(kit,ctx,item.compositeOpacity,()=>paintItem(ctx,item))
+      return paintItem(ctx,item)
+    }
     const {matrix:{a,b,c,d,tx,ty},opacity}=placement
     const saved=ctx.getSaveCount()
     ctx.save()
     try {
       ctx.concat([a,c,tx,b,d,ty,0,0,1])
-      if (opacity<1) {
+      const combined=opacity*(item.compositeOpacity ?? 1)
+      if (combined<1) {
         const alpha=new kit.Paint()
-        try {alpha.setAlphaf(opacity);ctx.saveLayer(alpha)} finally {alpha.delete()}
+        try {alpha.setAlphaf(combined);ctx.saveLayer(alpha)} finally {alpha.delete()}
       }
       paintItem(ctx,item)
     } finally {ctx.restoreToCount(saved)}
@@ -103,4 +116,51 @@ export function artworkPainter(kit:CanvasKit,assets:Map<string,ImageAsset>,child
     }
   }
   return draw
+}
+
+// A progressive pass owns its paint objects. Reuse an unchanged solid
+// outline across unique gradient fills without mutating the editor paint.
+export function importPainter(kit:CanvasKit){
+  const fill=new kit.Paint(),stroke=new kit.Paint()
+  fill.setAntiAlias(true)
+  stroke.setAntiAlias(true)
+  stroke.setStyle(kit.PaintStyle.Stroke)
+  let previous:Stroke|undefined
+  let alpha=-1
+  function draw(ctx:Canvas,item:VectorObject,paths:ReturnType<typeof pathCache>,version:object){
+    const stack=item.appearance
+    if(!stack || stack.items.length>2 || item.paths.some(p=>p.widths?.length || p.nodes.length<2)) return false
+    const [base,line]=stack.items
+    if(!(base instanceof Fill) || !base.visible || base.blendMode!=="normal" || !isRamp(base.paint)) return false
+    if(line && (!(line instanceof Stroke) || !line.visible || line.blendMode!=="normal" ||
+        line.paint.kind!=="solid" || line.dash.length || positionOf(line,item)!=="center")) return false
+    const path=paths.get(item,version)
+    if(!path) return false
+    const gradient=shader(kit,base.paint,gradientFrame(item))
+    if(!gradient) return false
+    try{
+      if(alpha!==base.opacity){
+        alpha=base.opacity
+        fill.setColor(kit.Color(255,255,255,alpha))
+      }
+      fill.setShader(gradient)
+      ctx.drawPath(path,fill)
+    }finally{gradient.delete()}
+    if(line instanceof Stroke){
+      if(!previous || previous.width!==line.width || previous.cap!==line.cap || previous.join!==line.join ||
+          previous.miterLimit!==line.miterLimit || previous.opacity!==line.opacity ||
+          !previous.paint.equals(line.paint)){
+        stroke.setColor(kit.Color(...colorOf(line).toArray()))
+        if(line.opacity!==1) stroke.setAlphaf(colorOf(line).alpha*line.opacity)
+        stroke.setStrokeWidth(line.width)
+        stroke.setStrokeCap(kit.StrokeCap[line.cap==="round"?"Round":line.cap==="square"?"Square":"Butt"])
+        stroke.setStrokeJoin(kit.StrokeJoin[line.join==="round"?"Round":line.join==="bevel"?"Bevel":"Miter"])
+        stroke.setStrokeMiter(line.miterLimit)
+        previous=line
+      }
+      ctx.drawPath(path,stroke)
+    }
+    return true
+  }
+  return {draw,dispose(){fill.delete();stroke.delete()}}
 }

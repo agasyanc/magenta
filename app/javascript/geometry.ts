@@ -1,9 +1,7 @@
 import { rectanglePath, type Primitive } from "./primitives"
 import { roundedPath } from "./corners"
 import type { Animated } from "./animation"
-import { newId, type ImageAsset } from "./document"
 import type { Appearance } from "@agasyanc/palka/appearance"
-import { decodeAppearance } from "./appearance"
 import { affine } from "./knots"
 import { Point } from "@agasyanc/palka/geometry"
 import { fitCurveSegmentAdaptively, cubicPoint, newtonNearestT, splitCubic, douglasPeucker } from "@agasyanc/palka/bezier"
@@ -11,7 +9,7 @@ import type { CanvasKit } from "canvaskit-wasm"
 
 export type Anchor = { id?: string, p: Point, radius?:number, smoothing?:number, left?: Point, right?: Point, free?: boolean }
 export type Contour = { widths?:import("./width_profile").WidthPoint[], id?: string, nodes: Anchor[], closed: boolean }
-export type Shape = Animated & { primitive?:Primitive, appearance?: Appearance, paths: Contour[], fill?: boolean, evenOdd?: boolean, width?: number, lastWidth?: number }
+export type Shape = Animated & { compositeOpacity?:number, primitive?:Primitive, appearance?: Appearance, paths: Contour[], fill?: boolean, evenOdd?: boolean, width?: number, lastWidth?: number }
 export const nodes = (shape: Shape) => shape.paths.flatMap(path => path.nodes)
 
 export function box(a: Point, b: Point, ellipse: boolean, equal: boolean, centered: boolean): Contour {
@@ -73,7 +71,7 @@ export function decode(kit: CanvasKit, d: string, matrix = new DOMMatrix()): Con
   const path = kit.Path.MakeFromSVGString(d)
   if (!path) return []
   try {
-    return decodeCommands(kit,path.toCmds(),matrix)
+    return decodeCommands(kit,path.toCmds(),matrix.isIdentity ? undefined : matrix)
   } finally { path.delete() }
 }
 
@@ -128,93 +126,6 @@ export function inferSmooth(paths: Contour[]) {
   for (const {nodes} of paths) for (const n of nodes) {
     if (n.left || n.right) n.free = !(n.left && n.right && n.left.normalize().dot(n.right.normalize()) < -0.995)
   }
-}
-
-function svgGeometry(el: Element) {
-  const num = (key: string) => Number(el.getAttribute(key) ?? 0)
-  switch (el.localName) {
-    case "path": return el.getAttribute("d")
-    case "line": return `M${num("x1")} ${num("y1")}L${num("x2")} ${num("y2")}`
-    case "polyline":
-    case "polygon": return "M" + el.getAttribute("points") + (el.localName === "polygon" ? "Z" : "")
-    case "rect": {
-      const x = num("x"), y = num("y"), w = num("width"), h = num("height")
-      if (!(w>0 && h>0)) return
-      return `M${x} ${y}h${w}v${h}h${-w}Z`
-    }
-    case "circle":
-    case "ellipse": {
-      const x = num("cx"), y = num("cy"), rx = num("r") || num("rx"), ry = num("r") || num("ry")
-      if (!(rx>0 && ry>0)) return
-      return pathData({ paths: [box(new Point(x-rx,y-ry),new Point(x+rx,y+ry),true,false,false)] })
-    }
-  }
-}
-
-export function parsePaste(kit: CanvasKit, text: string, center: Point, assets: ImageAsset[] = []): Shape[] {
-  const result: Shape[] = []
-  if (/^m/i.test(text)) {
-    const paths = decode(kit, text)
-    if (paths.length) result.push({ paths, fill: paths.some(p => p.closed) })
-  } else {
-    // Read geometry and embedded Magenta paints. Never mount clipboard markup.
-    const doc = new DOMParser().parseFromString(text, "image/svg+xml")
-    const resources = new Map<string,string>()
-    for (const el of doc.querySelectorAll("defs image[data-magenta-asset]")) {
-      const match = el.getAttribute("href")?.match(/^data:image\/(?:png|jpeg|webp|gif);base64,([A-Za-z0-9+/]+={0,2})$/)
-      if (!match) continue
-      const data = match[1]
-      let asset = assets.find(item => item.data === data)
-      if (!asset) { asset = { id:newId(),data }; assets.push(asset) }
-      resources.set(el.getAttribute("data-magenta-asset")!,asset.id)
-    }
-    for (const el of doc.querySelectorAll("path[d],rect,circle,ellipse,line,polygon[points],polyline[points]")) {
-      if (el.hasAttribute("data-magenta-layer") || el.closest("defs,clipPath,mask,symbol")) continue
-      const d = el.getAttribute("data-magenta-path") ?? svgGeometry(el)
-      if (!d || d.includes("NaN") || d.includes("Infinity")) continue
-      let matrix = new DOMMatrix()
-      for (let parent: Element | null = el; parent; parent = parent.parentElement) {
-        if (!parent.hasAttribute("transform")) continue
-        const proxy = document.createElementNS("http://www.w3.org/2000/svg", "g")
-        proxy.setAttribute("transform", parent.getAttribute("transform")!)
-        const transform = proxy.transform.baseVal.consolidate()
-        if (transform) matrix.preMultiplySelf(transform.matrix)
-      }
-      const paths = decode(kit, d, matrix)
-      const width = Number(el.getAttribute("stroke-width"))
-      const stroke = el.getAttribute("data-magenta-open") !== "true" && Number.isFinite(width) && width > 0
-      const data = el.getAttribute("data-magenta-appearance")
-      let appearance: Appearance | undefined
-      let fill = el.getAttribute("fill") !== "none" && paths.some(p => p.closed)
-      let pathWidth = stroke ? width : undefined
-      if (data) {
-        try {
-          const meta = JSON.parse(decodeURIComponent(data))
-          for (const layer of meta.layers) if (layer.texture) {
-            layer.texture.asset = resources.get(encodeURIComponent(layer.texture.asset))
-          }
-          appearance = decodeAppearance(meta.layers)
-          fill = meta.fill === true
-          pathWidth = Number.isFinite(meta.width) && meta.width > 0 ? meta.width : undefined
-        }
-        catch { /* Fall back to the SVG geometry for unrecognized metadata. */ }
-      }
-      if (paths.length) result.push({ paths, appearance, width: pathWidth, fill,
-        evenOdd: el.getAttribute("fill-rule") === "evenodd" })
-    }
-  }
-  const all = result.flatMap(nodes)
-  if (!all.length) return []
-  let x = Infinity, y = Infinity, right = -Infinity, bottom = -Infinity
-  for (const { p } of all) {
-    x = Math.min(x, p.x)
-    y = Math.min(y, p.y)
-    right = Math.max(right, p.x)
-    bottom = Math.max(bottom, p.y)
-  }
-  const delta = center.subtract(new Point((x + right) / 2, (y + bottom) / 2))
-  for (const node of all) node.p = node.p.add(delta)
-  return result
 }
 
 export function reverse(path: Contour, shape?: Shape) {

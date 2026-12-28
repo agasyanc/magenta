@@ -1,0 +1,809 @@
+{
+  "environment": {
+    "chrome": "159.0.8154.113",
+    "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version)",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "os": "darwin x64",
+    "cpu": "Intel(R) Core(TM) i5-8259U CPU @ 2.30GHz",
+    "ramMiB": 8192
+  },
+  "inputs": [
+    {
+      "kind": "geometry",
+      "bytes": 866407
+    },
+    {
+      "kind": "paint",
+      "bytes": 1574491
+    },
+    {
+      "kind": "clips",
+      "bytes": 1584041
+    }
+  ],
+  "trials": [
+    {
+      "pass": 1,
+      "kind": "geometry",
+      "mode": "open",
+      "count": 10000,
+      "structure": {
+        "objects": 10102,
+        "uniqueCurves": 10000,
+        "linear": 0,
+        "radial": 0,
+        "uniqueGradients": 0,
+        "masks": 0
+      },
+      "firstMs": 1014,
+      "previewMs": 850,
+      "frames": 4,
+      "gapMs": 220,
+      "phases": {
+        "prepareMs": 471.8,
+        "placementMs": 166.2,
+        "validationMs": 34,
+        "serializeMs": 11,
+        "historyMs": 0.8,
+        "slices": 24,
+        "maxSliceMs": 10.2,
+        "encodeMs": 47.2,
+        "waitMs": 16.2,
+        "copies": 0,
+        "runs": 0,
+        "longestFrameMs": 148.8,
+        "flushMs": 137.8,
+        "frameMs": 302.7
+      },
+      "worker": {
+        "reused": false,
+        "startupMs": 52,
+        "wasm": 1,
+        "moduleReused": 1,
+        "gradientPlans": 0
+      },
+      "before": {
+        "js": 5.4,
+        "buffers": 9.8,
+        "rendererRSS": 278.3
+      },
+      "active": {
+        "js": 32.3,
+        "buffers": 11,
+        "rendererRSS": 299.1
+      }
+    },
+    {
+      "pass": 1,
+      "kind": "paint",
+      "mode": "open",
+      "count": 10000,
+      "structure": {
+        "objects": 10102,
+        "uniqueCurves": 10000,
+        "linear": 5000,
+        "radial": 5000,
+        "uniqueGradients": 10000,
+        "masks": 0
+      },
+      "firstMs": 1830,
+      "previewMs": 1328,
+      "frames": 14,
+      "gapMs": 247,
+      "phases": {
+        "prepareMs": 913.6,
+        "placementMs": 185,
+        "validationMs": 33,
+        "serializeMs": 14.5,
+        "historyMs": 0.4,
+        "slices": 25,
+        "maxSliceMs": 11,
+        "encodeMs": 111.4,
+        "waitMs": 10.4,
+        "copies": 0,
+        "runs": 0,
+        "longestFrameMs": 169.8,
+        "flushMs": 302.1,
+        "frameMs": 659.3
+      },
+      "worker": {
+        "reused": false,
+        "startupMs": 207,
+        "wasm": 1,
+        "moduleReused": 1,
+        "gradientPlans": 1
+      },
+      "before": {
+        "js": 5.4,
+        "buffers": 9.8,
+        "rendererRSS": 277.3
+      },
+      "active": {
+        "js": 45.3,
+        "buffers": 11,
+        "rendererRSS": 414.4
+      }
+    },
+    {
+      "pass": 1,
+      "kind": "clips",
+      "mode": "open",
+      "count": 10000,
+      "structure": {
+        "objects": 10302,
+        "uniqueCurves": 10000,
+        "linear": 5000,
+        "radial": 5000,
+        "uniqueGradients": 10000,
+        "masks": 100
+      },
+      "firstMs": 2038,
+      "previewMs": 1454,
+      "frames": 15,
+      "gapMs": 263,
+      "phases": {
+        "prepareMs": 1004.8,
+        "placementMs": 206.1,
+        "validationMs": 33.9,
+        "serializeMs": 19.4,
+        "historyMs": 0.6,
+        "slices": 26,
+        "maxSliceMs": 10.4,
+        "encodeMs": 114.2,
+        "waitMs": 7.8,
+        "copies": 0,
+        "runs": 0,
+        "longestFrameMs": 180.2,
+        "flushMs": 334.3,
+        "frameMs": 748.5
+      },
+      "worker": {
+        "reused": false,
+        "startupMs": 209,
+        "wasm": 1,
+        "moduleReused": 1,
+        "gradientPlans": 1
+      },
+      "before": {
+        "js": 5.4,
+        "buffers": 9.8,
+        "rendererRSS": 279
+      },
+      "active": {
+        "js": 45.7,
+        "buffers": 11,
+        "rendererRSS": 419.5
+      }
+    },
+    {
+      "pass": 1,
+      "kind": "clips",
+      "mode": "open",
+      "count": 10000,
+      "structure": {
+        "objects": 10302,
+        "uniqueCurves": 10000,
+        "linear": 5000,
+        "radial": 5000,
+        "uniqueGradients": 10000,
+        "masks": 100
+      },
+      "firstMs": 2556,
+      "previewMs": 1935,
+      "frames": 15,
+      "gapMs": 397,
+      "phases": {
+        "prepareMs": 1377.6,
+        "placementMs": 336.8,
+        "validationMs": 43.8,
+        "serializeMs": 24.3,
+        "historyMs": 66,
+        "slices": 37,
+        "maxSliceMs": 43,
+        "encodeMs": 193.9,
+        "waitMs": 12.3,
+        "copies": 0,
+        "runs": 0,
+        "longestFrameMs": 77.6,
+        "flushMs": 244.1,
+        "frameMs": 671.7
+      },
+      "worker": {
+        "reused": true,
+        "startupMs": 209,
+        "wasm": 1,
+        "moduleReused": 1,
+        "gradientPlans": 1
+      },
+      "before": {
+        "js": 46.7,
+        "buffers": 11,
+        "rendererRSS": 245.8
+      },
+      "active": {
+        "js": 60.7,
+        "buffers": 11,
+        "rendererRSS": 327.3
+      }
+    },
+    {
+      "pass": 1,
+      "kind": "clips",
+      "mode": "paste",
+      "count": 10000,
+      "structure": {
+        "objects": 10301,
+        "uniqueCurves": 10000,
+        "linear": 5000,
+        "radial": 5000,
+        "uniqueGradients": 10000,
+        "masks": 100
+      },
+      "firstMs": 2443,
+      "previewMs": 1677,
+      "frames": 15,
+      "gapMs": 386,
+      "phases": {
+        "prepareMs": 1081,
+        "placementMs": 213.9,
+        "validationMs": 34.5,
+        "serializeMs": 21.3,
+        "historyMs": 25.9,
+        "slices": 30,
+        "maxSliceMs": 12.2,
+        "encodeMs": 123.8,
+        "waitMs": 30.3,
+        "copies": 0,
+        "runs": 0,
+        "longestFrameMs": 268.5,
+        "flushMs": 539.7,
+        "frameMs": 998.6
+      },
+      "worker": {
+        "reused": false,
+        "startupMs": 57,
+        "wasm": 1,
+        "moduleReused": 1,
+        "gradientPlans": 1
+      },
+      "before": {
+        "js": 5.4,
+        "buffers": 9.8,
+        "rendererRSS": 272.6
+      },
+      "active": {
+        "js": 45.6,
+        "buffers": 11,
+        "rendererRSS": 413.5
+      },
+      "afterUndo": {
+        "js": 21.9,
+        "buffers": 9.8,
+        "rendererRSS": 323.1
+      }
+    },
+    {
+      "pass": 2,
+      "kind": "geometry",
+      "mode": "open",
+      "count": 10000,
+      "structure": {
+        "objects": 10102,
+        "uniqueCurves": 10000,
+        "linear": 0,
+        "radial": 0,
+        "uniqueGradients": 0,
+        "masks": 0
+      },
+      "firstMs": 872,
+      "previewMs": 765,
+      "frames": 4,
+      "gapMs": 191,
+      "phases": {
+        "prepareMs": 468.6,
+        "placementMs": 141.2,
+        "validationMs": 31.2,
+        "serializeMs": 9.4,
+        "historyMs": 0.5,
+        "slices": 22,
+        "maxSliceMs": 7.5,
+        "encodeMs": 36.7,
+        "waitMs": 14.7,
+        "copies": 0,
+        "runs": 0,
+        "longestFrameMs": 98.6,
+        "flushMs": 85.8,
+        "frameMs": 201.9
+      },
+      "worker": {
+        "reused": false,
+        "startupMs": 56,
+        "wasm": 1,
+        "moduleReused": 1,
+        "gradientPlans": 0
+      },
+      "before": {
+        "js": 5.4,
+        "buffers": 9.8,
+        "rendererRSS": 274.5
+      },
+      "active": {
+        "js": 32.3,
+        "buffers": 11,
+        "rendererRSS": 379.4
+      }
+    },
+    {
+      "pass": 2,
+      "kind": "paint",
+      "mode": "open",
+      "count": 10000,
+      "structure": {
+        "objects": 10102,
+        "uniqueCurves": 10000,
+        "linear": 5000,
+        "radial": 5000,
+        "uniqueGradients": 10000,
+        "masks": 0
+      },
+      "firstMs": 2013,
+      "previewMs": 1457,
+      "frames": 14,
+      "gapMs": 267,
+      "phases": {
+        "prepareMs": 1035.4,
+        "placementMs": 210.9,
+        "validationMs": 31.7,
+        "serializeMs": 13.6,
+        "historyMs": 0.6,
+        "slices": 29,
+        "maxSliceMs": 11.6,
+        "encodeMs": 124.8,
+        "waitMs": 9,
+        "copies": 0,
+        "runs": 0,
+        "longestFrameMs": 155,
+        "flushMs": 303.3,
+        "frameMs": 693.3
+      },
+      "worker": {
+        "reused": false,
+        "startupMs": 82,
+        "wasm": 1,
+        "moduleReused": 1,
+        "gradientPlans": 1
+      },
+      "before": {
+        "js": 5.4,
+        "buffers": 9.8,
+        "rendererRSS": 279.5
+      },
+      "active": {
+        "js": 45.3,
+        "buffers": 11,
+        "rendererRSS": 417.1
+      }
+    },
+    {
+      "pass": 2,
+      "kind": "clips",
+      "mode": "open",
+      "count": 10000,
+      "structure": {
+        "objects": 10302,
+        "uniqueCurves": 10000,
+        "linear": 5000,
+        "radial": 5000,
+        "uniqueGradients": 10000,
+        "masks": 100
+      },
+      "firstMs": 2532,
+      "previewMs": 1842,
+      "frames": 15,
+      "gapMs": 415,
+      "phases": {
+        "prepareMs": 1162.6,
+        "placementMs": 271.1,
+        "validationMs": 38.8,
+        "serializeMs": 24.6,
+        "historyMs": 0.7,
+        "slices": 33,
+        "maxSliceMs": 17.4,
+        "encodeMs": 150.3,
+        "waitMs": 12.2,
+        "copies": 0,
+        "runs": 0,
+        "longestFrameMs": 328.5,
+        "flushMs": 483.4,
+        "frameMs": 995.4
+      },
+      "worker": {
+        "reused": false,
+        "startupMs": 58,
+        "wasm": 1,
+        "moduleReused": 1,
+        "gradientPlans": 1
+      },
+      "before": {
+        "js": 5.4,
+        "buffers": 9.8,
+        "rendererRSS": 279
+      },
+      "active": {
+        "js": 45.7,
+        "buffers": 11,
+        "rendererRSS": 420.6
+      }
+    },
+    {
+      "pass": 2,
+      "kind": "clips",
+      "mode": "open",
+      "count": 10000,
+      "structure": {
+        "objects": 10302,
+        "uniqueCurves": 10000,
+        "linear": 5000,
+        "radial": 5000,
+        "uniqueGradients": 10000,
+        "masks": 100
+      },
+      "firstMs": 1796,
+      "previewMs": 1314,
+      "frames": 15,
+      "gapMs": 273,
+      "phases": {
+        "prepareMs": 949.6,
+        "placementMs": 222.9,
+        "validationMs": 39.6,
+        "serializeMs": 16.7,
+        "historyMs": 28.1,
+        "slices": 27,
+        "maxSliceMs": 14,
+        "encodeMs": 128.9,
+        "waitMs": 7.6,
+        "copies": 0,
+        "runs": 0,
+        "longestFrameMs": 48.7,
+        "flushMs": 195.2,
+        "frameMs": 514.3
+      },
+      "worker": {
+        "reused": true,
+        "startupMs": 58,
+        "wasm": 1,
+        "moduleReused": 1,
+        "gradientPlans": 1
+      },
+      "before": {
+        "js": 46.7,
+        "buffers": 11,
+        "rendererRSS": 278.3
+      },
+      "active": {
+        "js": 60.7,
+        "buffers": 11,
+        "rendererRSS": 336.3
+      }
+    },
+    {
+      "pass": 2,
+      "kind": "clips",
+      "mode": "paste",
+      "count": 10000,
+      "structure": {
+        "objects": 10301,
+        "uniqueCurves": 10000,
+        "linear": 5000,
+        "radial": 5000,
+        "uniqueGradients": 10000,
+        "masks": 100
+      },
+      "firstMs": 2199,
+      "previewMs": 1579,
+      "frames": 15,
+      "gapMs": 332,
+      "phases": {
+        "prepareMs": 1056.6,
+        "placementMs": 254.3,
+        "validationMs": 29.2,
+        "serializeMs": 16,
+        "historyMs": 20.9,
+        "slices": 32,
+        "maxSliceMs": 16.7,
+        "encodeMs": 132.6,
+        "waitMs": 28.9,
+        "copies": 0,
+        "runs": 0,
+        "longestFrameMs": 171.2,
+        "flushMs": 317.9,
+        "frameMs": 735
+      },
+      "worker": {
+        "reused": false,
+        "startupMs": 54,
+        "wasm": 1,
+        "moduleReused": 1,
+        "gradientPlans": 1
+      },
+      "before": {
+        "js": 5.4,
+        "buffers": 9.8,
+        "rendererRSS": 277.1
+      },
+      "active": {
+        "js": 45.6,
+        "buffers": 11,
+        "rendererRSS": 419.3
+      },
+      "afterUndo": {
+        "js": 21.9,
+        "buffers": 9.8,
+        "rendererRSS": 398
+      }
+    },
+    {
+      "pass": 3,
+      "kind": "geometry",
+      "mode": "open",
+      "count": 10000,
+      "structure": {
+        "objects": 10102,
+        "uniqueCurves": 10000,
+        "linear": 0,
+        "radial": 0,
+        "uniqueGradients": 0,
+        "masks": 0
+      },
+      "firstMs": 956,
+      "previewMs": 764,
+      "frames": 4,
+      "gapMs": 177,
+      "phases": {
+        "prepareMs": 469.3,
+        "placementMs": 123.4,
+        "validationMs": 35,
+        "serializeMs": 8.8,
+        "historyMs": 0.5,
+        "slices": 19,
+        "maxSliceMs": 6.9,
+        "encodeMs": 33.6,
+        "waitMs": 15.6,
+        "copies": 0,
+        "runs": 0,
+        "longestFrameMs": 118.3,
+        "flushMs": 104.2,
+        "frameMs": 296.1
+      },
+      "worker": {
+        "reused": false,
+        "startupMs": 52,
+        "wasm": 1,
+        "moduleReused": 1,
+        "gradientPlans": 0
+      },
+      "before": {
+        "js": 5.4,
+        "buffers": 9.8,
+        "rendererRSS": 276.7
+      },
+      "active": {
+        "js": 32.3,
+        "buffers": 11,
+        "rendererRSS": 380.3
+      }
+    },
+    {
+      "pass": 3,
+      "kind": "paint",
+      "mode": "open",
+      "count": 10000,
+      "structure": {
+        "objects": 10102,
+        "uniqueCurves": 10000,
+        "linear": 5000,
+        "radial": 5000,
+        "uniqueGradients": 10000,
+        "masks": 0
+      },
+      "firstMs": 2404,
+      "previewMs": 1756,
+      "frames": 14,
+      "gapMs": 427,
+      "phases": {
+        "prepareMs": 1065.5,
+        "placementMs": 271.2,
+        "validationMs": 36.7,
+        "serializeMs": 22.4,
+        "historyMs": 7.5,
+        "slices": 35,
+        "maxSliceMs": 23.4,
+        "encodeMs": 141,
+        "waitMs": 14.3,
+        "copies": 0,
+        "runs": 0,
+        "longestFrameMs": 336.5,
+        "flushMs": 480.6,
+        "frameMs": 961.9
+      },
+      "worker": {
+        "reused": false,
+        "startupMs": 232,
+        "wasm": 1,
+        "moduleReused": 1,
+        "gradientPlans": 1
+      },
+      "before": {
+        "js": 5.4,
+        "buffers": 9.8,
+        "rendererRSS": 277
+      },
+      "active": {
+        "js": 45.3,
+        "buffers": 11,
+        "rendererRSS": 348.7
+      }
+    },
+    {
+      "pass": 3,
+      "kind": "clips",
+      "mode": "open",
+      "count": 10000,
+      "structure": {
+        "objects": 10302,
+        "uniqueCurves": 10000,
+        "linear": 5000,
+        "radial": 5000,
+        "uniqueGradients": 10000,
+        "masks": 100
+      },
+      "firstMs": 2260,
+      "previewMs": 1681,
+      "frames": 15,
+      "gapMs": 254,
+      "phases": {
+        "prepareMs": 1237,
+        "placementMs": 206.8,
+        "validationMs": 38.4,
+        "serializeMs": 19.1,
+        "historyMs": 0.4,
+        "slices": 25,
+        "maxSliceMs": 14.6,
+        "encodeMs": 107.8,
+        "waitMs": 9.1,
+        "copies": 0,
+        "runs": 0,
+        "longestFrameMs": 169.6,
+        "flushMs": 320.2,
+        "frameMs": 732
+      },
+      "worker": {
+        "reused": false,
+        "startupMs": 67,
+        "wasm": 1,
+        "moduleReused": 1,
+        "gradientPlans": 1
+      },
+      "before": {
+        "js": 5.4,
+        "buffers": 9.8,
+        "rendererRSS": 283.9
+      },
+      "active": {
+        "js": 45.7,
+        "buffers": 11,
+        "rendererRSS": 423.7
+      }
+    },
+    {
+      "pass": 3,
+      "kind": "clips",
+      "mode": "open",
+      "count": 10000,
+      "structure": {
+        "objects": 10302,
+        "uniqueCurves": 10000,
+        "linear": 5000,
+        "radial": 5000,
+        "uniqueGradients": 10000,
+        "masks": 100
+      },
+      "firstMs": 1728,
+      "previewMs": 1234,
+      "frames": 15,
+      "gapMs": 241,
+      "phases": {
+        "prepareMs": 874.9,
+        "placementMs": 201.5,
+        "validationMs": 44.7,
+        "serializeMs": 20.7,
+        "historyMs": 42.8,
+        "slices": 28,
+        "maxSliceMs": 14.6,
+        "encodeMs": 118.8,
+        "waitMs": 8,
+        "copies": 0,
+        "runs": 0,
+        "longestFrameMs": 66.7,
+        "flushMs": 208.1,
+        "frameMs": 520.1
+      },
+      "worker": {
+        "reused": true,
+        "startupMs": 67,
+        "wasm": 1,
+        "moduleReused": 1,
+        "gradientPlans": 1
+      },
+      "before": {
+        "js": 46.7,
+        "buffers": 11,
+        "rendererRSS": 425.2
+      },
+      "active": {
+        "js": 60.7,
+        "buffers": 11,
+        "rendererRSS": 452.4
+      }
+    },
+    {
+      "pass": 3,
+      "kind": "clips",
+      "mode": "paste",
+      "count": 10000,
+      "structure": {
+        "objects": 10301,
+        "uniqueCurves": 10000,
+        "linear": 5000,
+        "radial": 5000,
+        "uniqueGradients": 10000,
+        "masks": 100
+      },
+      "firstMs": 2649,
+      "previewMs": 1997,
+      "frames": 15,
+      "gapMs": 380,
+      "phases": {
+        "prepareMs": 1365.8,
+        "placementMs": 298.1,
+        "validationMs": 37.8,
+        "serializeMs": 17.8,
+        "historyMs": 27.4,
+        "slices": 33,
+        "maxSliceMs": 21.5,
+        "encodeMs": 171,
+        "waitMs": 40.8,
+        "copies": 0,
+        "runs": 0,
+        "longestFrameMs": 208.1,
+        "flushMs": 388.9,
+        "frameMs": 837.2
+      },
+      "worker": {
+        "reused": false,
+        "startupMs": 66,
+        "wasm": 1,
+        "moduleReused": 1,
+        "gradientPlans": 1
+      },
+      "before": {
+        "js": 5.4,
+        "buffers": 9.8,
+        "rendererRSS": 272.9
+      },
+      "active": {
+        "js": 45.6,
+        "buffers": 11,
+        "rendererRSS": 305.7
+      },
+      "afterUndo": {
+        "js": 21.9,
+        "buffers": 9.8,
+        "rendererRSS": 285.2
+      }
+    }
+  ]
+}

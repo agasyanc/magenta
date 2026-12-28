@@ -1,0 +1,725 @@
+{
+  "environment": {
+    "chrome": "159.0.8154.113",
+    "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version)",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "os": "darwin x64",
+    "cpu": "Intel(R) Core(TM) i5-8259U CPU @ 2.30GHz",
+    "ramMiB": 8192
+  },
+  "drop": {
+    "prevented": true,
+    "objects": 1
+  },
+  "clipboard": {
+    "path": {
+      "prevented": true,
+      "added": 1
+    },
+    "xml": {
+      "prevented": true,
+      "added": 1
+    },
+    "file": {
+      "prevented": true,
+      "added": 1
+    },
+    "oversize": {
+      "prevented": true,
+      "added": 0
+    }
+  },
+  "trials": [
+    {
+      "mode": "open",
+      "count": 1000,
+      "firstMs": 116,
+      "gapMs": 44,
+      "before": {
+        "js": 5.4,
+        "buffers": 9.7,
+        "rendererRSS": 274.1
+      },
+      "active": {
+        "js": 7.7,
+        "buffers": 9.7,
+        "rendererRSS": 286.3
+      }
+    },
+    {
+      "mode": "paste",
+      "count": 1000,
+      "firstMs": 131,
+      "gapMs": 70,
+      "before": {
+        "js": 5.4,
+        "buffers": 9.7,
+        "rendererRSS": 277.6
+      },
+      "active": {
+        "js": 8,
+        "buffers": 9.8,
+        "rendererRSS": 252.8
+      },
+      "afterUndo": {
+        "js": 7.2,
+        "buffers": 9.8,
+        "rendererRSS": 255.7
+      }
+    },
+    {
+      "mode": "open",
+      "count": 10000,
+      "firstMs": 733,
+      "gapMs": 229,
+      "before": {
+        "js": 5.4,
+        "buffers": 9.7,
+        "rendererRSS": 277.6
+      },
+      "active": {
+        "js": 21.5,
+        "buffers": 9.7,
+        "rendererRSS": 315.7
+      }
+    },
+    {
+      "mode": "paste",
+      "count": 10000,
+      "firstMs": 902,
+      "gapMs": 280,
+      "before": {
+        "js": 5.4,
+        "buffers": 9.7,
+        "rendererRSS": 276.4
+      },
+      "active": {
+        "js": 25.4,
+        "buffers": 10.3,
+        "rendererRSS": 321
+      },
+      "afterUndo": {
+        "js": 15.1,
+        "buffers": 10.3,
+        "rendererRSS": 312.6
+      }
+    },
+    {
+      "mode": "open",
+      "count": 1000,
+      "firstMs": 110,
+      "gapMs": 77,
+      "before": {
+        "js": 5.4,
+        "buffers": 9.7,
+        "rendererRSS": 278.6
+      },
+      "active": {
+        "js": 7.7,
+        "buffers": 9.7,
+        "rendererRSS": 289
+      }
+    },
+    {
+      "mode": "paste",
+      "count": 1000,
+      "firstMs": 126,
+      "gapMs": 94,
+      "before": {
+        "js": 5.4,
+        "buffers": 9.7,
+        "rendererRSS": 276.1
+      },
+      "active": {
+        "js": 8,
+        "buffers": 9.8,
+        "rendererRSS": 287.7
+      },
+      "afterUndo": {
+        "js": 7.2,
+        "buffers": 9.8,
+        "rendererRSS": 290.2
+      }
+    },
+    {
+      "mode": "open",
+      "count": 10000,
+      "firstMs": 791,
+      "gapMs": 209,
+      "before": {
+        "js": 5.4,
+        "buffers": 9.7,
+        "rendererRSS": 280.6
+      },
+      "active": {
+        "js": 21.5,
+        "buffers": 9.7,
+        "rendererRSS": 321
+      }
+    },
+    {
+      "mode": "paste",
+      "count": 10000,
+      "firstMs": 903,
+      "gapMs": 264,
+      "before": {
+        "js": 5.4,
+        "buffers": 9.7,
+        "rendererRSS": 281.9
+      },
+      "active": {
+        "js": 25.4,
+        "buffers": 10.3,
+        "rendererRSS": 325.3
+      },
+      "afterUndo": {
+        "js": 15.1,
+        "buffers": 10.3,
+        "rendererRSS": 317.1
+      }
+    },
+    {
+      "mode": "open",
+      "count": 1000,
+      "firstMs": 109,
+      "gapMs": 76,
+      "before": {
+        "js": 5.4,
+        "buffers": 9.7,
+        "rendererRSS": 276.4
+      },
+      "active": {
+        "js": 7.7,
+        "buffers": 9.7,
+        "rendererRSS": 287.1
+      }
+    },
+    {
+      "mode": "paste",
+      "count": 1000,
+      "firstMs": 171,
+      "gapMs": 106,
+      "before": {
+        "js": 5.4,
+        "buffers": 9.7,
+        "rendererRSS": 271
+      },
+      "active": {
+        "js": 8.2,
+        "buffers": 9.8,
+        "rendererRSS": 284.2
+      },
+      "afterUndo": {
+        "js": 7.3,
+        "buffers": 9.8,
+        "rendererRSS": 286.4
+      }
+    },
+    {
+      "mode": "open",
+      "count": 10000,
+      "firstMs": 741,
+      "gapMs": 229,
+      "before": {
+        "js": 5.4,
+        "buffers": 9.7,
+        "rendererRSS": 278.2
+      },
+      "active": {
+        "js": 21.5,
+        "buffers": 9.7,
+        "rendererRSS": 317.4
+      }
+    },
+    {
+      "mode": "paste",
+      "count": 10000,
+      "firstMs": 1009,
+      "gapMs": 261,
+      "before": {
+        "js": 5.4,
+        "buffers": 9.7,
+        "rendererRSS": 274.9
+      },
+      "active": {
+        "js": 25.4,
+        "buffers": 10.3,
+        "rendererRSS": 318.3
+      },
+      "afterUndo": {
+        "js": 15.1,
+        "buffers": 10.3,
+        "rendererRSS": 310.2
+      }
+    }
+  ],
+  "repeated": [
+    {
+      "mode": "paste",
+      "count": 10000,
+      "firstMs": 780,
+      "gapMs": 245,
+      "before": {
+        "js": 5.4,
+        "buffers": 9.7,
+        "rendererRSS": 279.4
+      },
+      "active": {
+        "js": 25.4,
+        "buffers": 10.3,
+        "rendererRSS": 320.8
+      },
+      "afterUndo": {
+        "js": 15.1,
+        "buffers": 10.3,
+        "rendererRSS": 312.1
+      }
+    },
+    {
+      "mode": "paste",
+      "count": 10000,
+      "firstMs": 704,
+      "gapMs": 232,
+      "before": {
+        "js": 15.1,
+        "buffers": 10.3,
+        "rendererRSS": 312.1
+      },
+      "active": {
+        "js": 25.7,
+        "buffers": 10.3,
+        "rendererRSS": 327.6
+      },
+      "afterUndo": {
+        "js": 15.3,
+        "buffers": 10.3,
+        "rendererRSS": 317.5
+      }
+    },
+    {
+      "mode": "paste",
+      "count": 10000,
+      "firstMs": 699,
+      "gapMs": 224,
+      "before": {
+        "js": 15.3,
+        "buffers": 10.3,
+        "rendererRSS": 317.5
+      },
+      "active": {
+        "js": 25.8,
+        "buffers": 10.3,
+        "rendererRSS": 329.9
+      },
+      "afterUndo": {
+        "js": 15.4,
+        "buffers": 10.3,
+        "rendererRSS": 319.2
+      }
+    },
+    {
+      "mode": "paste",
+      "count": 10000,
+      "firstMs": 666,
+      "gapMs": 182,
+      "before": {
+        "js": 15.4,
+        "buffers": 10.3,
+        "rendererRSS": 319.3
+      },
+      "active": {
+        "js": 25.9,
+        "buffers": 10.3,
+        "rendererRSS": 331.4
+      },
+      "afterUndo": {
+        "js": 15.4,
+        "buffers": 10.3,
+        "rendererRSS": 319.7
+      }
+    },
+    {
+      "mode": "paste",
+      "count": 10000,
+      "firstMs": 684,
+      "gapMs": 195,
+      "before": {
+        "js": 15.4,
+        "buffers": 10.3,
+        "rendererRSS": 319.7
+      },
+      "active": {
+        "js": 26,
+        "buffers": 10.3,
+        "rendererRSS": 331.3
+      },
+      "afterUndo": {
+        "js": 15.6,
+        "buffers": 10.3,
+        "rendererRSS": 320.6
+      }
+    }
+  ],
+  "rows": [
+    {
+      "name": "control",
+      "pasteShapes": 1,
+      "types": [
+        "frame",
+        "vector"
+      ],
+      "styled": 0,
+      "assets": 0,
+      "bounds": [
+        -80,
+        -48,
+        160,
+        96
+      ],
+      "changedPct": 0,
+      "alphaPct": 0
+    },
+    {
+      "name": "compound",
+      "pasteShapes": 1,
+      "types": [
+        "frame",
+        "vector"
+      ],
+      "styled": 0,
+      "assets": 0,
+      "bounds": [
+        -80,
+        -48,
+        160,
+        96
+      ],
+      "changedPct": 0,
+      "alphaPct": 0
+    },
+    {
+      "name": "nested",
+      "pasteShapes": 3,
+      "types": [
+        "frame",
+        "group",
+        "group",
+        "vector"
+      ],
+      "styled": 0,
+      "assets": 0,
+      "bounds": [
+        -80,
+        -48,
+        160,
+        96
+      ],
+      "changedPct": 0,
+      "alphaPct": 0
+    },
+    {
+      "name": "viewport",
+      "pasteShapes": 1,
+      "types": [
+        "frame",
+        "vector"
+      ],
+      "styled": 0,
+      "assets": 0,
+      "bounds": [
+        -80,
+        -48,
+        160,
+        96
+      ],
+      "changedPct": 0,
+      "alphaPct": 0
+    },
+    {
+      "name": "padding",
+      "pasteShapes": 1,
+      "types": [
+        "frame",
+        "vector"
+      ],
+      "styled": 0,
+      "assets": 0,
+      "bounds": [
+        -80,
+        -48,
+        160,
+        96
+      ],
+      "changedPct": 0,
+      "alphaPct": 0
+    },
+    {
+      "name": "rounded",
+      "pasteShapes": 1,
+      "types": [
+        "frame",
+        "vector"
+      ],
+      "styled": 0,
+      "assets": 0,
+      "bounds": [
+        -80,
+        -48,
+        160,
+        96
+      ],
+      "changedPct": 5.13,
+      "alphaPct": 5.13
+    },
+    {
+      "name": "inherited",
+      "pasteShapes": 2,
+      "types": [
+        "frame",
+        "group",
+        "vector"
+      ],
+      "styled": 0,
+      "assets": 0,
+      "bounds": [
+        -80,
+        -48,
+        160,
+        96
+      ],
+      "changedPct": 60,
+      "alphaPct": 60
+    },
+    {
+      "name": "stroke",
+      "pasteShapes": 1,
+      "types": [
+        "frame",
+        "vector"
+      ],
+      "styled": 0,
+      "assets": 0,
+      "bounds": [
+        -80,
+        -48,
+        160,
+        96
+      ],
+      "changedPct": 9.06,
+      "alphaPct": 1.99
+    },
+    {
+      "name": "gradient",
+      "pasteShapes": 1,
+      "types": [
+        "frame",
+        "vector"
+      ],
+      "styled": 0,
+      "assets": 0,
+      "bounds": [
+        -80,
+        -48,
+        160,
+        96
+      ],
+      "changedPct": 60,
+      "alphaPct": 0
+    },
+    {
+      "name": "clip",
+      "pasteShapes": 1,
+      "types": [
+        "frame",
+        "vector"
+      ],
+      "styled": 0,
+      "assets": 0,
+      "bounds": [
+        -80,
+        -48,
+        160,
+        96
+      ],
+      "changedPct": 39.87,
+      "alphaPct": 39.87
+    },
+    {
+      "name": "reuse",
+      "pasteShapes": 3,
+      "types": [
+        "frame",
+        "group",
+        "group",
+        "vector"
+      ],
+      "styled": 0,
+      "assets": 0,
+      "bounds": [
+        -80,
+        -48,
+        160,
+        96
+      ],
+      "changedPct": 0,
+      "alphaPct": 0
+    },
+    {
+      "name": "text",
+      "pasteShapes": 0,
+      "error": "No supported SVG geometry found."
+    },
+    {
+      "name": "hidden",
+      "pasteShapes": 2,
+      "types": [
+        "frame",
+        "vector",
+        "vector"
+      ],
+      "styled": 0,
+      "assets": 0,
+      "bounds": [
+        -80,
+        -48,
+        160,
+        96
+      ],
+      "changedPct": 0,
+      "alphaPct": 0
+    },
+    {
+      "name": "image",
+      "pasteShapes": 0,
+      "error": "No supported SVG geometry found."
+    },
+    {
+      "name": "mixed",
+      "pasteShapes": 1,
+      "types": [
+        "frame",
+        "vector"
+      ],
+      "styled": 0,
+      "assets": 0,
+      "bounds": [
+        -80,
+        -48,
+        160,
+        96
+      ],
+      "changedPct": 8.03,
+      "alphaPct": 0
+    },
+    {
+      "name": "magentaPaint",
+      "pasteShapes": 1,
+      "types": [
+        "frame",
+        "vector"
+      ],
+      "styled": 1,
+      "assets": 0,
+      "bounds": [
+        -80,
+        -48,
+        160,
+        96
+      ],
+      "changedPct": 0,
+      "alphaPct": 0
+    },
+    {
+      "name": "magentaMixed",
+      "pasteShapes": 6,
+      "types": [
+        "frame",
+        "vector",
+        "vector",
+        "vector",
+        "vector",
+        "vector",
+        "vector"
+      ],
+      "styled": 1,
+      "assets": 0,
+      "bounds": [
+        -80,
+        -48,
+        160,
+        96
+      ],
+      "changedPct": 6.67,
+      "alphaPct": 0
+    }
+  ],
+  "timings": [
+    {
+      "bytes": 26784,
+      "runs": [
+        {
+          "shapes": 1000,
+          "objects": 1000,
+          "prepareMs": 61.1,
+          "serializeMs": 6.6,
+          "readMs": 48.8,
+          "reparseMs": 9.8,
+          "jsonBytes": 487645
+        },
+        {
+          "shapes": 1000,
+          "objects": 1000,
+          "prepareMs": 44.5,
+          "serializeMs": 5,
+          "readMs": 47.1,
+          "reparseMs": 7.7,
+          "jsonBytes": 487645
+        },
+        {
+          "shapes": 1000,
+          "objects": 1000,
+          "prepareMs": 40,
+          "serializeMs": 5.3,
+          "readMs": 49.5,
+          "reparseMs": 7,
+          "jsonBytes": 487645
+        }
+      ]
+    },
+    {
+      "bytes": 277094,
+      "runs": [
+        {
+          "shapes": 10000,
+          "objects": 10000,
+          "prepareMs": 523.8,
+          "serializeMs": 56.4,
+          "readMs": 599.5,
+          "reparseMs": 55.8,
+          "jsonBytes": 4837685
+        },
+        {
+          "shapes": 10000,
+          "objects": 10000,
+          "prepareMs": 557.5,
+          "serializeMs": 57.2,
+          "readMs": 534.9,
+          "reparseMs": 55.8,
+          "jsonBytes": 4837685
+        },
+        {
+          "shapes": 10000,
+          "objects": 10000,
+          "prepareMs": 497.6,
+          "serializeMs": 56.3,
+          "readMs": 501.5,
+          "reparseMs": 69.7,
+          "jsonBytes": 4837685
+        }
+      ]
+    }
+  ]
+}

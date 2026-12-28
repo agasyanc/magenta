@@ -3,8 +3,6 @@ import { Point, snapDirection } from "@agasyanc/palka/geometry"
 import { LinearGradient, RadialGradient, ConicGradient, SolidPaint, type Paint, type PaintPoint } from "@agasyanc/palka/paint"
 import type { CanvasKit } from "canvaskit-wasm"
 import type { Shape } from "./geometry"
-import { shapeKnots } from "./knots"
-import { bounds } from "./selection"
 
 export type Ramp = LinearGradient | RadialGradient | ConicGradient
 export type PaintKind = "solid" | Ramp["kind"]
@@ -32,7 +30,9 @@ export function switchPaint(paint: Paint, kind: PaintKind, selected?: string, sh
 export function encodeGradient(paint: Ramp) {
   const stops = paint.stops.map(({ id,offset,color }) => ({ id,offset,color:color.toRgbaString() }))
   if (paint.kind === "linear") return { kind: paint.kind, start: paint.start, end: paint.end, stops } as const
-  if (paint.kind === "radial") return { kind: paint.kind, center: paint.center, radius: paint.radius, stops } as const
+  if (paint.kind === "radial") return { kind: paint.kind, center: paint.center, radius: paint.radius, stops,
+    ...(paint.transform.is_identity() ? {} : {transform:paint.transform.toJSON()}),
+    ...(paint.focal.x===paint.center.x && paint.focal.y===paint.center.y ? {} : {focal:paint.focal}) } as const
   return { kind: paint.kind, center: paint.center, angle: paint.angle, stops } as const
 }
 
@@ -42,7 +42,7 @@ export function decodeGradient(data: ReturnType<typeof encodeGradient>, readColo
     return { id,offset,color:readColor(color) }
   })
   if (data.kind === "linear") return new LinearGradient({ start:data.start,end:data.end,stops })
-  if (data.kind === "radial" && data.radius > 0) return new RadialGradient({ center:data.center,radius:data.radius,stops })
+  if (data.kind === "radial" && data.radius > 0) return new RadialGradient({ center:data.center,radius:data.radius,stops,focal:data.focal,transform:data.transform })
   if (data.kind === "conic") return new ConicGradient({ center:data.center,angle:data.angle,stops })
   throw new Error("Invalid gradient")
 }
@@ -61,9 +61,18 @@ export function sample(ramp: Ramp, offset: number) {
 
 // Store handles relative to the shape. Give horizontal/vertical paths and brush dots a usable frame.
 export function gradientFrame(shape: Shape, width = 1) {
-  const rect = bounds(shapeKnots(shape).map(n => n.p))
-  const w = rect.width || width, h = rect.height || width
-  const x = rect.center.x-w/2, y = rect.center.y-h/2
+  // Include absolute control positions without materializing editor handles.
+  let l=Infinity,t=Infinity,r=-Infinity,b=-Infinity
+  function include(x:number,y:number){
+    l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y)
+  }
+  for(const path of shape.paths) for(const {p,left,right} of path.nodes){
+    include(p.x,p.y)
+    if(left) include(p.x+left.x,p.y+left.y)
+    if(right) include(p.x+right.x,p.y+right.y)
+  }
+  const w=r-l || width,h=b-t || width
+  const x=l+(r-l)/2-w/2,y=t+(b-t)/2-h/2
   return { x,y,w,h, scale: Math.max(w,h),
     world: (p: PaintPoint) => new Point(x+p.x*w,y+p.y*h),
     local: (p: Point) => ({x:(p.x-x)/w,y:(p.y-y)/h}) }
@@ -86,20 +95,48 @@ export function moveHandle(ramp: Ramp, frame: Frame, start: boolean, to: Point, 
     if (fixed.distance(p) < 1e-5) return ramp
     return ramp.with(start ? {start:frame.local(p)} : {end:frame.local(p)})
   }
-  if (start) return ramp.with({center:frame.local(to)})
-  if (ramp.kind === "radial") return ramp.with({radius: Math.max(1e-5,a.distance(to)/frame.scale)})
+  if (start) {
+    const center=frame.local(to)
+    if(ramp.kind==="radial") return ramp.with({center,focal:{
+      x:center.x+(ramp.focal.x-ramp.center.x),y:center.y+(ramp.focal.y-ramp.center.y)}})
+    return ramp.with({center})
+  }
+  if (ramp.kind === "radial") {
+    const radius=Math.max(1e-5,a.distance(to)/frame.scale)
+    const focal=frame.world(ramp.focal).subtract(a).multiply(radius/ramp.radius)
+    return ramp.with({radius,focal:frame.local(a.add(focal))})
+  }
   const angle = to.subtract(a).angle()
   return ramp.with({angle:shift ? Math.round(angle*4/Math.PI)*Math.PI/4 : angle})
 }
 
+// Imported ellipses store the residual linear map about the editable center.
+export function radialMap(ramp:RadialGradient,center:Point){
+  const {a,b,c,d}=ramp.transform
+  return [a,c,center.x-a*center.x-c*center.y,b,d,center.y-b*center.x-d*center.y,0,0,1]
+}
+
+// Shared immutable stops can serve thousands of distinct gradient axes.
+// Keep one palette per kit, never a shader or a native object per gradient.
+type Palette={stops:Ramp["stops"],colors:Float32Array[],offsets:number[]}
+const palettes=new WeakMap<CanvasKit,Palette>()
 export function shader(kit: CanvasKit, ramp: Ramp, frame: Frame) {
-  const stops = ramp.orderedStops()
-  const colors = stops.map(s => kit.Color(...s.color.toArray()))
-  const offsets = stops.map(s => s.offset)
+  const stops=ramp.orderedStops()
+  let cached=palettes.get(kit)
+  if(!cached || cached.stops.length!==stops.length || !stops.every((stop,i)=>cached!.stops[i]===stop)){
+    cached={stops,colors:stops.map(s=>kit.Color(...s.color.toArray())),offsets:stops.map(s=>s.offset)}
+    palettes.set(kit,cached)
+  }
+  const {colors,offsets}=cached
   const {a,b} = axis(ramp,frame)
   const clamp = kit.TileMode.Clamp
   if (ramp.kind === "linear") return kit.Shader.MakeLinearGradient([a.x,a.y],[b.x,b.y],colors,offsets,clamp)
-  if (ramp.kind === "radial") return kit.Shader.MakeRadialGradient([a.x,a.y],a.distance(b),colors,offsets,clamp)
+  if (ramp.kind === "radial") {
+    const f=frame.world(ramp.focal)
+    const matrix=ramp.transform.is_identity() ? undefined : radialMap(ramp,a)
+    if(!a.equals(f)) return kit.Shader.MakeTwoPointConicalGradient([f.x,f.y],0,[a.x,a.y],a.distance(b),colors,offsets,clamp,matrix)
+    return kit.Shader.MakeRadialGradient([a.x,a.y],a.distance(b),colors,offsets,clamp,matrix)
+  }
   return kit.Shader.MakeSweepGradient(a.x,a.y,colors,offsets,clamp,kit.Matrix.rotated(ramp.angle,a.x,a.y))
 }
 
@@ -110,8 +147,16 @@ export function svgGradient(kit: CanvasKit, ramp: Ramp, frame: Frame, pad: numbe
   const ref = `url(#${id})`
   if (ramp.kind !== "conic") {
     const tag = ramp.kind + "Gradient"
-    const coords = ramp.kind === "linear" ? `x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"` :
+    let coords = ramp.kind === "linear" ? `x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"` :
       `cx="${a.x}" cy="${a.y}" r="${a.distance(b)}"`
+    if(ramp.kind==="radial"){
+      const f=frame.world(ramp.focal)
+      if(!a.equals(f)) coords+=` fx="${f.x}" fy="${f.y}"`
+      if(!ramp.transform.is_identity()){
+        const [xx,xy,tx,yx,yy,ty]=radialMap(ramp,a)
+        coords+=` gradientTransform="matrix(${xx} ${yx} ${xy} ${yy} ${tx} ${ty})"`
+      }
+    }
     const stops = ramp.orderedStops().map(({offset,color}) =>
       `<stop offset="${offset}" stop-color="${color.toHexString()}" stop-opacity="${color.alpha}"/>`).join("")
     return { ref, def:`<defs><${tag} id="${id}" gradientUnits="userSpaceOnUse" ${coords}>${stops}</${tag}></defs>` }

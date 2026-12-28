@@ -49,7 +49,9 @@ Personal server on a temporary loopback port and uses a disposable SQLite
 database and browser profiles. It deliberately crashes test tabs and
 simulates connection loss. The test only changes connectivity in its own
 browser contexts. A browser restart reuses the temporary profile to check
-persistence across launches. See the [scenarios](test/browser/recovery.mjs).
+persistence across launches. SVG cases exercise offline native and package
+downloads, placement, image reuse, recovery in a second loaded tab and
+reconnection with distinct queued and draft revisions. See the [scenarios](test/browser/recovery.mjs).
 
 ### Live editing
 
@@ -204,8 +206,8 @@ Run `ruby script/workspace_benchmark.rb` for two consecutive image series
 in the same installation. It verifies both histories after restoring the
 backup and checks reuse by additional documents. Add `--browser` to restore
 version 57 in the current editor and open its export offline in the
-`v0.1.0-alpha.8`, `v0.1.0-alpha.7`, `v0.1.0-alpha.5`, `v0.1.0-alpha.4` and
-`v0.1.0-alpha.2` editors. This requires Chrome, all five release
+`v0.1.0-alpha.9`, `v0.1.0-alpha.8`, `v0.1.0-alpha.7`, `v0.1.0-alpha.5`,
+`v0.1.0-alpha.4` and `v0.1.0-alpha.2` editors. This requires Chrome, all six release
 tags, Ruby gems for the lockfiles and installed JavaScript dependencies. All checkouts
 build their own bundles. The benchmark writes JSON to stdout and browser
 test output to stderr.
@@ -244,7 +246,8 @@ in a ZIP of 100 frames at two scales. It forces a JPEG encoder failure
 after the first archive entry, checks a retry with a changed selection
 and waits for the worker to close after each download.
 The [pixel comparison](docs/alpha-9-exports.md#frame-export-fidelity)
-checks 112 decoded exports against editor draws and saves a 1× comparison
+checks 128 decoded exports against editor draws, including an imported SVG
+with object opacity and a transformed radial gradient. It saves a 1× comparison
 sheet and raw measurements under `tmp/`.
 
 Run `bin/check-export-team` to check a remote edit during JPEG encoding,
@@ -252,7 +255,71 @@ re-rendering from the same snapshot, server revisions and author-specific
 Undo/Redo. Run `bin/check-recovery` for offline export with separate queued
 and draft revisions, including crash recovery and subsequent sync.
 
+Run `bin/check-svg-import` for editable SVG opening, placement, clipboard,
+drop, cancellation, texture reuse, point editing and Undo/Redo in Chrome.
+The cancellation test holds a real geometry batch, verifies worker shutdown
+through Cancel and Escape and restarts the import offline.
+This also checks SVG style inheritance, stroke settings, gradient stop
+and handle edits, image deduplication, text edits, clipping masks and native
+save and reopen.
+
+Run `bin/check-svg-resilience` for real artwork, rendering differences,
+resource limits and external requests. Run `bin/check-svg-team` for imports,
+concurrent edits, Undo/Redo and a role change in a shared document.
+See [fixtures and measurements](docs/alpha-10-svg-import.md#resilience-and-shared-editing).
+
 ### Editor performance
+
+Run `bin/check-performance --svg-import` separately from other browser tests
+for the [SVG import baseline](docs/alpha-10-svg-import.md). Chrome checks
+file open, clipboard and drop, renders a comparison sheet and times grids
+of 1,000 and 10,000 paths. It verifies object counts and samples memory
+after GC. One tab opens 20 large SVGs then evicts them from history with
+105 small edits. Another tab performs ten large paste and Undo cycles.
+For each cubic fixture (1,000 and 10,000 paths), three fresh tabs open the
+drawing twice. Check that straight grids skip worker WASM initialization
+and each pair of curved imports shares one worker instance of CanvasKit
+using the editor's compiled module. Frame preparation is included in
+`placementMs`. The `slices` and `maxSliceMs` fields measure its individual
+batches. For staged checkpoints, `encodeMs` is part of placement and
+`serializeMs` measures final assembly during commit. The `copies` and
+`runs` counters report repeated shapes and texture strip draws. These
+are application calls, not driver-level GPU measurements.
+See `tmp/performance-svg-import.json` and `tmp/svg-import.png`.
+Use `CHECK_SVG_PROFILE=1 bin/check-performance --svg-import` for fresh
+[phase timings](docs/alpha-10-svg-import.md#import-phase-timings) only.
+This skips repeated imports and the comparison sheet.
+The visual probes report compatibility gaps without requiring future
+versions to reproduce them. Only use trusted fixtures in the image decoder.
+
+Run `bin/check-performance --svg-complex` for the
+[10,000 unique curves benchmark](docs/alpha-10-svg-import.md#unique-curves-and-gradient-clipping).
+The suite compares identical geometry with solid fill, gradient fills and
+strokes, then group clipping. It verifies the downloaded object structure,
+worker reuse, paste and Undo. Results go to `tmp/performance-svg-complex.json`.
+Compare `previewMs` (first submitted portion) and `firstMs` (complete
+submission, retained for comparison with single-frame reports). The
+`frameMs` and `flushMs` fields sum all `frames` in the capture.
+`longestFrameMs` measures the slowest individual draw including flush.
+The timer runs through the final submission. For the
+[worker XML parser](docs/alpha-10-svg-import.md#worker-xml-parsing),
+`xmlMs` measures XML parsing and dispatch in the worker. Older pipeline
+reports measured synchronous DOMParser time here. `xmlChunks` counts
+messages and `maxXmlSliceMs` measures the longest main-thread assembly
+callback. `waitWorkerMs` counts time blocked on geometry replies. These
+intervals are already included in `prepareMs`. Check `prefetched`
+for raw command matches, `overlapped` for batches submitted before assembly
+of the previous reply and `preloaded` for native paths reused at placement.
+For [adaptive drawing](docs/alpha-10-svg-import.md#shader-warmup-and-adaptive-drawing),
+`warmups` counts scratch submissions. `warmMs` includes them all and
+`maxWarmMs` records the slowest. These costs already contribute to end-to-end
+time. `previewFrameMs` includes `previewFlushMs`. `maxBatches` reports
+the most drawing batches combined in one submitted frame.
+Run `bin/check-svg-import`
+for pixel equivalence and Undo during progressive drawing.
+Run `CHECK_SVG_PROFILE=1 bin/check-performance --svg-complex` separately to
+open the clipped fixture first in a new Chrome process. This writes
+`tmp/performance-svg-complex-first.json`.
 
 Run `bin/check-performance --exports` for the [SVG and PNG baseline](docs/alpha-9-exports.md).
 Chrome exercises the menu commands without changing the system clipboard.
@@ -431,15 +498,17 @@ temporary checkout. Save timings and original sizes describe alpha.2.
 Backup, upload and restore measurements describe the migrated installation.
 
 
-From the repository root with the `v0.1.0-alpha.8` tag available, run
-`ruby test/upgrade_personal.rb --alpha8` with the project gems and npm dependencies installed and
-`node test/upgrade.mjs --alpha8` with the Docker prerequisites above. The first
+From the repository root with the `v0.1.0-alpha.9` tag available, run
+`ruby test/upgrade_personal.rb --alpha9` with the project gems and npm dependencies installed and
+`node test/upgrade.mjs --alpha9` with the Docker prerequisites above. The first
 check uses isolated local Rails checkouts. The second builds the tagged
 source and current checkout with the same Dockerfile, then tests HTTP
 access, variable-width saves and recovery across three temporary Compose
 projects. Both checks import the reference package, save a native document
-with two image IDs sharing one PNG and check it again after recovery.
+with two image IDs sharing one PNG, object opacity and a transformed radial
+gradient, and check it again after recovery.
 The Personal check also exchanges packages with the tagged codec and
-restores standalone backups from both versions. Both scripts remove their own test data on exit. See the
-[upgrade guide](docs/alpha-9-upgrade.md) for the manual procedure.
-Use `--alpha7` for alpha.7, `--alpha6` for alpha.6, `--alpha5` for alpha.5, `--alpha4` for alpha.4, `--alpha3` for alpha.3, omit the flag for alpha.2 or pass `--alpha1` for alpha.1.
+reports paint fields lost on an older save. It restores standalone backups
+from both versions. Both scripts remove their own test data on exit. See the
+[upgrade guide](docs/alpha-10-upgrade.md) for the manual procedure.
+Use `--alpha8` for alpha.8, `--alpha7` for alpha.7, `--alpha6` for alpha.6, `--alpha5` for alpha.5, `--alpha4` for alpha.4, `--alpha3` for alpha.3, omit the flag for alpha.2 or pass `--alpha1` for alpha.1.

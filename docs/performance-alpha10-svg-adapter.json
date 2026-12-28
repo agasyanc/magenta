@@ -1,0 +1,693 @@
+{
+  "environment": {
+    "chrome": "159.0.8154.113",
+    "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version)",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "os": "darwin x64",
+    "cpu": "Intel(R) Core(TM) i5-8259U CPU @ 2.30GHz",
+    "ramMiB": 8192
+  },
+  "drop": {
+    "prevented": true,
+    "objects": 1
+  },
+  "clipboard": {
+    "path": {
+      "prevented": true,
+      "added": 1
+    },
+    "xml": {
+      "prevented": true,
+      "added": 1
+    },
+    "file": {
+      "prevented": true,
+      "added": 1
+    },
+    "oversize": {
+      "prevented": true,
+      "added": 0
+    }
+  },
+  "trials": [
+    {
+      "mode": "open",
+      "count": 1000,
+      "firstMs": 125,
+      "gapMs": 95,
+      "before": {
+        "js": 5.4,
+        "buffers": 9.7,
+        "rendererRSS": 277.3
+      },
+      "active": {
+        "js": 7.5,
+        "buffers": 9.8,
+        "rendererRSS": 289.2
+      }
+    },
+    {
+      "mode": "paste",
+      "count": 1000,
+      "firstMs": 177,
+      "gapMs": 149,
+      "before": {
+        "js": 5.4,
+        "buffers": 9.7,
+        "rendererRSS": 276
+      },
+      "active": {
+        "js": 7.9,
+        "buffers": 9.9,
+        "rendererRSS": 296.6
+      },
+      "afterUndo": {
+        "js": 6.8,
+        "buffers": 9.8,
+        "rendererRSS": 299
+      }
+    },
+    {
+      "mode": "open",
+      "count": 10000,
+      "firstMs": 705,
+      "gapMs": 226,
+      "before": {
+        "js": 5.4,
+        "buffers": 9.7,
+        "rendererRSS": 278.1
+      },
+      "active": {
+        "js": 20.5,
+        "buffers": 10.9,
+        "rendererRSS": 324.7
+      }
+    },
+    {
+      "mode": "paste",
+      "count": 10000,
+      "firstMs": 853,
+      "gapMs": 367,
+      "before": {
+        "js": 5.4,
+        "buffers": 9.7,
+        "rendererRSS": 274
+      },
+      "active": {
+        "js": 24.8,
+        "buffers": 11.5,
+        "rendererRSS": 331.5
+      },
+      "afterUndo": {
+        "js": 10.4,
+        "buffers": 10.3,
+        "rendererRSS": 319.8
+      }
+    },
+    {
+      "mode": "open",
+      "count": 1000,
+      "firstMs": 124,
+      "gapMs": 93,
+      "before": {
+        "js": 5.4,
+        "buffers": 9.7,
+        "rendererRSS": 278.5
+      },
+      "active": {
+        "js": 7.5,
+        "buffers": 9.8,
+        "rendererRSS": 290.3
+      }
+    },
+    {
+      "mode": "paste",
+      "count": 1000,
+      "firstMs": 171,
+      "gapMs": 143,
+      "before": {
+        "js": 5.4,
+        "buffers": 9.7,
+        "rendererRSS": 278.2
+      },
+      "active": {
+        "js": 7.9,
+        "buffers": 9.9,
+        "rendererRSS": 296.7
+      },
+      "afterUndo": {
+        "js": 7,
+        "buffers": 9.8,
+        "rendererRSS": 299.1
+      }
+    },
+    {
+      "mode": "open",
+      "count": 10000,
+      "firstMs": 638,
+      "gapMs": 228,
+      "before": {
+        "js": 5.4,
+        "buffers": 9.7,
+        "rendererRSS": 276.1
+      },
+      "active": {
+        "js": 20.5,
+        "buffers": 10.9,
+        "rendererRSS": 323.9
+      }
+    },
+    {
+      "mode": "paste",
+      "count": 10000,
+      "firstMs": 855,
+      "gapMs": 378,
+      "before": {
+        "js": 5.4,
+        "buffers": 9.7,
+        "rendererRSS": 278.7
+      },
+      "active": {
+        "js": 24.8,
+        "buffers": 11.5,
+        "rendererRSS": 337
+      },
+      "afterUndo": {
+        "js": 10.4,
+        "buffers": 10.3,
+        "rendererRSS": 325.4
+      }
+    },
+    {
+      "mode": "open",
+      "count": 1000,
+      "firstMs": 127,
+      "gapMs": 96,
+      "before": {
+        "js": 5.4,
+        "buffers": 9.7,
+        "rendererRSS": 280.3
+      },
+      "active": {
+        "js": 7.5,
+        "buffers": 9.8,
+        "rendererRSS": 292
+      }
+    },
+    {
+      "mode": "paste",
+      "count": 1000,
+      "firstMs": 234,
+      "gapMs": 207,
+      "before": {
+        "js": 5.4,
+        "buffers": 9.7,
+        "rendererRSS": 278.2
+      },
+      "active": {
+        "js": 7.9,
+        "buffers": 9.9,
+        "rendererRSS": 296.7
+      },
+      "afterUndo": {
+        "js": 6.9,
+        "buffers": 9.8,
+        "rendererRSS": 299
+      }
+    },
+    {
+      "mode": "open",
+      "count": 10000,
+      "firstMs": 744,
+      "gapMs": 262,
+      "before": {
+        "js": 5.4,
+        "buffers": 9.7,
+        "rendererRSS": 274.2
+      },
+      "active": {
+        "js": 20.5,
+        "buffers": 10.9,
+        "rendererRSS": 315.9
+      }
+    },
+    {
+      "mode": "paste",
+      "count": 10000,
+      "firstMs": 821,
+      "gapMs": 371,
+      "before": {
+        "js": 5.4,
+        "buffers": 9.7,
+        "rendererRSS": 278.3
+      },
+      "active": {
+        "js": 24.8,
+        "buffers": 11.5,
+        "rendererRSS": 336.2
+      },
+      "afterUndo": {
+        "js": 10.4,
+        "buffers": 10.3,
+        "rendererRSS": 324
+      }
+    }
+  ],
+  "repeated": [
+    {
+      "mode": "paste",
+      "count": 10000,
+      "firstMs": 866,
+      "gapMs": 355,
+      "before": {
+        "js": 5.4,
+        "buffers": 9.7,
+        "rendererRSS": 274.8
+      },
+      "active": {
+        "js": 24.8,
+        "buffers": 11.5,
+        "rendererRSS": 334.5
+      },
+      "afterUndo": {
+        "js": 10.4,
+        "buffers": 10.3,
+        "rendererRSS": 322.8
+      }
+    },
+    {
+      "mode": "paste",
+      "count": 10000,
+      "firstMs": 713,
+      "gapMs": 280,
+      "before": {
+        "js": 10.4,
+        "buffers": 10.3,
+        "rendererRSS": 322.8
+      },
+      "active": {
+        "js": 25.1,
+        "buffers": 11.5,
+        "rendererRSS": 345
+      },
+      "afterUndo": {
+        "js": 10.7,
+        "buffers": 10.3,
+        "rendererRSS": 331.4
+      }
+    },
+    {
+      "mode": "paste",
+      "count": 10000,
+      "firstMs": 742,
+      "gapMs": 268,
+      "before": {
+        "js": 10.6,
+        "buffers": 10.3,
+        "rendererRSS": 331.4
+      },
+      "active": {
+        "js": 25.3,
+        "buffers": 11.5,
+        "rendererRSS": 346.5
+      },
+      "afterUndo": {
+        "js": 10.7,
+        "buffers": 10.3,
+        "rendererRSS": 332
+      }
+    },
+    {
+      "mode": "paste",
+      "count": 10000,
+      "firstMs": 697,
+      "gapMs": 248,
+      "before": {
+        "js": 10.7,
+        "buffers": 10.3,
+        "rendererRSS": 332
+      },
+      "active": {
+        "js": 25.3,
+        "buffers": 11.5,
+        "rendererRSS": 347.3
+      },
+      "afterUndo": {
+        "js": 10.8,
+        "buffers": 10.3,
+        "rendererRSS": 332.9
+      }
+    },
+    {
+      "mode": "paste",
+      "count": 10000,
+      "firstMs": 646,
+      "gapMs": 247,
+      "before": {
+        "js": 10.8,
+        "buffers": 10.3,
+        "rendererRSS": 333
+      },
+      "active": {
+        "js": 25.4,
+        "buffers": 11.5,
+        "rendererRSS": 348.7
+      },
+      "afterUndo": {
+        "js": 10.9,
+        "buffers": 10.3,
+        "rendererRSS": 334.3
+      }
+    }
+  ],
+  "rows": [
+    {
+      "name": "control",
+      "pasteShapes": 1,
+      "types": [
+        "vector"
+      ],
+      "styled": 0,
+      "assets": 0,
+      "bounds": [
+        -64,
+        -36,
+        128,
+        72
+      ],
+      "changedPct": 0,
+      "alphaPct": 0
+    },
+    {
+      "name": "compound",
+      "pasteShapes": 1,
+      "types": [
+        "vector"
+      ],
+      "styled": 0,
+      "assets": 0,
+      "bounds": [
+        -64,
+        -36,
+        128,
+        72
+      ],
+      "changedPct": 0,
+      "alphaPct": 0
+    },
+    {
+      "name": "nested",
+      "pasteShapes": 1,
+      "types": [
+        "vector"
+      ],
+      "styled": 0,
+      "assets": 0,
+      "bounds": [
+        -64,
+        -36,
+        128,
+        72
+      ],
+      "changedPct": 0,
+      "alphaPct": 0
+    },
+    {
+      "name": "viewport",
+      "pasteShapes": 1,
+      "types": [
+        "vector"
+      ],
+      "styled": 0,
+      "assets": 0,
+      "bounds": [
+        -32,
+        -18,
+        64,
+        36
+      ],
+      "changedPct": 45,
+      "alphaPct": 45
+    },
+    {
+      "name": "padding",
+      "pasteShapes": 1,
+      "types": [
+        "vector"
+      ],
+      "styled": 0,
+      "assets": 0,
+      "bounds": [
+        -16,
+        -12,
+        32,
+        24
+      ],
+      "changedPct": 10,
+      "alphaPct": 10
+    },
+    {
+      "name": "rounded",
+      "pasteShapes": 1,
+      "types": [
+        "vector"
+      ],
+      "styled": 0,
+      "assets": 0,
+      "bounds": [
+        -64,
+        -36,
+        128,
+        72
+      ],
+      "changedPct": 5.13,
+      "alphaPct": 5.13
+    },
+    {
+      "name": "inherited",
+      "pasteShapes": 1,
+      "types": [
+        "vector"
+      ],
+      "styled": 0,
+      "assets": 0,
+      "bounds": [
+        -64,
+        -36,
+        128,
+        72
+      ],
+      "changedPct": 60,
+      "alphaPct": 60
+    },
+    {
+      "name": "stroke",
+      "pasteShapes": 1,
+      "types": [
+        "vector"
+      ],
+      "styled": 0,
+      "assets": 0,
+      "bounds": [
+        -68,
+        -40,
+        136,
+        80
+      ],
+      "changedPct": 9.06,
+      "alphaPct": 2.1
+    },
+    {
+      "name": "gradient",
+      "pasteShapes": 1,
+      "types": [
+        "vector"
+      ],
+      "styled": 0,
+      "assets": 0,
+      "bounds": [
+        -64,
+        -36,
+        128,
+        72
+      ],
+      "changedPct": 60,
+      "alphaPct": 0
+    },
+    {
+      "name": "clip",
+      "pasteShapes": 1,
+      "types": [
+        "vector"
+      ],
+      "styled": 0,
+      "assets": 0,
+      "bounds": [
+        -64,
+        -36,
+        128,
+        72
+      ],
+      "changedPct": 39.87,
+      "alphaPct": 39.87
+    },
+    {
+      "name": "reuse",
+      "pasteShapes": 0,
+      "error": "No supported SVG geometry found."
+    },
+    {
+      "name": "text",
+      "pasteShapes": 0,
+      "error": "No supported SVG geometry found."
+    },
+    {
+      "name": "hidden",
+      "pasteShapes": 2,
+      "types": [
+        "vector",
+        "vector"
+      ],
+      "styled": 0,
+      "assets": 0,
+      "bounds": [
+        -80,
+        -48,
+        160,
+        96
+      ],
+      "changedPct": 40,
+      "alphaPct": 40
+    },
+    {
+      "name": "image",
+      "pasteShapes": 0,
+      "error": "No supported SVG geometry found."
+    },
+    {
+      "name": "mixed",
+      "pasteShapes": 1,
+      "types": [
+        "vector"
+      ],
+      "styled": 0,
+      "assets": 0,
+      "bounds": [
+        -64,
+        -36,
+        128,
+        72
+      ],
+      "changedPct": 8.03,
+      "alphaPct": 0
+    },
+    {
+      "name": "magentaPaint",
+      "pasteShapes": 1,
+      "types": [
+        "vector"
+      ],
+      "styled": 1,
+      "assets": 0,
+      "bounds": [
+        -80,
+        -48,
+        160,
+        96
+      ],
+      "changedPct": 0,
+      "alphaPct": 0
+    },
+    {
+      "name": "magentaMixed",
+      "pasteShapes": 6,
+      "types": [
+        "vector",
+        "vector",
+        "vector",
+        "vector",
+        "vector",
+        "vector"
+      ],
+      "styled": 1,
+      "assets": 0,
+      "bounds": [
+        -80,
+        -48,
+        160,
+        96
+      ],
+      "changedPct": 6.67,
+      "alphaPct": 0
+    }
+  ],
+  "timings": [
+    {
+      "bytes": 26784,
+      "runs": [
+        {
+          "shapes": 1000,
+          "objects": 1000,
+          "prepareMs": 59.7,
+          "serializeMs": 5.1,
+          "readMs": 48.9,
+          "reparseMs": 6.8,
+          "jsonBytes": 416031
+        },
+        {
+          "shapes": 1000,
+          "objects": 1000,
+          "prepareMs": 43.2,
+          "serializeMs": 4.4,
+          "readMs": 46.4,
+          "reparseMs": 6,
+          "jsonBytes": 416031
+        },
+        {
+          "shapes": 1000,
+          "objects": 1000,
+          "prepareMs": 37.3,
+          "serializeMs": 3.6,
+          "readMs": 42.5,
+          "reparseMs": 4.3,
+          "jsonBytes": 416031
+        }
+      ]
+    },
+    {
+      "bytes": 277094,
+      "runs": [
+        {
+          "shapes": 10000,
+          "objects": 10000,
+          "prepareMs": 636.6,
+          "serializeMs": 47.9,
+          "readMs": 524.1,
+          "reparseMs": 62.7,
+          "jsonBytes": 4196911
+        },
+        {
+          "shapes": 10000,
+          "objects": 10000,
+          "prepareMs": 463.7,
+          "serializeMs": 43.2,
+          "readMs": 461.5,
+          "reparseMs": 58.6,
+          "jsonBytes": 4196911
+        },
+        {
+          "shapes": 10000,
+          "objects": 10000,
+          "prepareMs": 421.8,
+          "serializeMs": 42.3,
+          "readMs": 484.2,
+          "reparseMs": 49.5,
+          "jsonBytes": 4196911
+        }
+      ]
+    }
+  ]
+}

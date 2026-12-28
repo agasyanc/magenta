@@ -27,8 +27,8 @@ assert.equal(doc.pages.length,2)
 assert.deepEqual(doc.assets.map(a=>a.id),["first","second"])
 assert.equal(doc.assets[0].data,doc.assets[1].data)
 // Exercise both package writers and readers across the rollback boundary.
-if (process.argv[2]) {
-  const old=await codec(resolve(process.argv[2]))
+const old=process.argv[2] && await codec(resolve(process.argv[2]))
+if (old) {
   const {assets,...scene}=doc
   const file={content:JSON.stringify({...scene,assets:[]}),assets,thumbnail:drawing.thumbnail}
   const reopened=await old.packageFormat.read(await packageFormat.write("New",file))
@@ -38,4 +38,28 @@ if (process.argv[2]) {
   assert.equal(serializeDocument(parseDocument(back.content,back.assets)),content)
   assert.deepEqual(back.thumbnail,drawing.thumbnail)
 }
-process.stdout.write(content)
+// Exercise the new SVG paint fields only on the candidate installation.
+// The rollback point must be the old backup, before these edits.
+const shape=doc.objects.at(-1)
+shape.compositeOpacity=.7
+shape.appearance=[{id:"line",kind:"stroke",width:2,visible:true,blendMode:"normal",
+  gradient:{kind:"radial",center:{x:.5,y:.5},focal:{x:.35,y:.45},radius:.5,
+    transform:{a:1,b:0,c:.2,d:.7,tx:0,ty:0},
+    stops:[{id:"red",offset:0,color:"#ff0000"},{id:"blue",offset:1,color:"#0000ff"}]}}]
+const candidate=serializeDocument(parseDocument(JSON.stringify(doc)))
+const {assets,...scene}=JSON.parse(candidate)
+const portable=await packageFormat.write("Paint",{content:JSON.stringify({...scene,assets:[]}),assets,thumbnail:drawing.thumbnail})
+const checked=await packageFormat.read(portable)
+assert.equal(serializeDocument(parseDocument(checked.content,checked.assets)),candidate)
+assert.deepEqual(checked.thumbnail,drawing.thumbnail)
+const item=scene.objects.at(-1)
+assert.equal(item.compositeOpacity,shape.compositeOpacity)
+for(const field of ["focal","transform"])
+  assert.deepEqual(item.appearance[0].gradient[field],shape.appearance[0].gradient[field])
+if (old) {
+  const saved=JSON.parse(old.serializeDocument(old.parseDocument(candidate))).objects.at(-1)
+  const lost=["focal","transform"].filter(field=>saved.appearance?.[0]?.gradient?.[field]==null)
+  if (saved.compositeOpacity==null) lost.unshift("compositeOpacity")
+  if (lost.length) console.error("Tagged editor dropped "+lost.join(", ")+". Roll back from the pre-upgrade backup.")
+}
+process.stdout.write(candidate)

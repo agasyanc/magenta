@@ -94,6 +94,13 @@ function advancedMesh(group:GroupObject) {
     group.tracks?.some(t=>t.path[0]==="vectorEffect" && /^[xy][LRUD]/.test(t.path[1])))
 }
 function bookVersion(pages:Scene[],library?:Library):Exclude<MagentaDocument["version"],12> {
+  // Common imported drawings only use page membership and clipping.
+  // Avoid running every feature probe over thousands of simple vectors.
+  if(!library && pages.every(page=>!page.guides && page.objects.every(item=>
+    !item.constraints && !item.sizing && (item.type==="vector" ? !hasGeometry(item) :
+      item.type==="group" ? !item.component && !item.variant && !item.instanceOf && !item.overrides &&
+        !item.maskId && !item.operation && !item.vectorEffect :
+      item.type!=="frame" || !item.grids && !item.layout)))) return 13
   if (pages.some(page=>page.objects.some(hasWidths))) return 35
   if (pages.some(page=>page.objects.some(i=>i.type==="group" && usesSpineOptions(i)))) return 34
   if (pages.some(page=>page.objects.some(i=>i.type==="group" && usesDistribution(i)))) return 33
@@ -262,18 +269,28 @@ export function hasGeometry(item:VectorObject|Block) {
 }
 
 export function serializeDocument(doc: MagentaDocument) {
-  const pages = doc.book?.pages ?? (doc.library || doc.objects.some(item=>hasGeometry(item) || item.type==="group" || item.hidden || item.locked || item.layerName || item.constraints || item.sizing || item.type==="frame" && (item.layout || item.grids)) ? scenes(doc) : undefined)
-  const wire = pages ? {
-    format:doc.format,version:bookVersion(pages,doc.library),library:doc.library,id:doc.id,name:doc.name,
-    pages:pages.map(({id,name,timeline,guides})=>({id,name,timeline,guides})),
-    objects:pages.flatMap(page=>page.objects.map(item=>{
-      if (item.type!=="group" || item.instanceOf) return {...item,pageId:page.id}
-      // Derived bounds must not conflict when peers move different children.
-      const {center,width,height,...group} = item
-      return {...group,pageId:page.id}
-    })),
-    assets:doc.assets
-  } : doc
+  return serialize(doc,doc.assets)
+}
+
+type Item=Scene["objects"][number]
+function wireItem(item:Item,pageId:string,bulk:boolean){
+  if (bulk && item.type==="vector"){
+    const paths=item.paths.map(path=>({...path,nodes:path.nodes.map(node=>{
+      const result={...node,p:{x:node.p.x,y:node.p.y}}
+      if(node.left) Object.assign(result,{left:{x:node.left.x,y:node.left.y}})
+      if(node.right) Object.assign(result,{right:{x:node.right.x,y:node.right.y}})
+      return result
+    })}))
+    return Object.assign({},item,{paths,pageId})
+  }
+  if (bulk && item.type!=="vector" && item.type!=="group") return {...item,center:{x:item.center.x,y:item.center.y},pageId}
+  if (item.type!=="group" || item.instanceOf) return {...item,pageId}
+  // Derived bounds must not conflict when peers move different children.
+  const {center,width,height,...group} = item
+  return {...group,pageId}
+}
+
+function checkedJSON(wire:unknown){
   return JSON.stringify(wire, (_, value) => {
     if (value instanceof Appearance) return encodeAppearance(value)
     if (typeof value === "number") check(Number.isFinite(value))
@@ -281,9 +298,95 @@ export function serializeDocument(doc: MagentaDocument) {
   })
 }
 
+// Encode detached SVG vectors while the import can still be cancelled.
+// Parents may change during placement, and commit may reorder or drop
+// children. Reuse a run only at its final page, order and parent IDs.
+export function vectorChunks(items:Item[],pageId:string){
+  const runs=new Map<Item,{items:Item[],parents:(string|undefined)[],json:string}>()
+  function encodeItems(batch:Item[],id:string){
+    // Encode typed paints once, then let native JSON walk plain records.
+    const wire=batch.map(item=>{
+      const record=wireItem(item,id,true)
+      if(item.type==="vector" && item.appearance)
+        return Object.assign(record,{appearance:encodeAppearance(item.appearance)})
+      return record
+    })
+    const fast=JSON.stringify(wire)
+    const json=fast && !fast.includes("null") ? fast : checkedJSON(wire)
+    return json.slice(1,-1)
+  }
+  let cursor=0,ms=0
+  function encode(end:number){
+    const start=performance.now()
+    while(cursor<end){
+      const first=cursor
+      while(cursor<end && cursor-first<512 && items[cursor].type==="vector") cursor++
+      if(first===cursor){cursor++;continue}
+      const batch=items.slice(first,cursor)
+      runs.set(batch[0],{items:batch,parents:batch.map(i=>i.parentId),json:encodeItems(batch,pageId)})
+    }
+    ms+=performance.now()-start
+  }
+  function content(page:Scene){
+    const parts:string[]=[]
+    let pending:Item[]=[]
+    function flush(){
+      if(!pending.length) return
+      parts.push(encodeItems(pending,page.id))
+      pending=[]
+    }
+    for(let i=0;i<page.objects.length;){
+      const item=page.objects[i]
+      const run=page.id===pageId && runs.get(item)
+      if(run && run.items.every((v,n)=>page.objects[i+n]===v && v.parentId===run.parents[n])){
+        flush()
+        parts.push(run.json)
+        i+=run.items.length
+      }else{
+        pending.push(item)
+        i++
+      }
+    }
+    flush()
+    return parts.join(",")
+  }
+  return {encode,content,get ms(){return ms}}
+}
+
+function serialize(doc: MagentaDocument,assets:ImageAsset[],chunks?:ReturnType<typeof vectorChunks>) {
+  const pages = doc.book?.pages ?? (doc.library || doc.objects.some(item=>hasGeometry(item) || item.type==="group" || item.hidden || item.locked || item.layerName || item.constraints || item.sizing || item.type==="frame" && (item.layout || item.grids)) ? scenes(doc) : undefined)
+  // Project Points to their plain wire representation in bulk. This keeps
+  // JSON.stringify from calling Point.toJSON for every anchor.
+  const bulk=pages && !assets.length && !doc.library && pages.some(page=>page.objects.length>=500) &&
+    pages.every(page=>!page.objects.some(item=>item.type==="vector" && item.appearance))
+  const header = pages && {
+    format:doc.format,version:bookVersion(pages,doc.library),library:doc.library,id:doc.id,name:doc.name,
+    pages:pages.map(({id,name,timeline,guides})=>({id,name,timeline,guides})),
+  }
+  if(chunks && pages && header && !assets.length){
+    const objects=pages.map(chunks.content).filter(Boolean).join(",")
+    return checkedJSON(header).slice(0,-1)+',"objects":['+objects+'],"assets":[]}'
+  }
+  const wire = pages ? {
+    ...header,
+    objects:pages.flatMap(page=>page.objects.map(item=>wireItem(item,page.id,!!bulk))),
+    assets
+  } : assets===doc.assets ? doc : {...doc,assets}
+  // Plain geometry has no custom paint encoding. Native JSON converts
+  // non-finite numbers to null, so retry with the checked serializer on
+  // any possible null (including a harmless occurrence in a layer name).
+  if(bulk || !assets.length && !doc.library && wire.objects.length>=500 &&
+      !wire.objects.some(item=>item.type==="vector" && item.appearance)){
+    const json=JSON.stringify(wire)
+    if(!json.includes("null")) return json
+  }
+  return checkedJSON(wire)
+}
+
 // History shares immutable encoded resources between revisions.
-export function snapshotContent(doc: MagentaDocument) {
-  return serializeDocument({ ...doc, assets: [] })
+export function snapshotContent(doc: MagentaDocument,chunks?:ReturnType<typeof vectorChunks>) {
+  // Spreading a page document evaluates its computed version before serialization.
+  return serialize(doc,[],chunks)
 }
 
 export function parseDocument(text: string, shared?: ImageAsset[]): MagentaDocument {
@@ -422,6 +525,10 @@ export function parseDocument(text: string, shared?: ImageAsset[]): MagentaDocum
       }
     }
     const raw=doc.objects[i]
+    if(raw.compositeOpacity!==undefined){
+      check(Number.isFinite(raw.compositeOpacity) && raw.compositeOpacity>=0 && raw.compositeOpacity<=1)
+      item.compositeOpacity=raw.compositeOpacity
+    }
     if (raw.links!==undefined) { check(doc.version>=20);item.links=raw.links }
     if ("grids" in raw) {
       check(doc.version>=21 && item.type==="frame" && raw.type==="frame" && raw.grids && validGrids(raw.grids))

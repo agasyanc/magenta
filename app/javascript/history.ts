@@ -76,14 +76,21 @@ export function historyCodec() {
     }
   }
   function store<T extends Drawing & {expected?:Drawing}>(snapshot:T,
-    pair?:VertexCheckpoint):Stored<T> {
+    pair?:VertexCheckpoint,structural=false):Stored<T> {
     const {content,expected,...state}=snapshot
+    // Import changes object membership. Coordinates cannot replay across
+    // this boundary. Keep the existing immutable JSON instead of packing it.
+    if(structural){
+      const base=content===recent && packed ? packed : content
+      recent=packed=undefined
+      return {...state,content:base,assets:snapshot.assets,expected}
+    }
     return {...state,content:pair?.base ?? encode(content),assets:snapshot.assets,
       expected:expected && {assets:expected.assets,content:pair?.next ?? encode(expected.content)}}
   }
   function read(content:Content) {
     recent=decode(content)
-    packed=content
+    packed=typeof content==="string" ? undefined : content
     return recent
   }
   return {store,read,decode,encode,vertices}

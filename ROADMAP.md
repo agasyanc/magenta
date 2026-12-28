@@ -9,6 +9,79 @@ The same editable document should travel between all three.
 This is a working list. The order reflects current priorities. Dates, pricing
 and plan limits are open questions.
 
+## Released · 0.1.0-alpha.10 · Editable SVG import
+
+Drop an SVG illustration onto an existing canvas, edit a point, change a
+gradient and replace a label. Undo the whole insertion in one step. Open
+the same file as a new document and save an editable Magenta copy offline.
+
+### Implementation order
+
+1. **[Audit and fixtures complete](docs/alpha-10-svg-import.md).** Compared
+   17 examples including two alpha.9 exports. Measured opening, paste and
+   repeated Undo, reviewed Palka 1.5.0 and proposed an adapter contract.
+2. **[Shared import adapter implemented](docs/alpha-10-svg-import.md#implemented-in-alpha10).**
+   Prepare editable paths, binary textures, anchor bounds and diagnostics
+   offline. Preserve raw path paste and Magenta clipboard metadata.
+   Limit input bytes, nesting, elements, commands and decoded pixels.
+3. **[SVG geometry and hierarchy implemented](docs/alpha-10-svg-import.md#geometry-and-hierarchy).**
+   Preserve viewport alignment, nested groups, transforms and paint order.
+   Expand local references into editable copies with depth and size limits.
+   Reject cycles. Convert rounded rectangles into editable cubic paths.
+4. **[SVG Appearance implemented](docs/alpha-10-svg-import.md#svg-appearance).**
+   Import inherited styles, colors, opacity, fill rules, stroke settings
+   and editable linear and radial gradients. Verify stop and handle edits,
+   persistence and the rendered result.
+5. **[SVG content and clipping implemented](docs/alpha-10-svg-import.md#svg-content-and-clipping).**
+   Import embedded raster images, editable text with styled spans and local
+   clip paths as native masks. Report font substitutions and unsupported
+   sources. Keep outlined text editable as paths.
+6. **Palka interface connected.** Open creates a new document. Place, canvas drop and
+   paste insert into the active page or isolated group. Select the inserted
+   artwork together. Review known omissions before committing. Extend the
+   warnings as additional SVG features become available.
+7. **[Geometry worker implemented](docs/alpha-10-svg-import.md#geometry-worker).**
+   Decode paths off the main thread. Show progress and stop an active
+   import with Cancel or Escape. Reuse the loaded runtime offline.
+
+### Release checks
+
+- [ ] Compare rendered pixels and editable structure on independent examples
+      and alpha.9 exports. Check nested transforms, gradients, images and clips.
+- [x] Verify Open, Place, drop, clipboard, one-step Undo/Redo, cancellation
+      and failure without partial objects. Check [concurrent edits and role
+      changes](docs/alpha-10-svg-import.md#resilience-and-shared-editing).
+- [x] Verify [offline save/reopen and draft recovery](docs/alpha-10-svg-import.md#offline-svg-recovery)
+      and preserve local package and server destinations after placement.
+- [x] Exercise malformed XML, scripts, external URLs, reference cycles and
+      resource limits. Verify zero external requests from the imported artwork.
+- [x] Measure 1,000 and 10,000 paths, [repeated imports and memory](docs/alpha-10-svg-import.md#repeated-imports-and-memory)
+      after Undo and history eviction. Set latency and responsiveness targets.
+- [x] [Profile SVG conversion, commit and rendering](docs/alpha-10-svg-import.md#import-phase-timings)
+      separately and repeat the large scene measurements after optimization.
+- [x] [Reduce cold startup time and profile serialization and first-frame
+      drawing](docs/alpha-10-svg-import.md#cold-startup-and-first-frame).
+- [x] [Reuse compiled CanvasKit for curves and split first-frame preparation
+      into cancellable batches](docs/alpha-10-svg-import.md#compiled-module-reuse-and-frame-preparation).
+- [x] [Stage vector checkpoints and batch repeated shapes on the GPU](docs/alpha-10-svg-import.md#staged-checkpoints-and-texture-strips).
+- [x] [Measure 10,000 unique curves with gradients, strokes and clipping](docs/alpha-10-svg-import.md#unique-curves-and-gradient-clipping).
+- [x] [Prepare gradient and stroke geometry in the worker and draw large
+      SVG imports progressively](docs/alpha-10-svg-import.md#progressive-svg-rendering).
+- [x] [Overlap SVG traversal, worker geometry and native path preparation](docs/alpha-10-svg-import.md#pipelined-svg-preparation).
+- [x] [Parse XML in the SVG worker and measure main-thread tree assembly](docs/alpha-10-svg-import.md#worker-xml-parsing).
+- [x] [Warm WebGL shaders and adapt progressive SVG drawing to measured frame time](docs/alpha-10-svg-import.md#shader-warmup-and-adaptive-drawing).
+- [ ] Bring complete imports of 10,000 unique painted curves below one second.
+- [ ] Reduce remaining main-thread timer gaps toward 50 ms on large imports.
+- [x] [Compare editor performance with alpha.9](docs/alpha-10-rendering.md),
+      including Resize accuracy and memory across 48 document switches.
+- [x] [Verify Personal and Team upgrade, backup, recovery and rollback
+      from alpha.9](docs/alpha-10-upgrade.md).
+- [x] [Run browser regression, export checks and local CI](docs/alpha-10-upgrade.md#local-release-verification).
+
+Defer full CSS, arbitrary masks and filter graphs, embedded web content,
+animated SVG, PDF and server-side conversion. Keep shared workspace
+libraries and link sharing as separate milestones.
+
 ## Released · 0.1.0-alpha.9 · Export artwork and frames
 
 Select two frames and download both at 1× and 2× in one ZIP. Preview the

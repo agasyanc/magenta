@@ -4,8 +4,33 @@ import CanvasKitInit from "canvaskit-wasm"
 import { Camera } from "@agasyanc/palka/camera"
 import { createEditor } from "../../app/javascript/editor"
 import { loadFonts } from "../../app/javascript/text"
+import { newDocument, serializeDocument } from "../../app/javascript/document"
+import { svgImportAdapter, svgLimits } from "../../app/javascript/files/svg_import"
+import { svgRuntimes } from "../../app/javascript/files/svg_session"
 
-function scenes() {
+async function importedPaint(kit,fonts,canvas) {
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="320" height="192">
+    <defs><radialGradient id="r" fx="35%" fy="42%" gradientTransform="skewX(14) scale(.9 .8)">
+      <stop stop-color="#f3689c"/><stop offset="1" stop-color="#5037c7"/>
+    </radialGradient></defs>
+    <rect x="40" y="40" width="240" height="112" opacity=".7"
+      fill="url(#r)" stroke="#452984" stroke-width="8"/>
+  </svg>`
+  svgRuntimes.set(canvas,{script:canvas.dataset.svgWorker,wasm:canvas.dataset.wasm})
+  const result=await svgImportAdapter(kit,fonts,canvas).prepare(
+    {kind:"file",file:{name:"paint.svg",blob:new Blob([svg])}},
+    {signal:new AbortController().signal,limits:svgLimits,progress(){}})
+  if (result.status!=="ready") throw Error("SVG import failed")
+  const doc=newDocument()
+  doc.objects=result.plan.objects
+  const {objects}=JSON.parse(serializeDocument(doc))
+  const gradient=objects[0].appearance.find(layer=>layer.gradient)?.gradient
+  if (objects[0].compositeOpacity!==.7 || !gradient?.focal || !gradient.transform)
+    throw Error("Missing SVG paint properties")
+  return objects.map(item=>({...item,parentId:"frame"}))
+}
+
+function scenes(imported) {
   const block=(id,x,y,width,height,parentId="frame")=>({id,name:id,center:{x,y},width,height,parentId,rotation:0})
   const frame={...block("frame",160,96,320,192,null),parentId:undefined,type:"frame",clip:true,color:"#00000000"}
   const fill=color=>({kind:"fill",visible:true,blendMode:"normal",id:"fill",color})
@@ -54,7 +79,8 @@ function scenes() {
       {...rect("moving",16,64,80,64,"inner",fill("#0084b2")),
         tracks:[tween(["transform","x"],0,192),tween(["transform","opacity"],1,.5)]}]
   }
-  return Object.entries(cases).map(([name,items])=>({format:"magenta",version:22,id:name,name,assets,pages:[{id:"page",name:"Page"}],objects:[frame,...items].map(item=>({...item,pageId:"page"}))}))
+  cases.imported=imported
+  return Object.entries(cases).map(([name,items])=>({format:"magenta",version:name==="imported"?35:22,id:name,name,assets,pages:[{id:"page",name:"Page"}],objects:[frame,...items].map(item=>({...item,pageId:"page"}))}))
 }
 
 function region(pixels,w,x,y,width,height) {
@@ -68,7 +94,7 @@ function region(pixels,w,x,y,width,height) {
   return {mass,cx:cx/mass,cy:cy/mass}
 }
 
-async function compare(blob,ref,w,h,format,scene,sheet,row) {
+async function compare(blob,ref,w,h,format,scene,sheet,row,kit) {
   const image=new Image()
   image.src=URL.createObjectURL(blob)
   try {
@@ -76,7 +102,16 @@ async function compare(blob,ref,w,h,format,scene,sheet,row) {
     if (image.naturalWidth!==w || image.naturalHeight!==h) throw Error("Incorrect dimensions")
     const ctx=new OffscreenCanvas(w,h).getContext("2d")
     ctx.drawImage(image,0,0)
-    const actual=ctx.getImageData(0,0,w,h).data
+    // Read lossless samples before the browser canvas rounds translucent
+    // pixels through a second premultiply/unpremultiply conversion.
+    let actual
+    if (format==="PNG") {
+      const decoded=kit.MakeImageFromEncoded(new Uint8Array(await blob.arrayBuffer()))
+      try {
+        actual=decoded.readPixels(0,0,{width:w,height:h,colorType:kit.ColorType.RGBA_8888,
+          alphaType:kit.AlphaType.Unpremul,colorSpace:kit.ColorSpace.SRGB})
+      } finally { decoded.delete() }
+    } else actual=ctx.getImageData(0,0,w,h).data
     if (sheet) {
       if (format==="PNG") {
         sheet.fillText(scene==="motion" ? "t = "+(row-4)+" s" : scene,60,40+row*h+h/2)
@@ -125,7 +160,7 @@ async function run() {
   const rows=[]
   const sheet=document.createElement("canvas")
   sheet.width=120+320*5
-  sheet.height=40+192*7
+  sheet.height=40+192*8
   const grid=sheet.getContext("2d")
   grid.fillStyle="#f1f0f3"
   grid.fillRect(0,0,sheet.width,sheet.height)
@@ -136,7 +171,7 @@ async function run() {
     grid.fillText(label,280+320*i,26)
   }
   let row=0
-  for (const doc of scenes()) {
+  for (const doc of scenes(await importedPaint(kit,fonts,canvas))) {
     editor.openFile(JSON.stringify(doc))
     camera.set(1,new Point(0,0))
     editor.animation.startPreview()
@@ -161,7 +196,7 @@ async function run() {
         const plan=await session.prepare(session.areas.find(a=>a.target.id==="frame"))
         for (const format of ["PNG","JPEG","WebP","SVG"]) {
           const blob=await plan.render({format,scale,quality:format==="JPEG"?90:85})
-          rows.push({scene:doc.name,time,scale,format,...await compare(blob,ref,w,h,format,doc.name,scale===1 && grid,row)})
+          rows.push({scene:doc.name,time,scale,format,...await compare(blob,ref,w,h,format,doc.name,scale===1 && grid,row,kit)})
         }
       } finally { session.dispose() }
       if (scale===1) row++

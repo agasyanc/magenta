@@ -12,7 +12,7 @@ const result = await build({
     export { Rectangle } from "@agasyanc/palka/geometry"
     export { rasterCache } from "./app/javascript/raster_cache"
     export { imageCache } from "./app/javascript/images"
-    export { pathCache, sceneIndex, around } from "./app/javascript/render_cache"
+    export { importPasses, importPacing, pathCache, sceneIndex, around } from "./app/javascript/render_cache"
     export { trimHistory, historyCodec, restoreVertices, shareAssets } from "./app/javascript/history"
     export { transformPreview } from "./app/javascript/transform_preview"
     export { drawMarkers } from "./app/javascript/markers"
@@ -51,7 +51,7 @@ const result = await build({
   `, resolveDir: process.cwd() },
   bundle: true, write: false, format: "esm", platform: "node"
 })
-const { imageCache, planExport, rasterSize, thumbnailPNG, layerState, layerRows, moveLayers, changePage, pruneImages, RenderStats, navigationPreview, viewportTiles, Rectangle, rasterCache, pathCache, sceneIndex, around, trimHistory, historyCodec, restoreVertices, shareAssets, transformPreview, drawMarkers, distances, drawingDelta, applyDelta, mergeDrawing, EditConflict, commentScene, DraftManager, recordChanges, paintChanges, textChanges, editTracks, offsetKeys, playbackTime, snapTime, frameTimes, timelineScopes, localTime, clipTime, defaultTimeline, sampleObject, animationProperties, validateTracks, pruneTracks, reverse, sharedLayers, decodeAppearance, editorFormats, ServerStorageAdapter, pathData, outlineText, registerFont, replaceText, commonStyle, formatRange, textLayout, textBlock, bindDocumentFiles, newDocument, vector, serializeDocument, parseDocument, removePoints, knots, handle, markerAt, shapeMarkerAt, translation, curvePull, selectedParts, edgeKnots, breakEdge, connect, segmentAt, toggleSmooth, frameHit,
+const { importPasses, importPacing, vectorChunks, snapshotContent, pageDocument, firstPage, imageCache, planExport, rasterSize, thumbnailPNG, layerState, layerRows, moveLayers, changePage, pruneImages, RenderStats, navigationPreview, viewportTiles, Rectangle, rasterCache, pathCache, sceneIndex, around, trimHistory, historyCodec, restoreVertices, shareAssets, transformPreview, drawMarkers, distances, drawingDelta, applyDelta, mergeDrawing, EditConflict, commentScene, DraftManager, recordChanges, paintChanges, textChanges, editTracks, offsetKeys, playbackTime, snapTime, frameTimes, timelineScopes, localTime, clipTime, defaultTimeline, sampleObject, animationProperties, validateTracks, pruneTracks, reverse, sharedLayers, decodeAppearance, editorFormats, ServerStorageAdapter, pathData, outlineText, registerFont, replaceText, commonStyle, formatRange, textLayout, textBlock, bindDocumentFiles, newDocument, vector, serializeDocument, parseDocument, removePoints, knots, handle, markerAt, shapeMarkerAt, translation, curvePull, selectedParts, edgeKnots, breakEdge, connect, segmentAt, toggleSmooth, frameHit,
   widthPreset, applyWidthPreset, widthAt, profileOutline, EditorStroke, roundedPath, knifeHits, cutPaths, createEditor, Camera, binding, Point, box, corners, roundDrag, frame, frameDrag, references, extrude, insertAt, transformNodes, brush } =
   await import("data:text/javascript;base64," + Buffer.from(result.outputFiles[0].contents).toString("base64"))
 
@@ -7068,6 +7068,11 @@ test("large coordinate history is exact and charges shared layouts and endpoints
   assert.equal(codec.read(a),make(0))
   assert.equal(codec.decode(b),make(1))
   const assets=[]
+  const structural=codec.store({content:make(0),assets,expected:{content:make(1),assets}},undefined,true)
+  assert.equal(structural.content,a)
+  assert.equal(structural.expected.content,make(1))
+  assert.equal(codec.read(structural.expected.content),make(1))
+  assert.ok(codec.encode(make(1)).verticesOnly)
   const undo=[{content:a,assets,expected:{content:b,assets}},{content:b,assets}]
   const bytes=a.layout.length*2+a.values.byteLength+b.values.byteLength
   trimHistory(undo,[],bytes)
@@ -7574,6 +7579,7 @@ test("render statistics separate input, draw and flush without leaking previous 
   let t=1
   const stats=new RenderStats(()=>t)
   stats.input("wheel")
+  stats.svg(0,1,1.5,2,2.5,3,{slices:2,maxMs:.2})
   t=4
   stats.begin()
   t=7
@@ -7582,6 +7588,7 @@ test("render statistics separate input, draw and flush without leaking previous 
   const first=stats.finish(10,1,2,true)
   assert.deepEqual(first.filtered,{count:1,ms:3})
   assert.equal(first.inputMs,11)
+  assert.deepEqual(first.svg,{prepareMs:1,placementMs:.5,validationMs:.5,serializeMs:.5,historyMs:.5,waitMs:1,slices:2,maxSliceMs:.2})
   assert.equal(first.frameMs,8)
   assert.equal(first.flushMs,2)
   assert.equal(first.intervalMs,undefined)
@@ -7591,6 +7598,7 @@ test("render statistics separate input, draw and flush without leaking previous 
   t=22
   const second=stats.finish(21,1,2,true)
   assert.equal(second.inputMs,undefined)
+  assert.equal(second.svg,undefined)
   assert.equal(second.intervalMs,10)
   assert.equal(second.filtered.count,0)
   assert.equal(first.filtered.count,1)
@@ -8746,4 +8754,156 @@ test("export bitmap budget keeps recently reused data across IDs and releases ov
   assert.deepEqual(freed,[2,1,3,4])
   cache.retain([])
   assert.deepEqual(freed,[2,1,3,4,5])
+})
+
+test("bulk geometry serialization preserves checked JSON and rejects non-finite coordinates",()=>{
+  const doc=newDocument()
+  for(let i=0;i<500;i++) doc.objects.push(vector({fill:true,
+    paths:[box(new Point(i,2),new Point(i+1,3),false,false,false)]}))
+  assert.equal(serializeDocument(doc),JSON.stringify(doc))
+  doc.name="null island"
+  assert.equal(serializeDocument(doc),JSON.stringify(doc))
+  doc.name="Bulk"
+  const last=doc.objects.at(-1)
+  last.paths[0].nodes[0].p={x:Infinity,y:1}
+  assert.throws(()=>serializeDocument(doc))
+  last.paths[0].nodes[0].p=new Point(499,2)
+  last.appearance=decodeAppearance([{kind:"fill",visible:true,id:"base",blendMode:"normal",color:"#0000ff"}])
+  assert.equal(JSON.parse(serializeDocument(doc)).objects.at(-1).appearance[0].id,"base")
+})
+
+test("bulk page checkpoints match the checked point encoding",()=>{
+  const doc=newDocument()
+  for(let i=0;i<500;i++) doc.objects.push(vector({fill:true,
+    paths:[box(new Point(i,2),new Point(i+1,3),false,false,false)]}))
+  doc.objects[0].layerName="Imported shape"
+  const wire=JSON.parse(serializeDocument(doc))
+  assert.equal(wire.version,13)
+  assert.ok(wire.objects.every(item=>item.pageId===wire.pages[0].id))
+  const checked=JSON.parse(serializeDocument({...doc,assets:[{id:"extra",data:"data:image/png;base64,AA=="}]}))
+  assert.deepEqual(wire.objects,checked.objects)
+  doc.objects.at(-1).paths[0].nodes[0].p={x:Infinity,y:1}
+  assert.throws(()=>serializeDocument(doc))
+})
+
+test("SVG batches reuse the visible and overscan queries independently",()=>{
+  const items=Array.from({length:20},(_,i)=>vector({id:String(i),fill:true,paths:[rectangle()]}))
+  const plan=importPasses(items,1)
+  let calls=0
+  const index={visible(area){calls++;return new Set(items.slice(0,area.width))}}
+  const viewport=new Rectangle(0,0,3,3)
+  const expanded=viewport.expanded(2)
+  for(const _ of plan.passes){
+    assert.equal(plan.visible(viewport,index).size,3)
+    assert.equal(plan.visible(expanded,index,true).size,7)
+  }
+  assert.equal(calls,2)
+  plan.visible(new Rectangle(1,0,3,3),index)
+  assert.equal(calls,3)
+})
+
+test("SVG pacing responds to flush time, caps growth and stops after expensive groups",()=>{
+  const pacing=importPacing()
+  function frame(ms,elapsed=1){
+    pacing.begin()
+    while(pacing.more(elapsed)) assert.ok(pacing.used<12)
+    const n=pacing.used
+    pacing.submitted(ms)
+    return n
+  }
+  assert.equal(frame(90),1)
+  const next=frame(5)
+  assert.ok(next>1)
+  for(let i=0;i<8;i++) frame(5)
+  assert.equal(frame(120),12)
+  assert.ok(frame(120)<12)
+  assert.equal(frame(45,28),1)
+  assert.equal(frame(12),1)
+  assert.ok(frame(10)>1)
+})
+
+test("staged import paths are isolated until publish and released on cancel",()=>{
+  const shape=vector({fill:true,paths:[rectangle()]})
+  shape.paths[0].nodes[0].right=new Point(4,8)
+  const created=[]
+  const cache=pathCache({...skia,Path:{MakeFromCmds(data){
+    const path=skia.Path.MakeFromCmds(data)
+    created.push(path)
+    return path
+  }}})
+  const aborted=cache.stage()
+  aborted.add(shape)
+  aborted.dispose()
+  assert.ok(created[0].isDeleted())
+  const staged=cache.stage()
+  staged.add(shape)
+  cache.retain([])
+  assert.ok(!created[1].isDeleted())
+  const version={}
+  staged.publish(version)
+  staged.dispose()
+  assert.equal(cache.get(shape,version),created[1])
+  const reference=skia.Path.MakeFromSVGString(pathData(shape))
+  assert.deepEqual(created[1].toCmds(),reference.toCmds())
+  reference.delete()
+  cache.retain([])
+  assert.ok(created[1].isDeleted())
+})
+
+test("early SVG paths use final translation before Float32 conversion and discard unused paths",()=>{
+  const delta=new Point(-1000000.125,0.125)
+  const shape=vector({fill:true,paths:[rectangle()]})
+  const nodes=shape.paths[0].nodes
+  for(const node of nodes) node.p=node.p.add(new Point(1000000.012,0))
+  nodes[0].right=new Point(4.56789,8.67891)
+  const created=[]
+  const cache=pathCache({...skia,Path:{MakeFromCmds(data){
+    const path=skia.Path.MakeFromCmds(data)
+    created.push(path)
+    return path
+  }}})
+  const stage=cache.stage()
+  const view=new Rectangle(999000,-1000,2000,2000)
+  stage.preload(shape,delta,view)
+  stage.preload({...shape,id:"discarded"},delta,view)
+  for(const node of nodes) node.p=node.p.add(delta)
+  stage.add(shape)
+  assert.equal(stage.reused,1)
+  const version={}
+  stage.publish(version)
+  stage.dispose()
+  assert.equal(created.length,2)
+  assert.ok(created[1].isDeleted())
+  const ordinary=cache.stage()
+  ordinary.add(shape)
+  assert.deepEqual(cache.get(shape,version).toCmds(),created[2].toCmds())
+  ordinary.dispose()
+  cache.retain([])
+  assert.ok(created.every(path=>path.isDeleted()))
+})
+
+test("staged SVG checkpoint matches live serialization including page changes and reordered roots",()=>{
+  const base=newDocument('An "import" with null in its name')
+  const items=Array.from({length:520},(_,i)=>vector({fill:true,paths:[box(
+    new Point(i,2),new Point(i+1,3),false,false,false)]}))
+  items[2].paths[0].nodes[0].right=new Point(4,8)
+  items[5].paths[0].nodes[1].left=new Point(-1,2)
+  items[519].appearance=decodeAppearance([{kind:"fill",visible:true,id:"base",blendMode:"normal",color:"#0000ff"}])
+  const pages=[{id:firstPage,name:"A",objects:[...items]},{id:"other",name:"B",objects:[]}]
+  const doc=pageDocument(base,pages,firstPage)
+  const staged=vectorChunks(items,firstPage)
+  staged.encode(256)
+  staged.encode(items.length)
+  const check=()=>assert.equal(snapshotContent(doc,staged),snapshotContent(doc))
+  check()
+  const group={type:"group",id:"parent",center:new Point(0,0),width:10,height:10,rotation:0}
+  doc.objects.unshift(group)
+  items[0].parentId=group.id
+  check()
+  doc.objects.reverse()
+  check()
+  pages[1].objects=doc.objects.splice(0)
+  check()
+  items[0].paths[0].nodes[0].p={x:NaN,y:0}
+  assert.throws(()=>vectorChunks(items,firstPage).encode(items.length))
 })

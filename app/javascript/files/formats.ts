@@ -11,9 +11,10 @@ import { TextureExport, imageURI } from "../texture"
 import { svgLayers } from "../appearance"
 import type { CanvasKit, TypefaceFontProvider } from "canvaskit-wasm"
 import { Point } from "@agasyanc/palka/geometry"
-import { viewPage, pruneImages, newDocument, newId, parseDocument, serializeDocument, vector, type MagentaDocument } from "../document"
+import { viewPage, newDocument, newId, parseDocument, serializeDocument, type MagentaDocument } from "../document"
 import { imageCache, encodeImage, placement, blockCorners } from "../images"
-import { parsePaste, pathData } from "../geometry"
+import { svgDocument, svgImportAdapter, svgLimits } from "./svg_import"
+import { pathData } from "../geometry"
 import { bounds } from "../selection"
 import { textBlock, textLayout } from "../text"
 import { outlineText } from "../outlines"
@@ -61,12 +62,10 @@ export function editorFormats(kit: CanvasKit, fonts: TypefaceFontProvider) {
   const svg: FileFormat = {
     extensions: ["svg"],
     async read({ name, blob }) {
-      const doc = newDocument(title(name))
-      const shapes = parsePaste(kit, await blob.text(), new Point(), doc.assets)
-      if (!shapes.length) throw new Error("No supported SVG geometry found.")
-      doc.objects = shapes.map(vector)
-      pruneImages(doc)
-      return serializeDocument(doc)
+      const result=await svgImportAdapter(kit,fonts).prepare({kind:"file",file:{name,blob}},
+        {signal:new AbortController().signal,limits:svgLimits})
+      if(result.status!=="ready") throw new Error(result.status==="failed" ? result.message : "Cannot import SVG.")
+      return serializeDocument(svgDocument(result.plan))
     },
     write: file => {
       const doc = parseDocument(file.content)
@@ -129,7 +128,9 @@ export function svgMarkup(doc: MagentaDocument, kit: CanvasKit, fonts: TypefaceF
         if (item.id===skip || only && item.id!==only) continue
         const placement=placements.get(item)
         if (placement) markup.push(`<g transform="matrix(${matrix(placement.matrix)})" opacity="${placement.opacity}">`)
+        if(item.compositeOpacity!==undefined) markup.push(`<g opacity="${item.compositeOpacity}">`)
         writeItem(item)
+        if(item.compositeOpacity!==undefined) markup.push("</g>")
         if (placement) markup.push("</g>")
       }
     }

@@ -1,0 +1,82 @@
+{
+  "environment": {
+    "chrome": "159.0.8154.113",
+    "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version)",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "os": "darwin x64",
+    "cpu": "Intel(R) Core(TM) i5-8259U CPU @ 2.30GHz",
+    "ramMiB": 8192
+  },
+  "inputs": [
+    {
+      "kind": "clips",
+      "bytes": 1584041
+    }
+  ],
+  "trials": [
+    {
+      "pass": 1,
+      "kind": "clips",
+      "mode": "open",
+      "count": 10000,
+      "structure": {
+        "objects": 10302,
+        "uniqueCurves": 10000,
+        "linear": 5000,
+        "radial": 5000,
+        "uniqueGradients": 10000,
+        "masks": 100
+      },
+      "firstMs": 1524,
+      "previewMs": 965,
+      "frames": 16,
+      "gapMs": 165,
+      "phases": {
+        "prefetched": 245,
+        "batches": 41,
+        "overlapped": 40,
+        "waitWorkerMs": 72.2,
+        "xmlMs": 65.1,
+        "xmlChunks": 62,
+        "maxXmlSliceMs": 2.6,
+        "preloaded": 10100,
+        "prepareMs": 678,
+        "placementMs": 129.8,
+        "validationMs": 16,
+        "serializeMs": 17.1,
+        "historyMs": 0.5,
+        "slices": 21,
+        "maxSliceMs": 8.6,
+        "encodeMs": 104.9,
+        "waitMs": 8.3,
+        "previewFrameMs": 114.9,
+        "previewFlushMs": 78.3,
+        "copies": 0,
+        "runs": 0,
+        "longestFrameMs": 114.9,
+        "flushMs": 283.4,
+        "frameMs": 659.3
+      },
+      "worker": {
+        "reused": false,
+        "startupMs": 171,
+        "wasm": 1,
+        "moduleReused": 1,
+        "gradientPlans": 1
+      },
+      "before": {
+        "js": 5.4,
+        "buffers": 9.8,
+        "rendererRSS": 279.6
+      },
+      "active": {
+        "js": 42.8,
+        "buffers": 11,
+        "rendererRSS": 416.9
+      }
+    }
+  ]
+}

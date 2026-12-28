@@ -533,7 +533,7 @@ test("editor performance",async t=>{
         window.releases.push(record)
       })
     })
-    await page.goto(url+"?canvas"+(process.env.CHECK_TARGETS==="1" || process.env.CHECK_RENDER==="1" || process.env.CHECK_RELEASE==="1" || process.env.CHECK_GPU==="1" ? "&renderStats" : ""))
+    await page.goto(url+"?canvas"+(process.env.CHECK_SVG_IMPORT==="1" || process.env.CHECK_TARGETS==="1" || process.env.CHECK_RENDER==="1" || process.env.CHECK_RELEASE==="1" || process.env.CHECK_GPU==="1" ? "&renderStats" : ""))
     await page.waitForSelector("#file-state.palka-button")
     await page.waitForFunction(()=>document.querySelector("#reset").textContent.includes("%"))
     const cdp=await page.context().newCDPSession(page)
@@ -558,6 +558,12 @@ test("editor performance",async t=>{
   })
   const environment={chrome:browser.version(),renderer,viewport,os:platform()+" "+arch(),cpu:cpus()[0].model,ramMiB:mib(totalmem())}
   console.log(environment)
+  if (process.env.CHECK_SVG_IMPORT==="1") {
+    const {measureSVGImport}=await import("./svg_import.mjs")
+    await measureSVGImport({browser,first,fresh,environment,url})
+    assert.deepEqual(errors,[])
+    return
+  }
   if (process.env.CHECK_EXPORT_PANEL==="1") {
     const {measurePanel}=await import("./exports.mjs")
     await measurePanel({...first,system,environment,scene,uniqueScene,open})

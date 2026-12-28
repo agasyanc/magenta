@@ -28,6 +28,8 @@ test("pin a child on two axes and resize from both frame panels across editors",
   await pick(b.page,child.id)
   await until(async()=> await axis(b.page,"Horizontal constraint").inputValue()==="end","remote pins")
   await pick(page,frame.id)
+  // The child and frame share the width field until the selection redraw.
+  await page.locator("#frame-panel").waitFor({state:"visible"})
   async function edit(field,value) {
     await field.fill(String(value))
     await field.press("Enter")
