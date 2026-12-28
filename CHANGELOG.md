@@ -6,6 +6,7 @@
 - Download multiple frames at several scales in one ZIP. The editor preserves frame padding and resolves duplicate file names.
 - Export offline or during a shared editing session. The panel captures the artwork when it opens. Reopen it to include later edits.
 - Follow rendering progress, cancel an export and retry. A background worker reuses the prepared scene across formats on supported browsers.
+- Update Nokogiri to 1.19.8 to address three security advisories.
 
 **Compatibility.** The database schema, native document format and package v1 remain compatible with alpha.8. Back up your installation before upgrading.
 
