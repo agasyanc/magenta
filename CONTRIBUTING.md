@@ -498,17 +498,16 @@ temporary checkout. Save timings and original sizes describe alpha.2.
 Backup, upload and restore measurements describe the migrated installation.
 
 
-From the repository root with the `v0.1.0-alpha.9` tag available, run
-`ruby test/upgrade_personal.rb --alpha9` with the project gems and npm dependencies installed and
-`node test/upgrade.mjs --alpha9` with the Docker prerequisites above. The first
-check uses isolated local Rails checkouts. The second builds the tagged
-source and current checkout with the same Dockerfile, then tests HTTP
-access, variable-width saves and recovery across three temporary Compose
-projects. Both checks import the reference package, save a native document
-with two image IDs sharing one PNG, object opacity and a transformed radial
-gradient, and check it again after recovery.
+From the repository root with the `v0.1.0-alpha.10` tag available, run
+`ruby test/upgrade_personal.rb --alpha10` with the project gems and npm dependencies installed and
+`node test/upgrade.mjs --alpha10` with the Docker prerequisites above.
+The first check uses isolated local Rails checkouts. The second builds
+the tagged source and current checkout with the same Dockerfile and checks
+HTTP access and recovery across three temporary Compose projects. Both
+import a package with two image IDs sharing a PNG, variable width, opacity
+and a transformed radial gradient. They publish two versions of a style
+library and compare them after restoring the upgraded backup.
 The Personal check also exchanges packages with the tagged codec and
-reports paint fields lost on an older save. It restores standalone backups
-from both versions. Both scripts remove their own test data on exit. See the
-[upgrade guide](docs/alpha-10-upgrade.md) for the manual procedure.
-Use `--alpha8` for alpha.8, `--alpha7` for alpha.7, `--alpha6` for alpha.6, `--alpha5` for alpha.5, `--alpha4` for alpha.4, `--alpha3` for alpha.3, omit the flag for alpha.2 or pass `--alpha1` for alpha.1.
+restores standalone backups from both versions. Both scripts remove their
+test data on exit. See the [upgrade guide](docs/alpha-11-upgrade.md).
+Use `--alpha9` for alpha.9. Use `--alpha8` for alpha.8, `--alpha7` for alpha.7, `--alpha6` for alpha.6, `--alpha5` for alpha.5, `--alpha4` for alpha.4, `--alpha3` for alpha.3, omit the flag for alpha.2 or pass `--alpha1` for alpha.1.

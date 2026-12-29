@@ -26,7 +26,10 @@ class ServerFile < ApplicationRecord
 
   private
     def persist_snapshot(&save)
-      snapshots.persist!(&save)
+      assets = @validated_assets.last if @validated_assets && @validated_assets.first == content
+      snapshots.persist!(validated_assets: assets, &save)
+    ensure
+      @validated_assets = nil
     end
 
     # Revision bindings cascade on permanent deletion. Trashing a file
@@ -47,6 +50,7 @@ class ServerFile < ApplicationRecord
     end
 
     def magenta_document
+      @validated_assets = nil
       data = JSON.parse(content.to_s)
       if data.is_a?(Hash) && data["format"] == "magenta" && data["version"].is_a?(Integer) &&
           data["version"].between?(1, DocumentDelta::MAX_VERSION) && data["id"].is_a?(String) &&
@@ -56,6 +60,8 @@ class ServerFile < ApplicationRecord
         elsif data.key?("pages") || data.key?("library") || data["objects"].any? { |item| item.is_a?(Hash) && item.key?("pageId") }
           raise DocumentDelta::Invalid
         end
+        # A copy-on-write key also detects in-place edits between callbacks.
+        @validated_assets = [ content.dup.freeze, data["assets"] ]
         return
       end
 

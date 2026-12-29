@@ -79,10 +79,31 @@ function stroke(line:NonNullable<PaintInput["line"]>,matrix:DOMMatrix,size:Size)
     miterLimit:Number.isFinite(miter) && miter>=1 ? miter : 4,dash,dashOffset:Number.isFinite(offset) ? offset : 0} as const
 }
 
-export function preparePaint(input:PaintInput,paths:Contour[],matrix:DOMMatrix){
+// A worker batch preserves shared references during structured clone.
+// Reuse only shape-independent values, including the resolved dash array.
+export function paintBatch(){
+  let previous:PaintInput|undefined,world:DOMMatrix|undefined
+  let common:ReturnType<typeof resolveStyle>|undefined
+  return (input:PaintInput,paths:Contour[],matrix:DOMMatrix)=>{
+    if(!common || world!==matrix || previous?.line!==input.line || previous?.size!==input.size ||
+       previous.fillAlpha!==input.fillAlpha || previous.strokeAlpha!==input.strokeAlpha){
+      previous=input
+      world=matrix
+      common=resolveStyle(input,matrix)
+    }
+    return preparePaint(input,paths,matrix,common)
+  }
+}
+
+function resolveStyle(input:PaintInput,matrix:DOMMatrix){
+  return {line:input.line && stroke(input.line,matrix,input.size),
+    fillAlpha:unit(input.fillAlpha),strokeAlpha:unit(input.strokeAlpha)}
+}
+
+export function preparePaint(input:PaintInput,paths:Contour[],matrix:DOMMatrix,style=resolveStyle(input,matrix)){
   const {size}=input
-  const line=input.line && stroke(input.line,matrix,size)
-  return {line,fillAlpha:unit(input.fillAlpha),strokeAlpha:unit(input.strokeAlpha),
+  const {line,fillAlpha,strokeAlpha}=style
+  return {line,fillAlpha,strokeAlpha,
     fill:input.fill && gradient(input.fill,{paths},matrix,size,1),
     stroke:line && input.stroke && gradient(input.stroke,{paths},matrix,size,line.width)}
 }

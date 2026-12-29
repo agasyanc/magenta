@@ -1,0 +1,1126 @@
+{
+  "command": "bin/check-performance --libraries",
+  "unit": "ms, bytes for file size and MiB for memory",
+  "summary": {
+    "local": {
+      "edit": {
+        "min": 20.2,
+        "median": 22.3,
+        "max": 52.1
+      },
+      "validate": {
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "commit": {
+        "min": 2.9,
+        "median": 3.5,
+        "max": 12.4
+      },
+      "open": {
+        "min": 522.1,
+        "median": 575.7,
+        "max": 1809.9
+      },
+      "openCPU": {
+        "min": 425.1,
+        "median": 471.3,
+        "max": 1644.6
+      },
+      "readPublication": {
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "usage": {
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "recheck": {
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "update": {
+        "min": 69.9,
+        "median": 84.9,
+        "max": 155
+      },
+      "updateCPU": {
+        "min": 23.2,
+        "median": 25.9,
+        "max": 63.9
+      },
+      "applyWithRead": {
+        "min": 70.2,
+        "median": 85.2,
+        "max": 155.4
+      },
+      "save": {
+        "min": 20.1,
+        "median": 23.4,
+        "max": 49.4
+      },
+      "write": {
+        "min": 697.8,
+        "median": 756.4,
+        "max": 1345.2
+      },
+      "read": {
+        "min": 146.6,
+        "median": 177.7,
+        "max": 247.6
+      },
+      "bytes": {
+        "min": 4166902,
+        "median": 4166902,
+        "max": 4166902
+      },
+      "undo": {
+        "min": 42.7,
+        "median": 46.6,
+        "max": 154.7
+      },
+      "undoCPU": {
+        "min": 5,
+        "median": 8.5,
+        "max": 10.9
+      },
+      "redo": {
+        "min": 35.9,
+        "median": 44,
+        "max": 228.7
+      },
+      "redoCPU": {
+        "min": 4.8,
+        "median": 6.2,
+        "max": 156.9
+      },
+      "fullSave": {
+        "min": 717.9,
+        "median": 779.7,
+        "max": 1365.4
+      },
+      "toFrame": {
+        "min": 46.3,
+        "median": 59,
+        "max": 99.8
+      },
+      "preEdit": {
+        "min": 0,
+        "median": 0.1,
+        "max": 0.2
+      }
+    },
+    "library": {
+      "edit": {
+        "min": 19.3,
+        "median": 21.4,
+        "max": 26.5
+      },
+      "validate": {
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "commit": {
+        "min": 2.8,
+        "median": 3,
+        "max": 4.5
+      },
+      "open": {
+        "min": 499.5,
+        "median": 555.3,
+        "max": 712.8
+      },
+      "openCPU": {
+        "min": 410.4,
+        "median": 455.3,
+        "max": 566.3
+      },
+      "readPublication": {
+        "min": 39.4,
+        "median": 56.1,
+        "max": 98.1
+      },
+      "usage": {
+        "min": 2.8,
+        "median": 3.2,
+        "max": 6.2
+      },
+      "recheck": {
+        "min": 27.3,
+        "median": 29.8,
+        "max": 44.7
+      },
+      "update": {
+        "min": 68.7,
+        "median": 73.6,
+        "max": 101.3
+      },
+      "updateCPU": {
+        "min": 22.5,
+        "median": 24.4,
+        "max": 30.4
+      },
+      "applyWithRead": {
+        "min": 96.7,
+        "median": 103.9,
+        "max": 136.7
+      },
+      "save": {
+        "min": 19,
+        "median": 20.3,
+        "max": 23.1
+      },
+      "write": {
+        "min": 547.6,
+        "median": 652.9,
+        "max": 823.6
+      },
+      "read": {
+        "min": 137.4,
+        "median": 163.8,
+        "max": 177.1
+      },
+      "bytes": {
+        "min": 4167081,
+        "median": 4167081,
+        "max": 4167081
+      },
+      "undo": {
+        "min": 36.7,
+        "median": 41.1,
+        "max": 51
+      },
+      "undoCPU": {
+        "min": 4.7,
+        "median": 5.4,
+        "max": 5.9
+      },
+      "redo": {
+        "min": 34.3,
+        "median": 40.6,
+        "max": 46.7
+      },
+      "redoCPU": {
+        "min": 4.5,
+        "median": 5.2,
+        "max": 6.5
+      },
+      "fullSave": {
+        "min": 567.5,
+        "median": 673.3,
+        "max": 845.8
+      },
+      "toFrame": {
+        "min": 44.8,
+        "median": 49.9,
+        "max": 70.9
+      },
+      "preEdit": {
+        "min": 0,
+        "median": 0.1,
+        "max": 0.2
+      }
+    }
+  },
+  "localFirst": {
+    "environment": {
+      "cpu": "Intel(R) Core(TM) i5-8259U CPU @ 2.30GHz",
+      "arch": "x64",
+      "os": "darwin",
+      "chrome": "159.0.8154.113"
+    },
+    "results": {
+      "local": {
+        "samples": [
+          {
+            "edit": 20.3,
+            "validate": 0,
+            "commit": 2.9,
+            "open": 530.8,
+            "openCPU": 430.3,
+            "readPublication": 0,
+            "usage": 0,
+            "recheck": 0,
+            "update": 91.3,
+            "updateCPU": 23.2,
+            "applyWithRead": 91.6,
+            "save": 24.8,
+            "write": 718.1,
+            "read": 154.8,
+            "bytes": 4166902,
+            "undo": 43.7,
+            "undoCPU": 5.5,
+            "redo": 42,
+            "redoCPU": 6.4
+          },
+          {
+            "edit": 21.1,
+            "validate": 0,
+            "commit": 3.3,
+            "open": 522.1,
+            "openCPU": 425.1,
+            "readPublication": 0,
+            "usage": 0,
+            "recheck": 0,
+            "update": 70.8,
+            "updateCPU": 24.5,
+            "applyWithRead": 71,
+            "save": 20.3,
+            "write": 731.2,
+            "read": 156.2,
+            "bytes": 4166902,
+            "undo": 42.7,
+            "undoCPU": 5,
+            "redo": 35.9,
+            "redoCPU": 4.8
+          },
+          {
+            "edit": 20.4,
+            "validate": 0,
+            "commit": 3,
+            "open": 522.6,
+            "openCPU": 427.7,
+            "readPublication": 0,
+            "usage": 0,
+            "recheck": 0,
+            "update": 69.9,
+            "updateCPU": 23.5,
+            "applyWithRead": 70.2,
+            "save": 20.1,
+            "write": 697.8,
+            "read": 150.9,
+            "bytes": 4166902,
+            "undo": 45.5,
+            "undoCPU": 9,
+            "redo": 38.3,
+            "redoCPU": 5.6
+          },
+          {
+            "edit": 22.6,
+            "validate": 0,
+            "commit": 3.7,
+            "open": 526.1,
+            "openCPU": 429.5,
+            "readPublication": 0,
+            "usage": 0,
+            "recheck": 0,
+            "update": 78.6,
+            "updateCPU": 26.4,
+            "applyWithRead": 78.9,
+            "save": 23.3,
+            "write": 739.9,
+            "read": 194.6,
+            "bytes": 4166902,
+            "undo": 46.7,
+            "undoCPU": 9.8,
+            "redo": 38.6,
+            "redoCPU": 5.5
+          },
+          {
+            "edit": 22.1,
+            "validate": 0,
+            "commit": 3.3,
+            "open": 549.8,
+            "openCPU": 456.5,
+            "readPublication": 0,
+            "usage": 0,
+            "recheck": 0,
+            "update": 75.6,
+            "updateCPU": 25.4,
+            "applyWithRead": 76,
+            "save": 25.3,
+            "write": 712.6,
+            "read": 172.5,
+            "bytes": 4166902,
+            "undo": 46.4,
+            "undoCPU": 9.2,
+            "redo": 40.7,
+            "redoCPU": 5.4
+          }
+        ],
+        "memory": {
+          "empty": {
+            "js": 6.3,
+            "buffers": 9.9,
+            "rss": 302.7
+          },
+          "round1": {
+            "js": 32.8,
+            "buffers": 11.1,
+            "rss": 368.4
+          },
+          "round2": {
+            "js": 33,
+            "buffers": 11.3,
+            "rss": 377.7
+          },
+          "round3": {
+            "js": 33.2,
+            "buffers": 11.5,
+            "rss": 384.4
+          },
+          "round4": {
+            "js": 33.2,
+            "buffers": 11.7,
+            "rss": 390.8
+          },
+          "round5": {
+            "js": 33.3,
+            "buffers": 11.9,
+            "rss": 396.3
+          },
+          "round6": {
+            "js": 33.4,
+            "buffers": 12.1,
+            "rss": 402.1
+          },
+          "cycle5": {
+            "js": 33.4,
+            "buffers": 12.1,
+            "rss": 402.6
+          },
+          "cycle10": {
+            "js": 33.4,
+            "buffers": 12.1,
+            "rss": 402.7
+          },
+          "cycle15": {
+            "js": 33.4,
+            "buffers": 12.1,
+            "rss": 402.5
+          },
+          "switch5": {
+            "js": 33.4,
+            "buffers": 12.1,
+            "rss": 402.5
+          },
+          "switch10": {
+            "js": 33.5,
+            "buffers": 12.1,
+            "rss": 402.6
+          },
+          "switch15": {
+            "js": 33.4,
+            "buffers": 12.1,
+            "rss": 402.6
+          }
+        },
+        "inputBytes": 4016902,
+        "first": {
+          "edit": 23.4,
+          "validate": 0,
+          "commit": 4,
+          "open": 536.1,
+          "openCPU": 283.5,
+          "readPublication": 0,
+          "usage": 0,
+          "recheck": 0.1,
+          "update": 91.7,
+          "updateCPU": 27.6,
+          "applyWithRead": 92.4,
+          "save": 23.1,
+          "write": 1072.9,
+          "read": 152,
+          "bytes": 4166902,
+          "undo": 56.3,
+          "undoCPU": 11.1,
+          "redo": 46.1,
+          "redoCPU": 6.6
+        },
+        "median": {
+          "edit": 21.1,
+          "validate": 0,
+          "commit": 3.3,
+          "open": 526.1,
+          "openCPU": 429.5,
+          "readPublication": 0,
+          "usage": 0,
+          "recheck": 0,
+          "update": 75.6,
+          "updateCPU": 24.5,
+          "applyWithRead": 76,
+          "save": 23.3,
+          "write": 718.1,
+          "read": 156.2,
+          "bytes": 4166902,
+          "undo": 45.5,
+          "undoCPU": 9,
+          "redo": 38.6,
+          "redoCPU": 5.5
+        }
+      },
+      "library": {
+        "samples": [
+          {
+            "edit": 19.3,
+            "validate": 0,
+            "commit": 3.1,
+            "open": 527.8,
+            "openCPU": 431.2,
+            "readPublication": 44.2,
+            "usage": 3.5,
+            "recheck": 27.3,
+            "update": 72.5,
+            "updateCPU": 22.5,
+            "applyWithRead": 100.1,
+            "save": 19.8,
+            "write": 562.9,
+            "read": 145.7,
+            "bytes": 4167081,
+            "undo": 36.7,
+            "undoCPU": 5.4,
+            "redo": 42.8,
+            "redoCPU": 6.5
+          },
+          {
+            "edit": 19.9,
+            "validate": 0,
+            "commit": 3,
+            "open": 553.1,
+            "openCPU": 455.2,
+            "readPublication": 56.9,
+            "usage": 5.1,
+            "recheck": 28.6,
+            "update": 73.1,
+            "updateCPU": 22.9,
+            "applyWithRead": 102,
+            "save": 20.5,
+            "write": 621.6,
+            "read": 144.5,
+            "bytes": 4167081,
+            "undo": 40.7,
+            "undoCPU": 4.7,
+            "redo": 36.2,
+            "redoCPU": 4.9
+          },
+          {
+            "edit": 21,
+            "validate": 0,
+            "commit": 2.8,
+            "open": 516.9,
+            "openCPU": 410.4,
+            "readPublication": 48.5,
+            "usage": 2.8,
+            "recheck": 27.7,
+            "update": 68.7,
+            "updateCPU": 23.9,
+            "applyWithRead": 96.7,
+            "save": 19.7,
+            "write": 550.8,
+            "read": 163.3,
+            "bytes": 4167081,
+            "undo": 51,
+            "undoCPU": 5,
+            "redo": 41,
+            "redoCPU": 4.9
+          },
+          {
+            "edit": 21,
+            "validate": 0,
+            "commit": 2.9,
+            "open": 508.4,
+            "openCPU": 413.7,
+            "readPublication": 56.9,
+            "usage": 3,
+            "recheck": 27.5,
+            "update": 72.3,
+            "updateCPU": 24,
+            "applyWithRead": 100,
+            "save": 19.9,
+            "write": 547.6,
+            "read": 137.4,
+            "bytes": 4167081,
+            "undo": 37.6,
+            "undoCPU": 5,
+            "redo": 34.3,
+            "redoCPU": 4.9
+          },
+          {
+            "edit": 21.4,
+            "validate": 0,
+            "commit": 3,
+            "open": 499.5,
+            "openCPU": 415.9,
+            "readPublication": 39.4,
+            "usage": 2.9,
+            "recheck": 28.6,
+            "update": 70.6,
+            "updateCPU": 24.4,
+            "applyWithRead": 99.4,
+            "save": 19,
+            "write": 607.4,
+            "read": 171.6,
+            "bytes": 4167081,
+            "undo": 38.8,
+            "undoCPU": 5.2,
+            "redo": 34.9,
+            "redoCPU": 4.5
+          }
+        ],
+        "memory": {
+          "empty": {
+            "js": 6.3,
+            "buffers": 9.9,
+            "rss": 312.5
+          },
+          "round1": {
+            "js": 32.8,
+            "buffers": 11.1,
+            "rss": 373.8
+          },
+          "round2": {
+            "js": 33.1,
+            "buffers": 11.3,
+            "rss": 382.4
+          },
+          "round3": {
+            "js": 33.2,
+            "buffers": 11.5,
+            "rss": 388.8
+          },
+          "round4": {
+            "js": 33.2,
+            "buffers": 11.7,
+            "rss": 396.1
+          },
+          "round5": {
+            "js": 33.4,
+            "buffers": 11.9,
+            "rss": 375.8
+          },
+          "round6": {
+            "js": 33.4,
+            "buffers": 12.1,
+            "rss": 336.3
+          },
+          "cycle5": {
+            "js": 33.5,
+            "buffers": 12.1,
+            "rss": 341.2
+          },
+          "cycle10": {
+            "js": 33.5,
+            "buffers": 12.1,
+            "rss": 341.5
+          },
+          "cycle15": {
+            "js": 33.5,
+            "buffers": 12.1,
+            "rss": 341.3
+          },
+          "switch5": {
+            "js": 33.5,
+            "buffers": 12.1,
+            "rss": 341.3
+          },
+          "switch10": {
+            "js": 33.5,
+            "buffers": 12.1,
+            "rss": 341.4
+          },
+          "switch15": {
+            "js": 33.5,
+            "buffers": 12.1,
+            "rss": 341.5
+          }
+        },
+        "inputBytes": 4017081,
+        "first": {
+          "edit": 22.2,
+          "validate": 0,
+          "commit": 4.3,
+          "open": 514.7,
+          "openCPU": 269.8,
+          "readPublication": 35,
+          "usage": 4.4,
+          "recheck": 32.1,
+          "update": 83.6,
+          "updateCPU": 26.7,
+          "applyWithRead": 115.9,
+          "save": 22.1,
+          "write": 1033.6,
+          "read": 150.4,
+          "bytes": 4167081,
+          "undo": 52.8,
+          "undoCPU": 10,
+          "redo": 50.5,
+          "redoCPU": 8.9
+        },
+        "median": {
+          "edit": 21,
+          "validate": 0,
+          "commit": 3,
+          "open": 516.9,
+          "openCPU": 415.9,
+          "readPublication": 48.5,
+          "usage": 3,
+          "recheck": 27.7,
+          "update": 72.3,
+          "updateCPU": 23.9,
+          "applyWithRead": 100,
+          "save": 19.8,
+          "write": 562.9,
+          "read": 145.7,
+          "bytes": 4167081,
+          "undo": 38.8,
+          "undoCPU": 5,
+          "redo": 36.2,
+          "redoCPU": 4.9
+        }
+      }
+    }
+  },
+  "libraryFirst": {
+    "environment": {
+      "cpu": "Intel(R) Core(TM) i5-8259U CPU @ 2.30GHz",
+      "arch": "x64",
+      "os": "darwin",
+      "chrome": "159.0.8154.113"
+    },
+    "results": {
+      "library": {
+        "samples": [
+          {
+            "edit": 24.1,
+            "validate": 0,
+            "commit": 4.5,
+            "open": 712.8,
+            "openCPU": 566.3,
+            "readPublication": 65.7,
+            "usage": 6,
+            "recheck": 35.1,
+            "update": 96,
+            "updateCPU": 28.7,
+            "applyWithRead": 131.3,
+            "save": 23.1,
+            "write": 792.4,
+            "read": 166.5,
+            "bytes": 4167081,
+            "undo": 47.7,
+            "undoCPU": 5.5,
+            "redo": 42.4,
+            "redoCPU": 5.5
+          },
+          {
+            "edit": 22.7,
+            "validate": 0,
+            "commit": 3.4,
+            "open": 570.8,
+            "openCPU": 459.8,
+            "readPublication": 69.4,
+            "usage": 6.2,
+            "recheck": 44.7,
+            "update": 77.3,
+            "updateCPU": 26.3,
+            "applyWithRead": 122.3,
+            "save": 21.1,
+            "write": 806.1,
+            "read": 162.9,
+            "bytes": 4167081,
+            "undo": 44.6,
+            "undoCPU": 5.9,
+            "redo": 40.5,
+            "redoCPU": 5.3
+          },
+          {
+            "edit": 21.6,
+            "validate": 0,
+            "commit": 3.3,
+            "open": 557.5,
+            "openCPU": 455.5,
+            "readPublication": 51.4,
+            "usage": 2.9,
+            "recheck": 30.9,
+            "update": 74.7,
+            "updateCPU": 25,
+            "applyWithRead": 105.8,
+            "save": 20.1,
+            "write": 684.3,
+            "read": 177.1,
+            "bytes": 4167081,
+            "undo": 42.6,
+            "undoCPU": 5.4,
+            "redo": 46.7,
+            "redoCPU": 5.4
+          },
+          {
+            "edit": 21.3,
+            "validate": 0,
+            "commit": 3,
+            "open": 584.3,
+            "openCPU": 475.2,
+            "readPublication": 55.3,
+            "usage": 3.3,
+            "recheck": 32.4,
+            "update": 74,
+            "updateCPU": 24.3,
+            "applyWithRead": 106.6,
+            "save": 20.5,
+            "write": 756.7,
+            "read": 164.3,
+            "bytes": 4167081,
+            "undo": 41.4,
+            "undoCPU": 5.7,
+            "redo": 38.6,
+            "redoCPU": 5.1
+          },
+          {
+            "edit": 26.5,
+            "validate": 0,
+            "commit": 3.8,
+            "open": 618.5,
+            "openCPU": 486.5,
+            "readPublication": 98.1,
+            "usage": 3.1,
+            "recheck": 35.2,
+            "update": 101.3,
+            "updateCPU": 30.4,
+            "applyWithRead": 136.7,
+            "save": 22.2,
+            "write": 823.6,
+            "read": 172.6,
+            "bytes": 4167081,
+            "undo": 40.6,
+            "undoCPU": 5.4,
+            "redo": 40.8,
+            "redoCPU": 6
+          }
+        ],
+        "memory": {
+          "empty": {
+            "js": 6.3,
+            "buffers": 9.9,
+            "rss": 272.3
+          },
+          "round1": {
+            "js": 32.8,
+            "buffers": 11.1,
+            "rss": 339
+          },
+          "round2": {
+            "js": 33.1,
+            "buffers": 11.3,
+            "rss": 349.5
+          },
+          "round3": {
+            "js": 33.2,
+            "buffers": 11.5,
+            "rss": 355.4
+          },
+          "round4": {
+            "js": 33.2,
+            "buffers": 11.7,
+            "rss": 363
+          },
+          "round5": {
+            "js": 33.4,
+            "buffers": 11.9,
+            "rss": 368
+          },
+          "round6": {
+            "js": 33.4,
+            "buffers": 12.1,
+            "rss": 366.6
+          },
+          "cycle5": {
+            "js": 33.5,
+            "buffers": 12.1,
+            "rss": 367.9
+          },
+          "cycle10": {
+            "js": 33.5,
+            "buffers": 12.1,
+            "rss": 362.2
+          },
+          "cycle15": {
+            "js": 33.5,
+            "buffers": 12.1,
+            "rss": 321.9
+          },
+          "switch5": {
+            "js": 33.5,
+            "buffers": 12.1,
+            "rss": 315
+          },
+          "switch10": {
+            "js": 33.5,
+            "buffers": 12.1,
+            "rss": 300.4
+          },
+          "switch15": {
+            "js": 33.5,
+            "buffers": 12.1,
+            "rss": 300.6
+          }
+        },
+        "inputBytes": 4017081,
+        "first": {
+          "edit": 32.4,
+          "validate": 0,
+          "commit": 5.7,
+          "open": 751.8,
+          "openCPU": 410.8,
+          "readPublication": 39.9,
+          "usage": 11.1,
+          "recheck": 39.9,
+          "update": 116.1,
+          "updateCPU": 38.4,
+          "applyWithRead": 156.2,
+          "save": 23.5,
+          "write": 1491.8,
+          "read": 198.3,
+          "bytes": 4167081,
+          "undo": 67.8,
+          "undoCPU": 10.5,
+          "redo": 50.1,
+          "redoCPU": 6.2
+        },
+        "median": {
+          "edit": 22.7,
+          "validate": 0,
+          "commit": 3.4,
+          "open": 584.3,
+          "openCPU": 475.2,
+          "readPublication": 65.7,
+          "usage": 3.3,
+          "recheck": 35.1,
+          "update": 77.3,
+          "updateCPU": 26.3,
+          "applyWithRead": 122.3,
+          "save": 21.1,
+          "write": 792.4,
+          "read": 166.5,
+          "bytes": 4167081,
+          "undo": 42.6,
+          "undoCPU": 5.5,
+          "redo": 40.8,
+          "redoCPU": 5.4
+        }
+      },
+      "local": {
+        "samples": [
+          {
+            "edit": 23.5,
+            "validate": 0,
+            "commit": 4,
+            "open": 703.4,
+            "openCPU": 563.8,
+            "readPublication": 0,
+            "usage": 0,
+            "recheck": 0,
+            "update": 104.5,
+            "updateCPU": 27.7,
+            "applyWithRead": 105.3,
+            "save": 23.4,
+            "write": 772.8,
+            "read": 182.9,
+            "bytes": 4166902,
+            "undo": 54.9,
+            "undoCPU": 6.9,
+            "redo": 57.4,
+            "redoCPU": 7.8
+          },
+          {
+            "edit": 24.5,
+            "validate": 0,
+            "commit": 3.8,
+            "open": 953.2,
+            "openCPU": 822.9,
+            "readPublication": 0,
+            "usage": 0,
+            "recheck": 0,
+            "update": 128.2,
+            "updateCPU": 28.4,
+            "applyWithRead": 129.2,
+            "save": 25.1,
+            "write": 884.1,
+            "read": 221.6,
+            "bytes": 4166902,
+            "undo": 45.6,
+            "undoCPU": 5.9,
+            "redo": 48,
+            "redoCPU": 7.4
+          },
+          {
+            "edit": 33.5,
+            "validate": 0,
+            "commit": 12.4,
+            "open": 601.6,
+            "openCPU": 486.1,
+            "readPublication": 0,
+            "usage": 0,
+            "recheck": 0,
+            "update": 110.4,
+            "updateCPU": 46.1,
+            "applyWithRead": 111.4,
+            "save": 21.1,
+            "write": 965.2,
+            "read": 247.6,
+            "bytes": 4166902,
+            "undo": 51.8,
+            "undoCPU": 10.9,
+            "redo": 46,
+            "redoCPU": 5.9
+          },
+          {
+            "edit": 52.1,
+            "validate": 0,
+            "commit": 11.7,
+            "open": 1809.9,
+            "openCPU": 1644.6,
+            "readPublication": 0,
+            "usage": 0,
+            "recheck": 0,
+            "update": 155,
+            "updateCPU": 63.9,
+            "applyWithRead": 155.4,
+            "save": 49.4,
+            "write": 1196,
+            "read": 215.2,
+            "bytes": 4166902,
+            "undo": 98.4,
+            "undoCPU": 8,
+            "redo": 78.1,
+            "redoCPU": 22.4
+          },
+          {
+            "edit": 20.2,
+            "validate": 0,
+            "commit": 2.9,
+            "open": 929.1,
+            "openCPU": 742.8,
+            "readPublication": 0,
+            "usage": 0,
+            "recheck": 0,
+            "update": 76.9,
+            "updateCPU": 23.2,
+            "applyWithRead": 77.1,
+            "save": 20.2,
+            "write": 1345.2,
+            "read": 146.6,
+            "bytes": 4166902,
+            "undo": 154.7,
+            "undoCPU": 9.3,
+            "redo": 228.7,
+            "redoCPU": 156.9
+          }
+        ],
+        "memory": {
+          "empty": {
+            "js": 6.3,
+            "buffers": 9.9,
+            "rss": 290.1
+          },
+          "round1": {
+            "js": 32.8,
+            "buffers": 11.1,
+            "rss": 293.2
+          },
+          "round2": {
+            "js": 33,
+            "buffers": 11.3,
+            "rss": 301.5
+          },
+          "round3": {
+            "js": 33.2,
+            "buffers": 11.5,
+            "rss": 288.1
+          },
+          "round4": {
+            "js": 33.2,
+            "buffers": 11.7,
+            "rss": 291.5
+          },
+          "round5": {
+            "js": 33.4,
+            "buffers": 11.9,
+            "rss": 275.5
+          },
+          "round6": {
+            "js": 33.4,
+            "buffers": 12.1,
+            "rss": 276.2
+          },
+          "cycle5": {
+            "js": 33.4,
+            "buffers": 12.1,
+            "rss": 279.8
+          },
+          "cycle10": {
+            "js": 33.5,
+            "buffers": 12.1,
+            "rss": 279.4
+          },
+          "cycle15": {
+            "js": 33.5,
+            "buffers": 12.1,
+            "rss": 278.2
+          },
+          "switch5": {
+            "js": 33.5,
+            "buffers": 12.1,
+            "rss": 273
+          },
+          "switch10": {
+            "js": 33.5,
+            "buffers": 12.1,
+            "rss": 273.1
+          },
+          "switch15": {
+            "js": 33.5,
+            "buffers": 12.1,
+            "rss": 273.1
+          }
+        },
+        "inputBytes": 4016902,
+        "first": {
+          "edit": 40.7,
+          "validate": 0,
+          "commit": 8.1,
+          "open": 760.3,
+          "openCPU": 393.6,
+          "readPublication": 0,
+          "usage": 0,
+          "recheck": 0,
+          "update": 139.6,
+          "updateCPU": 49,
+          "applyWithRead": 139.8,
+          "save": 160.1,
+          "write": 2664,
+          "read": 217.9,
+          "bytes": 4166902,
+          "undo": 113,
+          "undoCPU": 14.6,
+          "redo": 67.5,
+          "redoCPU": 9.6
+        },
+        "median": {
+          "edit": 24.5,
+          "validate": 0,
+          "commit": 4,
+          "open": 929.1,
+          "openCPU": 742.8,
+          "readPublication": 0,
+          "usage": 0,
+          "recheck": 0,
+          "update": 110.4,
+          "updateCPU": 28.4,
+          "applyWithRead": 111.4,
+          "save": 23.4,
+          "write": 965.2,
+          "read": 215.2,
+          "bytes": 4166902,
+          "undo": 54.9,
+          "undoCPU": 8,
+          "redo": 57.4,
+          "redoCPU": 7.8
+        }
+      }
+    }
+  }
+}

@@ -66,10 +66,10 @@ export function appearance(shape: Shape) {
   return stack
 }
 
-export function encodeAppearance(stack: Appearance) {
+export function encodeAppearance(stack: Appearance,encodeStops?:Parameters<typeof encodeGradient>[1]) {
   const paints = layers(stack).map(item => ({
     id: item.id, kind: item.kind, visible: item.visible,
-    ...(isTexture(item.paint) ? {texture:encodeTexture(item.paint),opacity:item.opacity} : isRamp(item.paint) ? {gradient: encodeGradient(item.paint)} : {color:colorOf(item).toRgbaString()}),
+    ...(isTexture(item.paint) ? {texture:encodeTexture(item.paint),opacity:item.opacity} : isRamp(item.paint) ? {gradient: encodeGradient(item.paint,encodeStops)} : {color:colorOf(item).toRgbaString()}),
     ...(item.opacity===1 ? {} : {opacity:item.opacity}),
     blendMode: item.blendMode, ...(item instanceof Stroke ? strokeSettings(item) : {})
   }))

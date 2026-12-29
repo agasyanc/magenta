@@ -5,6 +5,8 @@ import { liveEdits } from "./files/live"
 import { editable } from "./teams"
 import { fileManager, type LibraryServer } from "./files/library"
 import { exportDialog } from "./files/export_dialog"
+import { availableUpdates } from "./workspace_styles"
+import { styleLibraries } from "./files/style_libraries"
 import { versionHistory } from "./files/versions"
 import { bindSync } from "./files/sync"
 import { bindRecovery } from "./files/recovery"
@@ -14,10 +16,10 @@ import type { createEditor } from "./editor"
 import { Formats, exportName } from "./files/formats"
 import { LocalStorageAdapter, ServerStorageAdapter, type ServerHandle, type LibraryAccount } from "./files/storage"
 
-type Editor = Pick<ReturnType<typeof createEditor>, "importSVG" | "openPackage" | "packageThumbnail" | "packageCheckpoint" | "pageId" | "prepareExport" | "exportArtwork" | "exportName" | "exportFile" | "openFile" | "fileSession" | "copyImage" | "watchDocument" | "sharedReady" | "applyShared">
+type Editor = Pick<ReturnType<typeof createEditor>, "styleUsage" | "styleEntries" | "styleSelection" | "styleAction" | "importSVG" | "openPackage" | "packageThumbnail" | "packageCheckpoint" | "pageId" | "prepareExport" | "exportArtwork" | "exportName" | "exportFile" | "openFile" | "fileSession" | "copyImage" | "watchDocument" | "sharedReady" | "applyShared">
 
 export function bindDocumentFiles(editor: Editor, formats = new Formats(),
-  local = new LocalStorageAdapter(), server?: LibraryServer & Pick<ServerStorageAdapter, "read" | "write" | "list" | "workspace" | "versions" | "version" | "labelVersion" | "restore" | "discussions" | "changes" | "patchDrawing">,
+  local = new LocalStorageAdapter(), server?: LibraryServer & Pick<ServerStorageAdapter, "styleLibraries" | "read" | "write" | "list" | "workspace" | "versions" | "version" | "labelVersion" | "restore" | "discussions" | "changes" | "patchDrawing">,
   canvas?:HTMLCanvasElement) {
   // Undo can return to an earlier open document. Never infer the write
   // destination from a document ID supplied by an imported file.
@@ -195,6 +197,43 @@ export function bindDocumentFiles(editor: Editor, formats = new Formats(),
     return queued || handle ? saveServer(queued?.name ?? handle!.name,handle) : download("magenta",true)
   }
 
+  let checkedSession:object|undefined
+  let lastCheck=0,announced="",checking=false
+  async function checkUpdates(force=false) {
+    const session=editor.fileSession()
+    if (session!==checkedSession) {
+      checkedSession=session
+      lastCheck=0
+      announced=""
+    }
+    const adapter=server
+    if (!account || !adapter || checking || !navigator.onLine || document.hidden || dialog?.isOpen ||
+        !force && Date.now()-lastCheck<60_000) return
+    if (!editor.styleEntries().some(s=>s.source && "libraryId" in s.source)) {
+      announced=""
+      return
+    }
+    lastCheck=Date.now()
+    checking=true
+    try {
+      // Only request the signed-in workspace catalog. Document IDs never drive network requests.
+      const rows=await adapter.styleLibraries().list()
+      if (server!==adapter || editor.fileSession()!==session || dialog?.isOpen) return
+      const pending=availableUpdates(editor.styleEntries(),rows,destination()?.id)
+      const key=pending.map(row=>row.id+"/"+row.number).sort().join()
+      if (key && key!==announced) notify("Library updates available · "+(pending.length===1 ?
+        pending[0].name+" v"+pending[0].number : pending.length+" libraries")+" · Libraries → Updates")
+      announced=key
+    } catch { /* Offline documents continue using their saved values. */ }
+    finally { checking=false }
+  }
+
+  function libraries() {
+    if (busy || dialog?.isOpen) return
+    if (!account || !server) { document.getElementById("account")?.click(); return }
+    dialog=styleLibraries(editor,server,destination(),destination,()=>!pending() && !recovery?.manager.dirty())
+  }
+
   function history() {
     const handle = destination()
     if (!server || !handle || busy) return
@@ -262,6 +301,9 @@ export function bindDocumentFiles(editor: Editor, formats = new Formats(),
   }
 
   if (trigger) {
+    window.setInterval(()=>void checkUpdates(),3000)
+    window.addEventListener("online",()=>void checkUpdates(true))
+    window.addEventListener("focus",()=>void checkUpdates(true))
     new Button({ element: trigger })
     new MenuButton(trigger, {
       label: "Files", placement: "bottom-start", offset: 6,
@@ -276,6 +318,7 @@ export function bindDocumentFiles(editor: Editor, formats = new Formats(),
           ...(packages && !handle && !portable() ? [{label:"Save as .magentapack",action:()=>downloadPackage(true)}] : []),
           server ? { label: "Server files…", action: ()=>serverFiles() } :
             { label: "Sign in for server files…", action: ()=>document.getElementById("account")?.click() },
+          ...(account ? [{label:"Libraries…",action:libraries}] : []),
           { label: "Version history…", action: history, disabled: !destination() || !navigator.onLine },
           { label: "Server sync…", action: ()=>void sync?.browse(), disabled: !sync },
           { label: "Recovery drafts…", action: ()=>void recovery?.browse() },
@@ -304,6 +347,7 @@ export function bindDocumentFiles(editor: Editor, formats = new Formats(),
     // A disconnected canvas still belongs to the last signed-in account.
     if (identity && recovery) recovery.manager.store.owner = identity.adapter().workspace
     account = identity
+    checkedSession=undefined
     const session = editor.fileSession()
     const previous = destination()
     if (previous && server?.team) live?.pause(previous)
@@ -327,12 +371,12 @@ export function bindDocumentFiles(editor: Editor, formats = new Formats(),
     const file=destination()
     if (!file || !server?.team) return
     packages?.cancel()
-    if (dialog?.element.id==="artwork-export") dialog.close()
+    if (dialog && ["artwork-export","style-libraries"].includes(dialog.element.id)) dialog.close()
     const session=editor.fileSession()
     destinations.delete(session)
     sync?.detach(session,file.id)
     recovery?.manager.opened(file.name,false)
     notify("Access to this document ended. Your canvas is now a local copy.","error")
   }
-  return Object.assign(change,{live,revoked,start,current:()=>({server,file:destination()})})
+  return Object.assign(change,{live,revoked,start,libraries,current:()=>({server,file:destination()})})
 }

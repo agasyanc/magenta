@@ -14,6 +14,12 @@ class DocumentSnapshots
     read_version(@file.versions.find_by!(number: @file.lock_version))
   end
 
+  # Asset extraction only removes image bytes. The saved library is
+  # identical in both storage formats and needs no blob downloads.
+  def styles
+    JSON.parse(@file.content).dig("library", "entries") || []
+  end
+
   def read_version(version)
     expand_version(version, {})
   end
@@ -80,11 +86,11 @@ class DocumentSnapshots
 
   # Wrap direct Active Record saves as well as requests. Validation sees
   # portable bytes, and the head, revision and references commit together.
-  def persist!
+  def persist!(validated_assets: nil)
     previous = @file.lock_version
     changed = @file.will_save_change_to_content?
     if changed
-      assets = SnapshotAssets.extract(@file.content)
+      assets = validated_assets ? SnapshotAssets.extract(@file.content, validated_assets) : SnapshotAssets.extract(@file.content)
       @file.content = assets.scene if assets
       # A concurrent backfill can change the encoding without advancing
       # the editor lock. Explicitly clear any digest on a new inline write.

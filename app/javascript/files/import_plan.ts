@@ -38,7 +38,7 @@ export type ImportResult =
 
 export type ImportProgress=(stage:"read"|"xml"|"resolve"|"convert"|"validate"|"frame",done:number,total?:number)=>void
 
-export type ImportMetrics={warmups:number,warmMs:number,maxWarmMs:number,prefetched:number,batches:number,overlapped:number,waitWorkerMs:number,xmlMs:number,xmlChunks:number,maxXmlSliceMs:number}
+export type ImportMetrics={clipCount?:number,clipResolveMs?:number,clipGroupMs?:number,replayed?:number,warmups:number,warmMs:number,maxWarmMs:number,prefetched:number,batches:number,overlapped:number,waitWorkerMs:number,xmlMs:number,xmlChunks:number,maxXmlSliceMs:number}
 
 export interface ImportAdapter {
   prepare(source: ImportSource, options: {

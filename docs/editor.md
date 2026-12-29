@@ -534,6 +534,78 @@ and animation keys retain their own values. Layout frames reflow after
 a theme change. Page duplicates share the library. Portable clipboard
 artwork and SVG exports keep the resolved appearance.
 
+### Workspace libraries
+
+Open **Magenta → Libraries…** or **Properties → Styles & variables →
+Libraries…** while signed in. The dialog uses the current Personal or
+Team workspace. Switch workspaces before opening it.
+
+1. Save a source document to the workspace. In **Publish**, enter a name
+   and optional description. Check individual local styles or **Select all**.
+   Review the Light and Dark columns and click **Publish version 1**.
+   Each publication is a complete selection. The next publication starts
+   with the styles from the previous one that are still available.
+2. Open another document and choose **Browse**. Search by library name or
+   description. Open a card and use **Published version** to inspect an
+   earlier release. **Older versions** loads the next history page.
+3. Click **Connect library**. The selected version's colors, numbers,
+   typography and effects appear under **Library style**. Select a layer,
+   choose a matching property and style, then click **Apply**. Existing local
+   styles keep their names. Collisions receive a numbered suffix.
+4. Save the destination as usual. Both themes are stored in the document,
+   so the artwork remains editable offline. Changing the destination theme
+   leaves the source alone. Everyone who can open the destination can read
+   these copied values.
+5. The catalog shows the latest and connected versions. Choose **Use
+   version** to switch explicitly. Linked properties follow the new values.
+   Removed styles become local and keep their links. Undo reverses the
+   switch in one step. **Make local** detaches a single style and keeps
+   its links. **Unlink** detaches only the selected property.
+
+**Libraries → Updates** lists newer releases available in the active
+workspace. While online, the editor checks the catalog about once a minute
+in a visible tab and on focus or reconnection. A notification announces a
+new release. Opening Libraries also refreshes the list.
+
+Open a release to compare current and published names and both theme
+values. Expand **Linked objects** for the page, layer name and object
+number of each direct binding, including layers on other pages. The list
+excludes indirect layout changes. Check individual styles or **Select all**,
+then **Apply selected**. Both themes update together in one undoable edit.
+Skipped changes remain available after saving and reopening. Accepting a
+removal keeps the style and its links local. When replacing every style,
+select at least one new style to keep the library connected. **Mark up to
+date** advances a publication with identical styles. **Browse → Use
+version** still switches the entire library.
+
+**Two editors and version history.** Accepting the same new style together
+creates one entry. Updates to separate styles can merge. If two versions
+conflict, the first successful save stays on the server. The other editor
+gets a local copy. Save that copy separately before reopening the shared
+file. Restoring a document revision also restores its saved style values,
+links and publication versions. A newer publication remains available in
+Updates. If a collaborator changes the file during confirmation, reopen
+version history and review the current revision before restoring.
+
+**Offline and unavailable libraries.** Use saved styles and switch themes
+in **Styles & variables** while offline. Reopen Libraries after reconnecting.
+If access ends, the source goes to trash or you switch workspaces, Updates
+shows how many connected libraries are unavailable. Existing values stay in
+the document. Restoring the original source and read access makes its
+versions available again. Permanent deletion removes publication history.
+Use **Make local** to edit a saved style independently.
+
+A downloaded document or package includes the copied values and source
+references. Saving it in another workspace does not publish those styles
+or connect a library with a matching name. Anyone with the copy can read
+the values even after access to the source ends.
+
+Publishing requires edit access and a synced source. Connecting requires
+read access to the source and edit access on a server destination. A
+local document can also receive a library. The source and destination
+must be different files. Connections are never refreshed automatically.
+See [publication and access rules](alpha-11-shared-colors.md#server-publication).
+
 ## Documents
 
 Open the Magenta menu in the top left. **Open local file…** or Cmd/Ctrl+O
@@ -647,6 +719,7 @@ Use [instance settings](architecture.md#settings-and-setup) to configure access.
 ### Upgrading an existing installation
 
 Follow the upgrade and rollback guide for your starting version,
+[alpha.10](alpha-11-upgrade.md),
 [alpha.9](alpha-10-upgrade.md), [alpha.8](alpha-9-upgrade.md), [alpha.7](alpha-8-upgrade.md), [alpha.6](alpha-7-upgrade.md), [alpha.5](alpha-6-upgrade.md), [alpha.4](alpha-5-upgrade.md), [alpha.3](alpha-4-upgrade.md), [alpha.2](alpha-3-upgrade.md) or
 [alpha.1](alpha-2-upgrade.md). The steps below
 cover the earlier transition to workspace storage.

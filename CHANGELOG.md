@@ -1,5 +1,17 @@
 # Release notes
 
+## 0.1.0-alpha.11 · Shared styles and variables
+
+- Publish selected colors, numbers, typography and effects from a saved document in a Personal or Team workspace.
+- Connect another document to a published version. Compare values, inspect affected layers and accept updates selectively. Both themes stay editable offline.
+- Reduce memory use for bulk color edits and Undo/Redo, speed up Resize and reuse geometry when pasting the same SVG again.
+
+**Upgrade and rollback.** Back up alpha.10 and keep the original secret separately. The migration adds two tables for libraries and published versions. Existing styles stay local until published. To roll back, restore the alpha.10 backup. Preserve later changes in a separate alpha.11 backup.
+
+**Scope.** Libraries are limited to one workspace. Portable documents carry saved styles. Publication history and access rules require a server backup.
+
+[Workspace libraries](docs/editor.md#workspace-libraries) · [Upgrade and rollback](docs/alpha-11-upgrade.md) · [Performance](docs/alpha-11-rendering.md) · [SVG import](docs/alpha-11-svg.md)
+
 ## 0.1.0-alpha.10 · Editable SVG import
 
 - Open an SVG as a local document or use **Place SVG**, paste or drag and drop to add it to the current page. Undo the insertion in one step.

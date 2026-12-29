@@ -8,10 +8,12 @@ editor without an account and keep editable files on your own device.
 
 [Editor guide](docs/editor.md) · [Roadmap](ROADMAP.md) · [Architecture](docs/architecture.md) · [Document format](docs/document.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
 
-**0.1.0-alpha.10 preview** · [Release notes](CHANGELOG.md) · [Upgrade and rollback](docs/alpha-10-upgrade.md)
+**0.1.0-alpha.11 preview** · [Release notes](CHANGELOG.md) · [Upgrade and rollback](docs/alpha-11-upgrade.md)
 
 Keep a separate copy of important work. Before updating an existing
 installation, follow the [backup and upgrade steps](docs/editor.md#upgrading-an-existing-installation).
+
+Share [styles and variables](docs/editor.md#workspace-libraries) across documents and review updates before applying them.
 
 Open or place [editable SVG artwork](docs/editor.md#documents), including gradients, text, embedded images and clip paths.
 

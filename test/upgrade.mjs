@@ -1,4 +1,4 @@
-// Run with Docker Engine and Compose. Pass --alpha1 through --alpha9, default alpha.2.
+// Run with Docker Engine and Compose. Pass --alpha1 through --alpha10, default alpha.2.
 import assert from "node:assert/strict"
 import {execFileSync} from "node:child_process"
 import {createHash,randomBytes} from "node:crypto"
@@ -8,7 +8,7 @@ import {join} from "node:path"
 import {setTimeout as sleep} from "node:timers/promises"
 
 const [flag="--alpha2", ...extra] = process.argv.slice(2)
-assert.ok(/^--alpha[1-9]$/.test(flag) && !extra.length, "Expected one baseline from --alpha1 to --alpha9")
+assert.ok(/^--alpha(?:[1-9]|10)$/.test(flag) && !extra.length, "Expected one baseline from --alpha1 to --alpha10")
 const baselineNumber = Number(flag.slice(7))
 const legacy = baselineNumber === 1
 const fromSeven = baselineNumber >= 7
@@ -25,7 +25,7 @@ execFileSync("docker",["compose","version"],{stdio:"ignore"})
 const cwd = mkdtempSync(join(tmpdir(),project))
 const old = join(cwd,source)
 const previous = project+"-app:"+source
-const candidate = project+"-app:alpha10"
+const candidate = project+"-app:alpha11"
 const env = {...process.env}
 for (const key of Object.keys(env)) if (/^(MAGENTA_|SMTP_|COMPOSE_|SECRET_KEY_BASE)/.test(key)) delete env[key]
 Object.assign(env,{COMPOSE_PROJECT_NAME:project,MAGENTA_PORT:"0"})
@@ -114,6 +114,7 @@ function snapshot(includeNew=false) {
     tables << "admin_events" unless ${legacy}
     tables.concat(%w[active_storage_blobs workspace_resources revision_assets version_retentions]) if ${compact}
     tables.concat(%w[recent_documents login_sessions]) if ${includeNew}
+    tables.concat(%w[style_libraries style_library_versions]) if ${includeNew && fromSeven}
     result = tables.to_h do |table|
       rows = db.select_all("SELECT * FROM #{table} ORDER BY id").to_a
       raise "Empty #{table}" if rows.empty?
@@ -165,7 +166,7 @@ try {
   const guest=await request("guest","/server_files","POST",{name:"Guest",content:bloom},201)
   async function check(upgraded) {
     assert.equal(compose("port","web","3000"),address)
-    assert.equal(sql("SELECT max(version) FROM schema_migrations"),upgraded?"20261224000015":schema)
+    assert.equal(sql("SELECT max(version) FROM schema_migrations"),upgraded?"20261229000016":schema)
     assert.equal(sql("SELECT count(*) FROM sqlite_master WHERE name='admin_events'"),upgraded || !legacy?"1":"0")
     assert.equal(sql("SELECT count(*) FROM sqlite_master WHERE name IN ('recent_documents','login_sessions')"),upgraded || fromFour ? "2":"0")
     assert.equal(sql("PRAGMA integrity_check; PRAGMA foreign_key_check"),"ok")
@@ -227,7 +228,7 @@ try {
   assert.deepEqual(snapshot(),baseline)
   for (let i=0;i<30 && !jobDone();i++) await sleep(1000)
   assert.ok(jobDone())
-  console.log("alpha.10 preserved all original rows, sessions, guest storage, grants, versions, upload and job")
+  console.log("alpha.11 preserved all original rows, sessions, guest storage, grants, versions, upload and job")
   const resources = action=>exec("bin/rails","magenta:resources:"+action)
   if (!compact) {
     assert.match(resources("check"),/pending=6\b/)
@@ -252,7 +253,7 @@ try {
       widths:[{id:"middle",at:.5,left:7,right:3}]}]})
   const content=fromSeven ? execFileSync(process.execPath,["test/upgrade_package.mjs"],{encoding:"utf8"}) : JSON.stringify(book)
   if(fromSeven) assert.equal(JSON.parse(content).assets[0].data,book.assets[0].data)
-  await request("user",files+file,"PATCH",{name:"Only in alpha.10",lock_version:drawing.lock_version,content},200,key)
+  await request("user",files+file,"PATCH",{name:"Only in alpha.11",lock_version:drawing.lock_version,content},200,key)
   assert.equal((await request("user",files+file+"/versions","GET",undefined,200,key)).length,3)
   await request("owner","/admin/users","POST",{name:"New",email:"new@example.test"},201)
   assert.equal(sql("SELECT count(*) FROM users"),"3")
@@ -271,6 +272,20 @@ try {
     assert.equal(sql("SELECT COUNT(DISTINCT workspace_resource_id) FROM revision_assets WHERE asset_id IN ('first','second')"),"1")
     assert.equal(sql("SELECT COUNT(*) FROM revision_assets WHERE asset_id IN ('first','second')"),"2")
     console.log("Imported package with two image IDs shares the existing team original")
+  }
+  const publications=[]
+  if(fromSeven){
+    const saved=await request("user",files+file,"GET",undefined,200,key)
+    for(const n of [0,1]){
+      const version=await request("user",files+file+"/style_library","POST",{
+        name:"Palette "+n,lock_version:saved.lock_version,base_version:n,style_ids:["ink"]
+      },201,key)
+      assert.equal(version.number,n+1)
+      assert.equal(version.entries[0].dark,"#eeccaa")
+      publications.push(version)
+    }
+    assert.equal(publications[0].id,publications[1].id)
+    assert.equal(publications[0].entries[0].id,publications[1].entries[0].id)
   }
   const upgradedRows=snapshot(true)
   console.log("Recent document and revocation of a pre-upgrade session verified")
@@ -291,18 +306,23 @@ try {
   assert.equal((await request("user","/account/sessions")).length,1)
   const recovered=await request("user",files+file,"GET",undefined,200,key)
   assert.equal(recovered.content,content)
-  assert.equal(recovered.name,"Only in alpha.10")
+  for(const version of publications){
+    const path="/teams/"+team+"/style_libraries/"+version.id+"/versions/"+version.number
+    assert.deepEqual(await request("user",path,"GET",undefined,200,key),version)
+    await request("user","/style_libraries/"+version.id,"GET",undefined,404,personalKey)
+  }
+  assert.equal(recovered.name,"Only in alpha.11")
   await request("user",files+hidden,"GET",undefined,404,key)
   await request("user","/")
   await request("user",files+file,"PATCH",{name:"After recovery",lock_version:recovered.lock_version,content:bloom},200,key)
   assert.equal((await request("user",files+file+"/versions","GET",undefined,200,key)).length,4)
-  console.log("Fresh alpha.10 restore preserved new changes, original bytes, access and writes")
+  console.log("Fresh alpha.11 restore preserved new changes, original bytes, access and writes")
   compose("down")
 
   // Preserve the upgraded storage while the old service runs on a different volume.
   env.COMPOSE_PROJECT_NAME=rollback
   selectImage(previous)
-  if (!legacy && !fromFour) {
+  if (!legacy) {
     assert.throws(()=>execFileSync("bin/restore",["--verify",after],{cwd,env,stdio:"pipe"}),
       /Database requires a newer Magenta release/)
     console.log(source+" refused the newer archive before restore")
@@ -312,6 +332,7 @@ try {
   selectImage(previous)
   up()
   const restored=await check(false)
+  assert.equal(sql("SELECT count(*) FROM sqlite_master WHERE name IN ('style_libraries','style_library_versions')"),"0")
   assert.deepEqual(snapshot(),baseline)
   if(fromSeven){
     assert.match(resources("check"),/verified=6 originals=3 failures=0/)

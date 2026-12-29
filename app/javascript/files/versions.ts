@@ -87,6 +87,8 @@ export function versionHistory(
       prompt.textContent = "Restore this version? The current one will stay in history."
       restore.replaceWith(prompt,
         button("Confirm restore",async () => {
+          // The live handle can advance while confirmation is open.
+          if (handle.lock_version!==latest) throw new Error("The document changed. Reopen version history before restoring.")
           if (!clean()) throw new Error("Save and sync your changes before restoring.")
           restored(await server.restore(handle,row.number))
         }))

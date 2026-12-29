@@ -1,5 +1,6 @@
 import { newId } from "../document"
 import type { Checkpoint } from "../editor"
+import { compactDraft } from "../color_history"
 
 // Random session IDs keep different imports, tabs and server copies independent.
 // Listing recoverable documents should not load every embedded image.
@@ -99,11 +100,19 @@ export class DraftManager {
 
   change(state:Checkpoint) {
     const previous = this.active
-    if (previous && previous.current.session!==state.session) this.flush()
+    if (previous && previous.current.session!==state.session) {
+      this.flush()
+      const current=previous.current
+      previous.current=compactDraft(current)
+      if (previous.saved) previous.saved=previous.saved===current ? previous.current : compactDraft(previous.saved)
+    }
     let s = this.sessions.get(state.session)
     if (!s) {
       s = {id:newId(),current:state,saved:state,name:state.name,server:false,generation:0,written:false}
       this.sessions.set(state.session,s)
+    } else if (s!==previous && s.saved && Object.getOwnPropertyDescriptor(s.saved,"content")?.get) {
+      // Rehydrate once before the active session starts comparing edits.
+      s.saved={...s.saved}
     }
     this.active = s
     if (same(state,s.current)) {

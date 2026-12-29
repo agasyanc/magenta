@@ -1,4 +1,39 @@
 #!/usr/bin/env ruby
 require_relative "../test/browser/team"
 
-check_browser("styles", mode: "team") { studio_fixture }
+check_browser("styles", mode: "team") do
+  options = studio_fixture
+  studio = Workspace.find_by!(name: "Studio")
+  entries = [
+    { id: "brand", name: "Brand", kind: "color", light: "#ff0066", dark: "#009966" },
+    { id: "gap", name: "Gap", kind: "number", light: 8, dark: 12 },
+    { id: "private", name: "Private", kind: "color", light: "#000000", dark: "#ffffff" }
+  ]
+  %w[Source Consumer].each do |name|
+    data = { format: "magenta", version: 20, id: name, name: name, pages: [ { id: "page", name: "Page" } ],
+      library: { theme: "light", entries: name == "Source" ? entries : [] }, objects: [], assets: [] }
+    studio.server_files.create!(name: name, content: data.to_json)
+  end
+  mira = User.find_by!(email: "mira@example.test")
+  options["CHECK_EDITOR"] = studio.memberships.find_by!(user: mira).id.to_s
+  other = Workspace.create!(name: "Archive", kind: "team")
+  other.memberships.create!(user: mira, role: "owner")
+  data = JSON.parse(studio.server_files.find_by!(name: "Source").content)
+  [ studio, other ].each do |space|
+    data["library"]["entries"][0]["dark"] = "#0000ff" if space == other
+    source = space.server_files.create!(name: "Original", content: data.to_json)
+    publisher = PublishStyles.new(source)
+    (space == studio ? 1 : 3).times do |base|
+      publisher.call(name: "Travel", description: "", style_ids: [ "brand" ], lock_version: 0, base_version: base)
+    end
+    options["CHECK_ORIGINAL"] = source.id.to_s if space == studio
+  end
+  copy = studio.server_files.create!(name: "Travel copy", content: studio.server_files.find_by!(name: "Consumer").content)
+  options["CHECK_COPY"] = copy.id.to_s
+  kit = studio.server_files.create!(name: "Shared source", content: studio.server_files.find_by!(name: "Source").content)
+  PublishStyles.new(kit).call(name: "Shared palette", description: "", style_ids: %w[brand gap], lock_version: 0, base_version: 0)
+  options["CHECK_KIT"] = kit.id.to_s
+  canvas = studio.server_files.create!(name: "Joint canvas", content: JSON.parse(copy.content).merge("name" => "Joint canvas").to_json)
+  options["CHECK_JOINT"] = canvas.id.to_s
+  options
+end

@@ -93,7 +93,8 @@ after changes with `docker compose up -d --wait`.
 
 ## Restart and update
 
-See [upgrading from alpha.9](alpha-10-upgrade.md),
+See [upgrading from alpha.10](alpha-11-upgrade.md),
+[upgrading from alpha.9](alpha-10-upgrade.md),
 [upgrading from alpha.8](alpha-9-upgrade.md),
 [upgrading from alpha.7](alpha-8-upgrade.md),
 [upgrading from alpha.6](alpha-7-upgrade.md), [upgrading from alpha.5](alpha-6-upgrade.md), [upgrading from alpha.4](alpha-5-upgrade.md),

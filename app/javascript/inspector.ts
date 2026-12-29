@@ -26,7 +26,7 @@ function icon(button:HTMLElement,label:string,d:string,vertical=false) {
   button.replaceChildren(svg)
 }
 
-export function bindInspector(editor:ReturnType<typeof createEditor>) {
+export function bindInspector(editor:ReturnType<typeof createEditor>,libraries:()=>void) {
   const panel=document.createElement("aside")
   panel.id="inspector"
   panel.hidden=true
@@ -111,7 +111,7 @@ export function bindInspector(editor:ReturnType<typeof createEditor>) {
   const primitiveControls=bindPrimitives(editor,panel)
   const vectorEffects=bindVectorEffects(editor,panel)
   const cornerControls=bindCorners(editor,panel)
-  const styles=bindStyles(editor,panel)
+  const styles=bindStyles(editor,panel,libraries)
   const layout=bindLayout(editor,panel)
   const constraints=bindConstraints(editor,panel)
   const variants=bindVariants(editor,panel)

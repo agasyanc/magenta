@@ -1,3 +1,4 @@
+import {clipboardGeometry} from "./svg_replay"
 import type { PaintInput, PaintResult } from "./svg_paint_plan"
 import { geometryReader, readGeometry, type PathInput } from "./svg_geometry"
 import { svgSession, svgRuntimes } from "./svg_session"
@@ -124,11 +125,27 @@ function readFile(blob:Blob,signal:AbortSignal,progress?:ImportProgress){
 export function svgImportAdapter(kit:CanvasKit,fonts?:TypefaceFontProvider,canvas?:HTMLCanvasElement):ImportAdapter {
   const runtime=canvas && svgRuntimes.get(canvas)
   const worker=runtime && svgSession(runtime)
-  return {async prepare(source,{signal,limits,progress,stageVector,metrics}){
+  type Replay=NonNullable<ReturnType<ReturnType<typeof clipboardGeometry>["finish"]>>
+  let cached:{text:string,mime:string,replay:Replay}|undefined
+  let expires:ReturnType<typeof setTimeout>|undefined
+  function remember(value?:typeof cached){
+    clearTimeout(expires)
+    cached=value
+    if(value) expires=setTimeout(()=>{cached=undefined},30000)
+  }
+  return {async prepare(source,options){
+    const {signal,limits,progress,stageVector,metrics}=options
     try {
       signal.throwIfAborted()
       if(worker) signal.addEventListener("abort",worker.reset,{once:true})
       progress?.("read",0)
+      const clipboard=worker && source.kind==="clipboard" && limits===svgLimits && source.text.length<=2_000_000 ? source : undefined
+      if(clipboard && cached && cached.text===clipboard.text && cached.mime===clipboard.mime){
+        remember(cached)
+        return {status:"ready",plan:await cached.replay(partIds(),options)}
+      }
+      remember()
+      let replay=clipboard && clipboardGeometry()
       const file=source.kind==="file" ? source.file : undefined
       if(file) limit(file.blob.size>limits.inputBytes)
       if(file) worker?.start()
@@ -161,7 +178,7 @@ export function svgImportAdapter(kit:CanvasKit,fonts?:TypefaceFontProvider,canva
       const nextId=partIds()
       let remaining=limits.pathCommands
       type Reply=Awaited<ReturnType<NonNullable<typeof worker>["batch"]>>
-      type Action=(read:ReturnType<typeof geometryReader>,paints:Reply["paints"])=>void
+      type Action=(read:()=>Contour[],paints:Reply["paints"])=>void
       let inputs:PathInput[]=[],actions:Action[]=[]
       let pending:Promise<{reply:Reply}|{error:unknown}>|undefined
       let previous:Action[]=[]
@@ -209,6 +226,7 @@ export function svgImportAdapter(kit:CanvasKit,fonts?:TypefaceFontProvider,canva
           pending=worker.batch(inputs,remaining,signal).then(reply=>({reply}),error=>({error}))
         }
         if(result){
+          replay?.add(result.reply.data)
           const read=geometryReader(result.reply.data)
           for(const apply of previous) apply(read,result.reply.paints)
         }
@@ -223,7 +241,7 @@ export function svgImportAdapter(kit:CanvasKit,fonts?:TypefaceFontProvider,canva
       }
       function emptyReader():Contour[]{throw Error("Missing geometry batch")}
       function append(paths:Contour[],el?:Element,finish?:(item:VectorObject,result?:PaintResult)=>void,result?:PaintResult){
-        if(!paths.length){ if(el) warn("invalid geometry",el); return }
+        if(!paths.length){ replay=undefined; if(el) warn("invalid geometry",el); return }
         for(const path of paths){
           path.id=nextId()
           for(const node of path.nodes) node.id=nextId()
@@ -233,6 +251,7 @@ export function svgImportAdapter(kit:CanvasKit,fonts?:TypefaceFontProvider,canva
           readPaint(item,el,resources,warn)
         objects.push(item)
         finish?.(item,result)
+        replay?.vectors.push(item)
         if(viewport && worker) stageVector?.(item,viewport)
       }
 
@@ -272,7 +291,7 @@ export function svgImportAdapter(kit:CanvasKit,fonts?:TypefaceFontProvider,canva
             if(!d || /NaN|Infinity/.test(d)){ warn("unsupported geometry",el); return }
             convert(d,matrix,el,finish,paint)
           }
-        },{signal,limits,progress})
+        },{signal,limits,progress,metrics})
         viewport=tree.viewport
         rootFrame=tree.rootFrame
         if(rootFrame && rootFrame.name==="SVG") rootFrame.name=doc.name
@@ -308,6 +327,8 @@ export function svgImportAdapter(kit:CanvasKit,fonts?:TypefaceFontProvider,canva
         rootFrame=undefined
       }
       const plan:ImportPlan={name:doc.name,objects:doc.objects,assets:doc.assets,viewport,rootFrame,anchorBounds,warnings:[...warnings.values()]}
+      const reuse=replay?.finish(plan)
+      if(clipboard && reuse) remember({text:clipboard.text,mime:clipboard.mime,replay:reuse})
       return {status:"ready",plan}
     } catch(error){
       if(signal.aborted) return {status:"cancelled"}

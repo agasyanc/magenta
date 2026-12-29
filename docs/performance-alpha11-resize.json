@@ -1,0 +1,2293 @@
+{
+  "unit": "ms except FPS, frames, MiB and pixels",
+  "order": [
+    "alpha11",
+    "alpha10",
+    "alpha10",
+    "alpha11",
+    "alpha11",
+    "alpha10"
+  ],
+  "alpha10": [
+    {
+      "environment": {
+        "chrome": "159.0.8154.113",
+        "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version)",
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "os": "darwin x64",
+        "cpu": "Intel(R) Core(TM) i5-8259U CPU @ 2.30GHz",
+        "ramMiB": 8192
+      },
+      "scenes": [
+        {
+          "name": "plain",
+          "open": 151.7,
+          "active": {
+            "js": 10.3,
+            "buffers": 10.4,
+            "rendererRSS": 295.1
+          },
+          "pan": {
+            "fps": 50,
+            "p95": 19.5,
+            "frames": 111
+          },
+          "zoom": {
+            "fps": 59.1,
+            "p95": 18.9,
+            "frames": 131
+          },
+          "after": {
+            "js": 15,
+            "buffers": 10.4,
+            "rendererRSS": 259.6
+          }
+        },
+        {
+          "name": "mixed",
+          "open": 535.4,
+          "active": {
+            "js": 14.3,
+            "buffers": 10.2,
+            "rendererRSS": 269.2
+          },
+          "pan": {
+            "fps": 43.7,
+            "p95": 45.4,
+            "frames": 97
+          },
+          "zoom": {
+            "fps": 60.1,
+            "p95": 18.1,
+            "frames": 133
+          },
+          "after": {
+            "js": 16.3,
+            "buffers": 10.2,
+            "rendererRSS": 257
+          }
+        },
+        {
+          "name": "unique3000",
+          "open": 1470.8,
+          "active": {
+            "js": 19.1,
+            "buffers": 10.4,
+            "rendererRSS": 361.6
+          },
+          "pan": {
+            "fps": 60.1,
+            "p95": 18.9,
+            "frames": 133
+          },
+          "zoom": {
+            "fps": 60,
+            "p95": 18.4,
+            "frames": 133
+          },
+          "after": {
+            "js": 21,
+            "buffers": 10.4,
+            "rendererRSS": 369.1
+          }
+        },
+        {
+          "name": "unique6000",
+          "open": 2419,
+          "active": {
+            "js": 28.9,
+            "buffers": 10.8,
+            "rendererRSS": 444.8
+          },
+          "pan": {
+            "fps": 60,
+            "p95": 19.7,
+            "frames": 133
+          },
+          "zoom": {
+            "fps": 60,
+            "p95": 19.3,
+            "frames": 133
+          },
+          "move": {
+            "fps": 60,
+            "p95": 19.3,
+            "frames": 133,
+            "release": {
+              "inputFirst": 96,
+              "first": 17,
+              "detail": 815,
+              "inputDetail": 894
+            }
+          },
+          "resize": {
+            "fps": 60.1,
+            "p95": 19,
+            "frames": 134,
+            "release": {
+              "inputFirst": 231,
+              "first": 13,
+              "detail": 481,
+              "inputDetail": 699
+            }
+          },
+          "nudge": {
+            "inputFirst": 153,
+            "first": 152,
+            "detail": 152,
+            "inputDetail": 153
+          },
+          "undo": {
+            "inputFirst": 132,
+            "first": 132,
+            "detail": 132,
+            "inputDetail": 132
+          },
+          "redo": {
+            "inputFirst": 138,
+            "first": 138,
+            "detail": 138,
+            "inputDetail": 138
+          },
+          "after": {
+            "js": 37.1,
+            "buffers": 11.4,
+            "rendererRSS": 442.2
+          }
+        }
+      ]
+    },
+    {
+      "environment": {
+        "chrome": "159.0.8154.113",
+        "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version)",
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "os": "darwin x64",
+        "cpu": "Intel(R) Core(TM) i5-8259U CPU @ 2.30GHz",
+        "ramMiB": 8192
+      },
+      "scenes": [
+        {
+          "name": "plain",
+          "open": 169.8,
+          "active": {
+            "js": 10.5,
+            "buffers": 10.4,
+            "rendererRSS": 293.6
+          },
+          "pan": {
+            "fps": 60,
+            "p95": 17.8,
+            "frames": 133
+          },
+          "zoom": {
+            "fps": 60,
+            "p95": 18.1,
+            "frames": 133
+          },
+          "after": {
+            "js": 15,
+            "buffers": 10.4,
+            "rendererRSS": 279.9
+          }
+        },
+        {
+          "name": "mixed",
+          "open": 652.5,
+          "active": {
+            "js": 14.3,
+            "buffers": 10.2,
+            "rendererRSS": 262.9
+          },
+          "pan": {
+            "fps": 60,
+            "p95": 18.4,
+            "frames": 133
+          },
+          "zoom": {
+            "fps": 58.2,
+            "p95": 20.1,
+            "frames": 129
+          },
+          "after": {
+            "js": 16.8,
+            "buffers": 10.2,
+            "rendererRSS": 277.3
+          }
+        },
+        {
+          "name": "unique3000",
+          "open": 1160.6,
+          "active": {
+            "js": 19.1,
+            "buffers": 10.4,
+            "rendererRSS": 385.5
+          },
+          "pan": {
+            "fps": 60,
+            "p95": 20.1,
+            "frames": 133
+          },
+          "zoom": {
+            "fps": 60,
+            "p95": 20.1,
+            "frames": 133
+          },
+          "after": {
+            "js": 21,
+            "buffers": 10.4,
+            "rendererRSS": 391.6
+          }
+        },
+        {
+          "name": "unique6000",
+          "open": 2331.8,
+          "active": {
+            "js": 28.9,
+            "buffers": 10.8,
+            "rendererRSS": 479.5
+          },
+          "pan": {
+            "fps": 60,
+            "p95": 19.5,
+            "frames": 133
+          },
+          "zoom": {
+            "fps": 60,
+            "p95": 19.9,
+            "frames": 133
+          },
+          "move": {
+            "fps": 60,
+            "p95": 19.1,
+            "frames": 133,
+            "release": {
+              "inputFirst": 80,
+              "first": 13,
+              "detail": 571,
+              "inputDetail": 637
+            }
+          },
+          "resize": {
+            "fps": 60,
+            "p95": 19.8,
+            "frames": 133,
+            "release": {
+              "inputFirst": 226,
+              "first": 13,
+              "detail": 470,
+              "inputDetail": 683
+            }
+          },
+          "nudge": {
+            "inputFirst": 158,
+            "first": 158,
+            "detail": 158,
+            "inputDetail": 158
+          },
+          "undo": {
+            "inputFirst": 137,
+            "first": 137,
+            "detail": 137,
+            "inputDetail": 137
+          },
+          "redo": {
+            "inputFirst": 125,
+            "first": 125,
+            "detail": 125,
+            "inputDetail": 125
+          },
+          "after": {
+            "js": 37,
+            "buffers": 11.4,
+            "rendererRSS": 450.4
+          }
+        }
+      ]
+    },
+    {
+      "environment": {
+        "chrome": "159.0.8154.113",
+        "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version)",
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "os": "darwin x64",
+        "cpu": "Intel(R) Core(TM) i5-8259U CPU @ 2.30GHz",
+        "ramMiB": 8192
+      },
+      "scenes": [
+        {
+          "name": "plain",
+          "open": 170.2,
+          "active": {
+            "js": 10.5,
+            "buffers": 10.4,
+            "rendererRSS": 293.4
+          },
+          "pan": {
+            "fps": 48.5,
+            "p95": 39,
+            "frames": 108
+          },
+          "zoom": {
+            "fps": 60.1,
+            "p95": 17.8,
+            "frames": 133
+          },
+          "after": {
+            "js": 14.2,
+            "buffers": 10.4,
+            "rendererRSS": 236.4
+          }
+        },
+        {
+          "name": "mixed",
+          "open": 541.3,
+          "active": {
+            "js": 14.3,
+            "buffers": 10.2,
+            "rendererRSS": 258.9
+          },
+          "pan": {
+            "fps": 60,
+            "p95": 17.9,
+            "frames": 134
+          },
+          "zoom": {
+            "fps": 52,
+            "p95": 20,
+            "frames": 111
+          },
+          "after": {
+            "js": 16.7,
+            "buffers": 10.2,
+            "rendererRSS": 260.2
+          }
+        },
+        {
+          "name": "unique3000",
+          "open": 1845.4,
+          "active": {
+            "js": 19.1,
+            "buffers": 10.4,
+            "rendererRSS": 373.1
+          },
+          "pan": {
+            "fps": 55,
+            "p95": 21.6,
+            "frames": 122
+          },
+          "zoom": {
+            "fps": 60,
+            "p95": 19.6,
+            "frames": 133
+          },
+          "after": {
+            "js": 20.8,
+            "buffers": 10.4,
+            "rendererRSS": 317.3
+          }
+        },
+        {
+          "name": "unique6000",
+          "open": 3738.1,
+          "active": {
+            "js": 28.9,
+            "buffers": 10.8,
+            "rendererRSS": 390.4
+          },
+          "pan": {
+            "fps": 58.2,
+            "p95": 20.5,
+            "frames": 129
+          },
+          "zoom": {
+            "fps": 60,
+            "p95": 18.8,
+            "frames": 133
+          },
+          "move": {
+            "fps": 60,
+            "p95": 19.7,
+            "frames": 133,
+            "release": {
+              "inputFirst": 104,
+              "first": 16,
+              "detail": 907,
+              "inputDetail": 994
+            }
+          },
+          "resize": {
+            "fps": 59.9,
+            "p95": 17.9,
+            "frames": 133,
+            "release": {
+              "inputFirst": 245,
+              "first": 13,
+              "detail": 471,
+              "inputDetail": 703
+            }
+          },
+          "nudge": {
+            "inputFirst": 164,
+            "first": 163,
+            "detail": 163,
+            "inputDetail": 164
+          },
+          "undo": {
+            "inputFirst": 143,
+            "first": 143,
+            "detail": 143,
+            "inputDetail": 143
+          },
+          "redo": {
+            "inputFirst": 145,
+            "first": 144,
+            "detail": 144,
+            "inputDetail": 145
+          },
+          "after": {
+            "js": 37,
+            "buffers": 11.4,
+            "rendererRSS": 429
+          }
+        }
+      ]
+    }
+  ],
+  "alpha11": [
+    {
+      "environment": {
+        "chrome": "159.0.8154.113",
+        "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version)",
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "os": "darwin x64",
+        "cpu": "Intel(R) Core(TM) i5-8259U CPU @ 2.30GHz",
+        "ramMiB": 8192
+      },
+      "scenes": [
+        {
+          "name": "plain",
+          "open": 297.5,
+          "active": {
+            "js": 10.5,
+            "buffers": 10.5,
+            "rendererRSS": 275.9
+          },
+          "pan": {
+            "fps": 60,
+            "p95": 19.1,
+            "frames": 133
+          },
+          "zoom": {
+            "fps": 60.1,
+            "p95": 18.6,
+            "frames": 134
+          },
+          "after": {
+            "js": 14.3,
+            "buffers": 10.5,
+            "rendererRSS": 291.7
+          }
+        },
+        {
+          "name": "mixed",
+          "open": 514.3,
+          "active": {
+            "js": 13.1,
+            "buffers": 10.2,
+            "rendererRSS": 262.9
+          },
+          "pan": {
+            "fps": 56.4,
+            "p95": 24.2,
+            "frames": 125
+          },
+          "zoom": {
+            "fps": 60,
+            "p95": 18.3,
+            "frames": 133
+          },
+          "after": {
+            "js": 15.5,
+            "buffers": 10.2,
+            "rendererRSS": 275.5
+          }
+        },
+        {
+          "name": "unique3000",
+          "open": 1357.6,
+          "active": {
+            "js": 19.2,
+            "buffers": 10.5,
+            "rendererRSS": 380.8
+          },
+          "pan": {
+            "fps": 60,
+            "p95": 18.4,
+            "frames": 133
+          },
+          "zoom": {
+            "fps": 59.9,
+            "p95": 18.9,
+            "frames": 133
+          },
+          "after": {
+            "js": 22,
+            "buffers": 10.5,
+            "rendererRSS": 388.6
+          }
+        },
+        {
+          "name": "unique6000",
+          "open": 2297.8,
+          "active": {
+            "js": 29,
+            "buffers": 10.9,
+            "rendererRSS": 480
+          },
+          "pan": {
+            "fps": 58.7,
+            "p95": 20.7,
+            "frames": 130
+          },
+          "zoom": {
+            "fps": 59.5,
+            "p95": 19,
+            "frames": 131
+          },
+          "move": {
+            "fps": 59.9,
+            "p95": 18.6,
+            "frames": 132,
+            "release": {
+              "inputFirst": 75,
+              "first": 14,
+              "detail": 459,
+              "inputDetail": 521
+            }
+          },
+          "resize": {
+            "fps": 60,
+            "p95": 18.9,
+            "frames": 133,
+            "release": {
+              "inputFirst": 82,
+              "first": 19,
+              "detail": 501,
+              "inputDetail": 564
+            }
+          },
+          "nudge": {
+            "inputFirst": 162,
+            "first": 162,
+            "detail": 162,
+            "inputDetail": 162
+          },
+          "undo": {
+            "inputFirst": 142,
+            "first": 142,
+            "detail": 142,
+            "inputDetail": 142
+          },
+          "redo": {
+            "inputFirst": 200,
+            "first": 200,
+            "detail": 200,
+            "inputDetail": 200
+          },
+          "after": {
+            "js": 37.1,
+            "buffers": 11.5,
+            "rendererRSS": 443
+          }
+        }
+      ]
+    },
+    {
+      "environment": {
+        "chrome": "159.0.8154.113",
+        "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version)",
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "os": "darwin x64",
+        "cpu": "Intel(R) Core(TM) i5-8259U CPU @ 2.30GHz",
+        "ramMiB": 8192
+      },
+      "scenes": [
+        {
+          "name": "plain",
+          "open": 139.2,
+          "active": {
+            "js": 10.3,
+            "buffers": 10.5,
+            "rendererRSS": 294.8
+          },
+          "pan": {
+            "fps": 59.9,
+            "p95": 20.4,
+            "frames": 133
+          },
+          "zoom": {
+            "fps": 60,
+            "p95": 19.2,
+            "frames": 133
+          },
+          "after": {
+            "js": 14.1,
+            "buffers": 10.5,
+            "rendererRSS": 313.7
+          }
+        },
+        {
+          "name": "mixed",
+          "open": 750.7,
+          "active": {
+            "js": 13.1,
+            "buffers": 10.2,
+            "rendererRSS": 269.3
+          },
+          "pan": {
+            "fps": 60,
+            "p95": 18.5,
+            "frames": 133
+          },
+          "zoom": {
+            "fps": 60,
+            "p95": 18.6,
+            "frames": 133
+          },
+          "after": {
+            "js": 15.7,
+            "buffers": 10.2,
+            "rendererRSS": 282
+          }
+        },
+        {
+          "name": "unique3000",
+          "open": 1169.8,
+          "active": {
+            "js": 19.2,
+            "buffers": 10.5,
+            "rendererRSS": 364.1
+          },
+          "pan": {
+            "fps": 58.3,
+            "p95": 20.5,
+            "frames": 129
+          },
+          "zoom": {
+            "fps": 60,
+            "p95": 18.7,
+            "frames": 133
+          },
+          "after": {
+            "js": 20.8,
+            "buffers": 10.5,
+            "rendererRSS": 364.7
+          }
+        },
+        {
+          "name": "unique6000",
+          "open": 2255.1,
+          "active": {
+            "js": 29,
+            "buffers": 10.9,
+            "rendererRSS": 469.2
+          },
+          "pan": {
+            "fps": 59.9,
+            "p95": 19.4,
+            "frames": 133
+          },
+          "zoom": {
+            "fps": 60.1,
+            "p95": 18.9,
+            "frames": 133
+          },
+          "move": {
+            "fps": 59.9,
+            "p95": 19.1,
+            "frames": 133,
+            "release": {
+              "inputFirst": 86,
+              "first": 16,
+              "detail": 650,
+              "inputDetail": 720
+            }
+          },
+          "resize": {
+            "fps": 45.2,
+            "p95": 80,
+            "frames": 100,
+            "release": {
+              "inputFirst": 178,
+              "first": 42,
+              "detail": 774,
+              "inputDetail": 910
+            }
+          },
+          "nudge": {
+            "inputFirst": 163,
+            "first": 162,
+            "detail": 162,
+            "inputDetail": 163
+          },
+          "undo": {
+            "inputFirst": 136,
+            "first": 136,
+            "detail": 136,
+            "inputDetail": 136
+          },
+          "redo": {
+            "inputFirst": 146,
+            "first": 146,
+            "detail": 146,
+            "inputDetail": 146
+          },
+          "after": {
+            "js": 37.1,
+            "buffers": 11.5,
+            "rendererRSS": 429.8
+          }
+        }
+      ]
+    },
+    {
+      "environment": {
+        "chrome": "159.0.8154.113",
+        "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version)",
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "os": "darwin x64",
+        "cpu": "Intel(R) Core(TM) i5-8259U CPU @ 2.30GHz",
+        "ramMiB": 8192
+      },
+      "scenes": [
+        {
+          "name": "plain",
+          "open": 144.3,
+          "active": {
+            "js": 10.3,
+            "buffers": 10.5,
+            "rendererRSS": 296.3
+          },
+          "pan": {
+            "fps": 60,
+            "p95": 18.4,
+            "frames": 133
+          },
+          "zoom": {
+            "fps": 60,
+            "p95": 19.1,
+            "frames": 133
+          },
+          "after": {
+            "js": 13.6,
+            "buffers": 10.5,
+            "rendererRSS": 313
+          }
+        },
+        {
+          "name": "mixed",
+          "open": 624.2,
+          "active": {
+            "js": 13.1,
+            "buffers": 10.2,
+            "rendererRSS": 252.8
+          },
+          "pan": {
+            "fps": 57.5,
+            "p95": 26.6,
+            "frames": 127
+          },
+          "zoom": {
+            "fps": 60,
+            "p95": 17.7,
+            "frames": 133
+          },
+          "after": {
+            "js": 15.6,
+            "buffers": 10.2,
+            "rendererRSS": 266.2
+          }
+        },
+        {
+          "name": "unique3000",
+          "open": 1145.8,
+          "active": {
+            "js": 19.2,
+            "buffers": 10.5,
+            "rendererRSS": 381.1
+          },
+          "pan": {
+            "fps": 60,
+            "p95": 18.3,
+            "frames": 133
+          },
+          "zoom": {
+            "fps": 38.3,
+            "p95": 107.1,
+            "frames": 85
+          },
+          "after": {
+            "js": 20.9,
+            "buffers": 10.5,
+            "rendererRSS": 300.7
+          }
+        },
+        {
+          "name": "unique6000",
+          "open": 4790.3,
+          "active": {
+            "js": 28.9,
+            "buffers": 10.9,
+            "rendererRSS": 428
+          },
+          "pan": {
+            "fps": 60,
+            "p95": 19.6,
+            "frames": 133
+          },
+          "zoom": {
+            "fps": 47.5,
+            "p95": 46,
+            "frames": 109
+          },
+          "move": {
+            "fps": 47.3,
+            "p95": 45.3,
+            "frames": 105,
+            "release": {
+              "inputFirst": 102,
+              "first": 24,
+              "detail": 847,
+              "inputDetail": 924
+            }
+          },
+          "resize": {
+            "fps": 60,
+            "p95": 18.9,
+            "frames": 133,
+            "release": {
+              "inputFirst": 91,
+              "first": 20,
+              "detail": 580,
+              "inputDetail": 651
+            }
+          },
+          "nudge": {
+            "inputFirst": 182,
+            "first": 182,
+            "detail": 182,
+            "inputDetail": 182
+          },
+          "undo": {
+            "inputFirst": 161,
+            "first": 161,
+            "detail": 161,
+            "inputDetail": 161
+          },
+          "redo": {
+            "inputFirst": 136,
+            "first": 136,
+            "detail": 136,
+            "inputDetail": 136
+          },
+          "after": {
+            "js": 37.2,
+            "buffers": 11.5,
+            "rendererRSS": 428.9
+          }
+        }
+      ]
+    }
+  ],
+  "profileBefore": {
+    "frames": [
+      {
+        "elapsed": 19,
+        "kind": "refining",
+        "copies": 0,
+        "runs": 0,
+        "importBatches": 0,
+        "tiles": {
+          "built": 0,
+          "retained": 4
+        },
+        "vector": {
+          "count": 0,
+          "ms": 0
+        },
+        "filtered": {
+          "count": 0,
+          "ms": 0
+        },
+        "image": {
+          "count": 0,
+          "ms": 0
+        },
+        "text": {
+          "count": 0,
+          "ms": 0
+        },
+        "cache": {
+          "hits": 0,
+          "misses": 0,
+          "builds": 0,
+          "evictions": 0,
+          "entries": 72,
+          "bytes": 441120
+        },
+        "zoom": 1,
+        "ratio": 1,
+        "gpu": true,
+        "release": {
+          "geometry": 7.4000000059604645,
+          "validation": 4.899999991059303,
+          "serialization": 53.6000000089407,
+          "history": 140.8999999910593,
+          "atlas": 0,
+          "slices": 0
+        },
+        "input": "pointerup",
+        "inputMs": 239.20000000298023,
+        "intervalMs": 243.20000000298023,
+        "frameMs": 18.400000005960464,
+        "flushMs": 5.5,
+        "generation": 1,
+        "viewportBytes": 1081600,
+        "panX": 640,
+        "panY": 400
+      },
+      {
+        "elapsed": 50,
+        "kind": "refining",
+        "copies": 0,
+        "runs": 0,
+        "importBatches": 0,
+        "tiles": {
+          "built": 0,
+          "retained": 4
+        },
+        "vector": {
+          "count": 0,
+          "ms": 0
+        },
+        "filtered": {
+          "count": 0,
+          "ms": 0
+        },
+        "image": {
+          "count": 0,
+          "ms": 0
+        },
+        "text": {
+          "count": 0,
+          "ms": 0
+        },
+        "cache": {
+          "hits": 0,
+          "misses": 0,
+          "builds": 0,
+          "evictions": 0,
+          "entries": 72,
+          "bytes": 441120
+        },
+        "zoom": 1,
+        "ratio": 1,
+        "gpu": true,
+        "release": {
+          "geometry": 7.4000000059604645,
+          "validation": 4.899999991059303,
+          "serialization": 53.6000000089407,
+          "history": 140.8999999910593,
+          "atlas": 0,
+          "slices": 0
+        },
+        "intervalMs": 30.799999997019768,
+        "frameMs": 28.299999997019768,
+        "flushMs": 2.2000000029802322,
+        "generation": 1,
+        "viewportBytes": 1081600,
+        "panX": 640,
+        "panY": 400
+      },
+      {
+        "elapsed": 596,
+        "kind": "refining",
+        "copies": 0,
+        "runs": 0,
+        "importBatches": 0,
+        "tiles": {
+          "built": 1,
+          "retained": 5
+        },
+        "vector": {
+          "count": 0,
+          "ms": 0
+        },
+        "filtered": {
+          "count": 0,
+          "ms": 0
+        },
+        "image": {
+          "count": 156,
+          "ms": 6.100000038743019
+        },
+        "text": {
+          "count": 167,
+          "ms": 9.399999931454659
+        },
+        "cache": {
+          "hits": 0,
+          "misses": 0,
+          "builds": 0,
+          "evictions": 0,
+          "entries": 72,
+          "bytes": 441120
+        },
+        "zoom": 1,
+        "ratio": 1,
+        "gpu": true,
+        "release": {
+          "geometry": 7.4000000059604645,
+          "validation": 4.899999991059303,
+          "serialization": 53.6000000089407,
+          "history": 140.8999999910593,
+          "atlas": 465.2999999523163,
+          "slices": 23
+        },
+        "intervalMs": 546.0999999940395,
+        "frameMs": 62.8999999910593,
+        "flushMs": 35.599999994039536,
+        "generation": 1,
+        "viewportBytes": 1352000,
+        "panX": 640,
+        "panY": 400
+      },
+      {
+        "elapsed": 633,
+        "kind": "refining",
+        "copies": 0,
+        "runs": 0,
+        "importBatches": 0,
+        "tiles": {
+          "built": 1,
+          "retained": 6
+        },
+        "vector": {
+          "count": 0,
+          "ms": 0
+        },
+        "filtered": {
+          "count": 0,
+          "ms": 0
+        },
+        "image": {
+          "count": 157,
+          "ms": 9.099999979138374
+        },
+        "text": {
+          "count": 167,
+          "ms": 4.300000011920929
+        },
+        "cache": {
+          "hits": 0,
+          "misses": 0,
+          "builds": 0,
+          "evictions": 0,
+          "entries": 72,
+          "bytes": 441120
+        },
+        "zoom": 1,
+        "ratio": 1,
+        "gpu": true,
+        "release": {
+          "geometry": 7.4000000059604645,
+          "validation": 4.899999991059303,
+          "serialization": 53.6000000089407,
+          "history": 140.8999999910593,
+          "atlas": 465.2999999523163,
+          "slices": 23
+        },
+        "intervalMs": 37,
+        "frameMs": 35.8999999910593,
+        "flushMs": 9.799999997019768,
+        "generation": 1,
+        "viewportBytes": 1622400,
+        "panX": 640,
+        "panY": 400
+      },
+      {
+        "elapsed": 717,
+        "kind": "refining",
+        "copies": 0,
+        "runs": 0,
+        "importBatches": 0,
+        "tiles": {
+          "built": 1,
+          "retained": 7
+        },
+        "vector": {
+          "count": 0,
+          "ms": 0
+        },
+        "filtered": {
+          "count": 0,
+          "ms": 0
+        },
+        "image": {
+          "count": 157,
+          "ms": 25.200000062584877
+        },
+        "text": {
+          "count": 162,
+          "ms": 10.699999988079071
+        },
+        "cache": {
+          "hits": 0,
+          "misses": 0,
+          "builds": 0,
+          "evictions": 0,
+          "entries": 72,
+          "bytes": 441120
+        },
+        "zoom": 1,
+        "ratio": 1,
+        "gpu": true,
+        "release": {
+          "geometry": 7.4000000059604645,
+          "validation": 4.899999991059303,
+          "serialization": 53.6000000089407,
+          "history": 140.8999999910593,
+          "atlas": 465.2999999523163,
+          "slices": 23
+        },
+        "intervalMs": 83.40000000596046,
+        "frameMs": 80.70000000298023,
+        "flushMs": 14,
+        "generation": 1,
+        "viewportBytes": 1892800,
+        "panX": 640,
+        "panY": 400
+      },
+      {
+        "elapsed": 782,
+        "kind": "refining",
+        "copies": 0,
+        "runs": 0,
+        "importBatches": 0,
+        "tiles": {
+          "built": 1,
+          "retained": 8
+        },
+        "vector": {
+          "count": 0,
+          "ms": 0
+        },
+        "filtered": {
+          "count": 0,
+          "ms": 0
+        },
+        "image": {
+          "count": 157,
+          "ms": 11.600000068545341
+        },
+        "text": {
+          "count": 162,
+          "ms": 11.399999961256981
+        },
+        "cache": {
+          "hits": 0,
+          "misses": 0,
+          "builds": 0,
+          "evictions": 0,
+          "entries": 72,
+          "bytes": 441120
+        },
+        "zoom": 1,
+        "ratio": 1,
+        "gpu": true,
+        "release": {
+          "geometry": 7.4000000059604645,
+          "validation": 4.899999991059303,
+          "serialization": 53.6000000089407,
+          "history": 140.8999999910593,
+          "atlas": 465.2999999523163,
+          "slices": 23
+        },
+        "intervalMs": 65.40000000596046,
+        "frameMs": 49.70000000298023,
+        "flushMs": 6,
+        "generation": 1,
+        "viewportBytes": 2163200,
+        "panX": 640,
+        "panY": 400
+      },
+      {
+        "elapsed": 849,
+        "kind": "refining",
+        "copies": 0,
+        "runs": 0,
+        "importBatches": 0,
+        "tiles": {
+          "built": 3,
+          "retained": 11
+        },
+        "vector": {
+          "count": 0,
+          "ms": 0
+        },
+        "filtered": {
+          "count": 0,
+          "ms": 0
+        },
+        "image": {
+          "count": 213,
+          "ms": 15.599999979138374
+        },
+        "text": {
+          "count": 219,
+          "ms": 15.099999964237213
+        },
+        "cache": {
+          "hits": 0,
+          "misses": 0,
+          "builds": 0,
+          "evictions": 0,
+          "entries": 72,
+          "bytes": 441120
+        },
+        "zoom": 1,
+        "ratio": 1,
+        "gpu": true,
+        "release": {
+          "geometry": 7.4000000059604645,
+          "validation": 4.899999991059303,
+          "serialization": 53.6000000089407,
+          "history": 140.8999999910593,
+          "atlas": 465.2999999523163,
+          "slices": 23
+        },
+        "intervalMs": 67.5,
+        "frameMs": 65.70000000298023,
+        "flushMs": 15.400000005960464,
+        "generation": 1,
+        "viewportBytes": 2974400,
+        "panX": 640,
+        "panY": 400
+      },
+      {
+        "elapsed": 925,
+        "kind": "refining",
+        "copies": 0,
+        "runs": 0,
+        "importBatches": 0,
+        "tiles": {
+          "built": 1,
+          "retained": 12
+        },
+        "vector": {
+          "count": 0,
+          "ms": 0
+        },
+        "filtered": {
+          "count": 0,
+          "ms": 0
+        },
+        "image": {
+          "count": 112,
+          "ms": 8.800000041723251
+        },
+        "text": {
+          "count": 120,
+          "ms": 6.299999967217445
+        },
+        "cache": {
+          "hits": 0,
+          "misses": 0,
+          "builds": 0,
+          "evictions": 0,
+          "entries": 72,
+          "bytes": 441120
+        },
+        "zoom": 1,
+        "ratio": 1,
+        "gpu": true,
+        "release": {
+          "geometry": 7.4000000059604645,
+          "validation": 4.899999991059303,
+          "serialization": 53.6000000089407,
+          "history": 140.8999999910593,
+          "atlas": 465.2999999523163,
+          "slices": 23
+        },
+        "intervalMs": 75.5,
+        "frameMs": 46.400000005960464,
+        "flushMs": 5.800000011920929,
+        "generation": 1,
+        "viewportBytes": 3244800,
+        "panX": 640,
+        "panY": 400
+      },
+      {
+        "elapsed": 993,
+        "kind": "refining",
+        "copies": 0,
+        "runs": 0,
+        "importBatches": 0,
+        "tiles": {
+          "built": 1,
+          "retained": 13
+        },
+        "vector": {
+          "count": 0,
+          "ms": 0
+        },
+        "filtered": {
+          "count": 0,
+          "ms": 0
+        },
+        "image": {
+          "count": 157,
+          "ms": 17.999999955296516
+        },
+        "text": {
+          "count": 158,
+          "ms": 8.000000014901161
+        },
+        "cache": {
+          "hits": 0,
+          "misses": 0,
+          "builds": 0,
+          "evictions": 0,
+          "entries": 72,
+          "bytes": 441120
+        },
+        "zoom": 1,
+        "ratio": 1,
+        "gpu": true,
+        "release": {
+          "geometry": 7.4000000059604645,
+          "validation": 4.899999991059303,
+          "serialization": 53.6000000089407,
+          "history": 140.8999999910593,
+          "atlas": 465.2999999523163,
+          "slices": 23
+        },
+        "intervalMs": 67.69999998807907,
+        "frameMs": 63.3999999910593,
+        "flushMs": 10.799999997019768,
+        "generation": 1,
+        "viewportBytes": 3515200,
+        "panX": 640,
+        "panY": 400
+      },
+      {
+        "elapsed": 1037,
+        "kind": "refining",
+        "copies": 0,
+        "runs": 0,
+        "importBatches": 0,
+        "tiles": {
+          "built": 2,
+          "retained": 15
+        },
+        "vector": {
+          "count": 0,
+          "ms": 0
+        },
+        "filtered": {
+          "count": 0,
+          "ms": 0
+        },
+        "image": {
+          "count": 145,
+          "ms": 7.199999988079071
+        },
+        "text": {
+          "count": 152,
+          "ms": 7.000000014901161
+        },
+        "cache": {
+          "hits": 0,
+          "misses": 0,
+          "builds": 0,
+          "evictions": 0,
+          "entries": 72,
+          "bytes": 441120
+        },
+        "zoom": 1,
+        "ratio": 1,
+        "gpu": true,
+        "release": {
+          "geometry": 7.4000000059604645,
+          "validation": 4.899999991059303,
+          "serialization": 53.6000000089407,
+          "history": 140.8999999910593,
+          "atlas": 465.2999999523163,
+          "slices": 23
+        },
+        "intervalMs": 44,
+        "frameMs": 41.099999994039536,
+        "flushMs": 4.199999988079071,
+        "generation": 1,
+        "viewportBytes": 4056000,
+        "panX": 640,
+        "panY": 400
+      },
+      {
+        "elapsed": 1062,
+        "kind": "refining",
+        "copies": 0,
+        "runs": 0,
+        "importBatches": 0,
+        "tiles": {
+          "built": 4,
+          "retained": 19
+        },
+        "vector": {
+          "count": 0,
+          "ms": 0
+        },
+        "filtered": {
+          "count": 0,
+          "ms": 0
+        },
+        "image": {
+          "count": 93,
+          "ms": 3.3999999463558197
+        },
+        "text": {
+          "count": 96,
+          "ms": 3.1000000685453415
+        },
+        "cache": {
+          "hits": 0,
+          "misses": 0,
+          "builds": 0,
+          "evictions": 0,
+          "entries": 72,
+          "bytes": 441120
+        },
+        "zoom": 1,
+        "ratio": 1,
+        "gpu": true,
+        "release": {
+          "geometry": 7.4000000059604645,
+          "validation": 4.899999991059303,
+          "serialization": 53.6000000089407,
+          "history": 140.8999999910593,
+          "atlas": 465.2999999523163,
+          "slices": 23
+        },
+        "intervalMs": 25.200000002980232,
+        "frameMs": 22.700000002980232,
+        "flushMs": 4.200000002980232,
+        "generation": 1,
+        "viewportBytes": 5137600,
+        "panX": 640,
+        "panY": 400
+      },
+      {
+        "elapsed": 1082,
+        "kind": "refining",
+        "copies": 0,
+        "runs": 0,
+        "importBatches": 0,
+        "tiles": {
+          "built": 4,
+          "retained": 23
+        },
+        "vector": {
+          "count": 0,
+          "ms": 0
+        },
+        "filtered": {
+          "count": 0,
+          "ms": 0
+        },
+        "image": {
+          "count": 75,
+          "ms": 2.0999999940395355
+        },
+        "text": {
+          "count": 77,
+          "ms": 2.2000000029802322
+        },
+        "cache": {
+          "hits": 0,
+          "misses": 0,
+          "builds": 0,
+          "evictions": 0,
+          "entries": 72,
+          "bytes": 441120
+        },
+        "zoom": 1,
+        "ratio": 1,
+        "gpu": true,
+        "release": {
+          "geometry": 7.4000000059604645,
+          "validation": 4.899999991059303,
+          "serialization": 53.6000000089407,
+          "history": 140.8999999910593,
+          "atlas": 465.2999999523163,
+          "slices": 23
+        },
+        "intervalMs": 20.299999997019768,
+        "frameMs": 18.799999997019768,
+        "flushMs": 2.5999999940395355,
+        "generation": 1,
+        "viewportBytes": 6219200,
+        "panX": 640,
+        "panY": 400
+      },
+      {
+        "elapsed": 1135,
+        "kind": "detail",
+        "copies": 0,
+        "runs": 0,
+        "importBatches": 0,
+        "tiles": {
+          "built": 1,
+          "retained": 24
+        },
+        "vector": {
+          "count": 0,
+          "ms": 0
+        },
+        "filtered": {
+          "count": 0,
+          "ms": 0
+        },
+        "image": {
+          "count": 3,
+          "ms": 0.09999999403953552
+        },
+        "text": {
+          "count": 3,
+          "ms": 0.09999999403953552
+        },
+        "cache": {
+          "hits": 0,
+          "misses": 0,
+          "builds": 0,
+          "evictions": 0,
+          "entries": 72,
+          "bytes": 441120
+        },
+        "zoom": 1,
+        "ratio": 1,
+        "gpu": true,
+        "release": {
+          "geometry": 7.4000000059604645,
+          "validation": 4.899999991059303,
+          "serialization": 53.6000000089407,
+          "history": 140.8999999910593,
+          "atlas": 465.2999999523163,
+          "slices": 23
+        },
+        "intervalMs": 53.20000000298023,
+        "frameMs": 52.29999999701977,
+        "flushMs": 7.700000002980232,
+        "generation": 1,
+        "viewportBytes": 6489600,
+        "panX": 640,
+        "panY": 400
+      }
+    ],
+    "first": 19,
+    "detail": 1135
+  },
+  "profileAfter": {
+    "frames": [
+      {
+        "elapsed": 22,
+        "kind": "refining",
+        "copies": 0,
+        "runs": 0,
+        "importBatches": 0,
+        "tiles": {
+          "built": 0,
+          "retained": 0
+        },
+        "vector": {
+          "count": 0,
+          "ms": 0
+        },
+        "filtered": {
+          "count": 0,
+          "ms": 0
+        },
+        "image": {
+          "count": 0,
+          "ms": 0
+        },
+        "text": {
+          "count": 0,
+          "ms": 0
+        },
+        "cache": {
+          "hits": 0,
+          "misses": 0,
+          "builds": 0,
+          "evictions": 0,
+          "entries": 72,
+          "bytes": 441120
+        },
+        "zoom": 1,
+        "ratio": 1,
+        "gpu": true,
+        "release": {
+          "geometry": 7.4000000059604645,
+          "validation": 5.399999991059303,
+          "serialization": 38.900000005960464,
+          "history": 4.299999997019768,
+          "publish": 1.5999999940395355,
+          "text": 0,
+          "atlas": 0,
+          "slices": 0
+        },
+        "input": "pointerup",
+        "inputMs": 92.5,
+        "intervalMs": 96,
+        "frameMs": 21.700000002980232,
+        "flushMs": 1.2999999970197678,
+        "generation": 1,
+        "viewportBytes": 0,
+        "panX": 640,
+        "panY": 400
+      },
+      {
+        "elapsed": 188,
+        "kind": "refining",
+        "copies": 0,
+        "runs": 0,
+        "importBatches": 0,
+        "tiles": {
+          "built": 0,
+          "retained": 0
+        },
+        "vector": {
+          "count": 0,
+          "ms": 0
+        },
+        "filtered": {
+          "count": 0,
+          "ms": 0
+        },
+        "image": {
+          "count": 0,
+          "ms": 0
+        },
+        "text": {
+          "count": 0,
+          "ms": 0
+        },
+        "cache": {
+          "hits": 0,
+          "misses": 0,
+          "builds": 0,
+          "evictions": 0,
+          "entries": 72,
+          "bytes": 441120
+        },
+        "zoom": 1,
+        "ratio": 1,
+        "gpu": true,
+        "release": {
+          "geometry": 7.4000000059604645,
+          "validation": 5.399999991059303,
+          "serialization": 38.900000005960464,
+          "history": 4.299999997019768,
+          "publish": 1.5999999940395355,
+          "text": 101.09999996423721,
+          "atlas": 0,
+          "slices": 0
+        },
+        "intervalMs": 165.20000000298023,
+        "frameMs": 49,
+        "flushMs": 2,
+        "generation": 1,
+        "viewportBytes": 0,
+        "panX": 640,
+        "panY": 400
+      },
+      {
+        "elapsed": 359,
+        "kind": "refining",
+        "copies": 0,
+        "runs": 0,
+        "importBatches": 0,
+        "tiles": {
+          "built": 1,
+          "retained": 1
+        },
+        "vector": {
+          "count": 0,
+          "ms": 0
+        },
+        "filtered": {
+          "count": 0,
+          "ms": 0
+        },
+        "image": {
+          "count": 156,
+          "ms": 4.700000032782555
+        },
+        "text": {
+          "count": 167,
+          "ms": 9.299999982118607
+        },
+        "cache": {
+          "hits": 0,
+          "misses": 0,
+          "builds": 0,
+          "evictions": 0,
+          "entries": 72,
+          "bytes": 441120
+        },
+        "zoom": 1,
+        "ratio": 1,
+        "gpu": true,
+        "release": {
+          "geometry": 7.4000000059604645,
+          "validation": 5.399999991059303,
+          "serialization": 38.900000005960464,
+          "history": 4.299999997019768,
+          "publish": 1.5999999940395355,
+          "text": 101.09999996423721,
+          "atlas": 109.6000000089407,
+          "slices": 8
+        },
+        "intervalMs": 171.79999999701977,
+        "frameMs": 53.79999999701977,
+        "flushMs": 28.099999994039536,
+        "generation": 1,
+        "viewportBytes": 270400,
+        "panX": 640,
+        "panY": 400
+      },
+      {
+        "elapsed": 387,
+        "kind": "refining",
+        "copies": 0,
+        "runs": 0,
+        "importBatches": 0,
+        "tiles": {
+          "built": 1,
+          "retained": 2
+        },
+        "vector": {
+          "count": 0,
+          "ms": 0
+        },
+        "filtered": {
+          "count": 0,
+          "ms": 0
+        },
+        "image": {
+          "count": 157,
+          "ms": 6.3999999314546585
+        },
+        "text": {
+          "count": 167,
+          "ms": 3.9000000655651093
+        },
+        "cache": {
+          "hits": 0,
+          "misses": 0,
+          "builds": 0,
+          "evictions": 0,
+          "entries": 72,
+          "bytes": 441120
+        },
+        "zoom": 1,
+        "ratio": 1,
+        "gpu": true,
+        "release": {
+          "geometry": 7.4000000059604645,
+          "validation": 5.399999991059303,
+          "serialization": 38.900000005960464,
+          "history": 4.299999997019768,
+          "publish": 1.5999999940395355,
+          "text": 101.09999996423721,
+          "atlas": 109.6000000089407,
+          "slices": 8
+        },
+        "intervalMs": 27.099999994039536,
+        "frameMs": 26.19999998807907,
+        "flushMs": 4.299999997019768,
+        "generation": 1,
+        "viewportBytes": 540800,
+        "panX": 640,
+        "panY": 400
+      },
+      {
+        "elapsed": 429,
+        "kind": "refining",
+        "copies": 0,
+        "runs": 0,
+        "importBatches": 0,
+        "tiles": {
+          "built": 2,
+          "retained": 4
+        },
+        "vector": {
+          "count": 0,
+          "ms": 0
+        },
+        "filtered": {
+          "count": 0,
+          "ms": 0
+        },
+        "image": {
+          "count": 314,
+          "ms": 13.300000041723251
+        },
+        "text": {
+          "count": 324,
+          "ms": 7.599999979138374
+        },
+        "cache": {
+          "hits": 0,
+          "misses": 0,
+          "builds": 0,
+          "evictions": 0,
+          "entries": 72,
+          "bytes": 441120
+        },
+        "zoom": 1,
+        "ratio": 1,
+        "gpu": true,
+        "release": {
+          "geometry": 7.4000000059604645,
+          "validation": 5.399999991059303,
+          "serialization": 38.900000005960464,
+          "history": 4.299999997019768,
+          "publish": 1.5999999940395355,
+          "text": 101.09999996423721,
+          "atlas": 109.6000000089407,
+          "slices": 8
+        },
+        "intervalMs": 42.30000001192093,
+        "frameMs": 41.30000001192093,
+        "flushMs": 9,
+        "generation": 1,
+        "viewportBytes": 1081600,
+        "panX": 640,
+        "panY": 400
+      },
+      {
+        "elapsed": 469,
+        "kind": "refining",
+        "copies": 0,
+        "runs": 0,
+        "importBatches": 0,
+        "tiles": {
+          "built": 3,
+          "retained": 7
+        },
+        "vector": {
+          "count": 0,
+          "ms": 0
+        },
+        "filtered": {
+          "count": 0,
+          "ms": 0
+        },
+        "image": {
+          "count": 213,
+          "ms": 11.100000038743019
+        },
+        "text": {
+          "count": 219,
+          "ms": 5.5999999195337296
+        },
+        "cache": {
+          "hits": 0,
+          "misses": 0,
+          "builds": 0,
+          "evictions": 0,
+          "entries": 72,
+          "bytes": 441120
+        },
+        "zoom": 1,
+        "ratio": 1,
+        "gpu": true,
+        "release": {
+          "geometry": 7.4000000059604645,
+          "validation": 5.399999991059303,
+          "serialization": 38.900000005960464,
+          "history": 4.299999997019768,
+          "publish": 1.5999999940395355,
+          "text": 101.09999996423721,
+          "atlas": 109.6000000089407,
+          "slices": 8
+        },
+        "intervalMs": 39.79999999701977,
+        "frameMs": 38.5,
+        "flushMs": 6.5,
+        "generation": 1,
+        "viewportBytes": 1892800,
+        "panX": 640,
+        "panY": 400
+      },
+      {
+        "elapsed": 504,
+        "kind": "refining",
+        "copies": 0,
+        "runs": 0,
+        "importBatches": 0,
+        "tiles": {
+          "built": 1,
+          "retained": 8
+        },
+        "vector": {
+          "count": 0,
+          "ms": 0
+        },
+        "filtered": {
+          "count": 0,
+          "ms": 0
+        },
+        "image": {
+          "count": 112,
+          "ms": 12.799999967217445
+        },
+        "text": {
+          "count": 120,
+          "ms": 4.100000023841858
+        },
+        "cache": {
+          "hits": 0,
+          "misses": 0,
+          "builds": 0,
+          "evictions": 0,
+          "entries": 72,
+          "bytes": 441120
+        },
+        "zoom": 1,
+        "ratio": 1,
+        "gpu": true,
+        "release": {
+          "geometry": 7.4000000059604645,
+          "validation": 5.399999991059303,
+          "serialization": 38.900000005960464,
+          "history": 4.299999997019768,
+          "publish": 1.5999999940395355,
+          "text": 101.09999996423721,
+          "atlas": 109.6000000089407,
+          "slices": 8
+        },
+        "intervalMs": 35,
+        "frameMs": 34,
+        "flushMs": 4.100000008940697,
+        "generation": 1,
+        "viewportBytes": 2163200,
+        "panX": 640,
+        "panY": 400
+      },
+      {
+        "elapsed": 532,
+        "kind": "refining",
+        "copies": 0,
+        "runs": 0,
+        "importBatches": 0,
+        "tiles": {
+          "built": 1,
+          "retained": 9
+        },
+        "vector": {
+          "count": 0,
+          "ms": 0
+        },
+        "filtered": {
+          "count": 0,
+          "ms": 0
+        },
+        "image": {
+          "count": 157,
+          "ms": 6.299999952316284
+        },
+        "text": {
+          "count": 158,
+          "ms": 4.700000047683716
+        },
+        "cache": {
+          "hits": 0,
+          "misses": 0,
+          "builds": 0,
+          "evictions": 0,
+          "entries": 72,
+          "bytes": 441120
+        },
+        "zoom": 1,
+        "ratio": 1,
+        "gpu": true,
+        "release": {
+          "geometry": 7.4000000059604645,
+          "validation": 5.399999991059303,
+          "serialization": 38.900000005960464,
+          "history": 4.299999997019768,
+          "publish": 1.5999999940395355,
+          "text": 101.09999996423721,
+          "atlas": 109.6000000089407,
+          "slices": 8
+        },
+        "intervalMs": 28.700000002980232,
+        "frameMs": 27.80000001192093,
+        "flushMs": 4.5,
+        "generation": 1,
+        "viewportBytes": 2433600,
+        "panX": 640,
+        "panY": 400
+      },
+      {
+        "elapsed": 560,
+        "kind": "refining",
+        "copies": 0,
+        "runs": 0,
+        "importBatches": 0,
+        "tiles": {
+          "built": 4,
+          "retained": 13
+        },
+        "vector": {
+          "count": 0,
+          "ms": 0
+        },
+        "filtered": {
+          "count": 0,
+          "ms": 0
+        },
+        "image": {
+          "count": 207,
+          "ms": 6.100000113248825
+        },
+        "text": {
+          "count": 216,
+          "ms": 4.39999994635582
+        },
+        "cache": {
+          "hits": 0,
+          "misses": 0,
+          "builds": 0,
+          "evictions": 0,
+          "entries": 72,
+          "bytes": 441120
+        },
+        "zoom": 1,
+        "ratio": 1,
+        "gpu": true,
+        "release": {
+          "geometry": 7.4000000059604645,
+          "validation": 5.399999991059303,
+          "serialization": 38.900000005960464,
+          "history": 4.299999997019768,
+          "publish": 1.5999999940395355,
+          "text": 101.09999996423721,
+          "atlas": 109.6000000089407,
+          "slices": 8
+        },
+        "intervalMs": 28,
+        "frameMs": 26.600000008940697,
+        "flushMs": 5,
+        "generation": 1,
+        "viewportBytes": 3515200,
+        "panX": 640,
+        "panY": 400
+      },
+      {
+        "elapsed": 580,
+        "kind": "refining",
+        "copies": 0,
+        "runs": 0,
+        "importBatches": 0,
+        "tiles": {
+          "built": 4,
+          "retained": 17
+        },
+        "vector": {
+          "count": 0,
+          "ms": 0
+        },
+        "filtered": {
+          "count": 0,
+          "ms": 0
+        },
+        "image": {
+          "count": 42,
+          "ms": 1.0000000149011612
+        },
+        "text": {
+          "count": 44,
+          "ms": 0.3999999910593033
+        },
+        "cache": {
+          "hits": 0,
+          "misses": 0,
+          "builds": 0,
+          "evictions": 0,
+          "entries": 72,
+          "bytes": 441120
+        },
+        "zoom": 1,
+        "ratio": 1,
+        "gpu": true,
+        "release": {
+          "geometry": 7.4000000059604645,
+          "validation": 5.399999991059303,
+          "serialization": 38.900000005960464,
+          "history": 4.299999997019768,
+          "publish": 1.5999999940395355,
+          "text": 101.09999996423721,
+          "atlas": 109.6000000089407,
+          "slices": 8
+        },
+        "intervalMs": 20,
+        "frameMs": 19.200000002980232,
+        "flushMs": 2.1000000089406967,
+        "generation": 1,
+        "viewportBytes": 4596800,
+        "panX": 640,
+        "panY": 400
+      },
+      {
+        "elapsed": 597,
+        "kind": "refining",
+        "copies": 0,
+        "runs": 0,
+        "importBatches": 0,
+        "tiles": {
+          "built": 4,
+          "retained": 21
+        },
+        "vector": {
+          "count": 0,
+          "ms": 0
+        },
+        "filtered": {
+          "count": 0,
+          "ms": 0
+        },
+        "image": {
+          "count": 64,
+          "ms": 2.2000000178813934
+        },
+        "text": {
+          "count": 65,
+          "ms": 1.399999976158142
+        },
+        "cache": {
+          "hits": 0,
+          "misses": 0,
+          "builds": 0,
+          "evictions": 0,
+          "entries": 72,
+          "bytes": 441120
+        },
+        "zoom": 1,
+        "ratio": 1,
+        "gpu": true,
+        "release": {
+          "geometry": 7.4000000059604645,
+          "validation": 5.399999991059303,
+          "serialization": 38.900000005960464,
+          "history": 4.299999997019768,
+          "publish": 1.5999999940395355,
+          "text": 101.09999996423721,
+          "atlas": 109.6000000089407,
+          "slices": 8
+        },
+        "intervalMs": 16.299999997019768,
+        "frameMs": 14.799999997019768,
+        "flushMs": 2.7000000029802322,
+        "generation": 1,
+        "viewportBytes": 5678400,
+        "panX": 640,
+        "panY": 400
+      },
+      {
+        "elapsed": 649,
+        "kind": "detail",
+        "copies": 0,
+        "runs": 0,
+        "importBatches": 0,
+        "tiles": {
+          "built": 3,
+          "retained": 24
+        },
+        "vector": {
+          "count": 0,
+          "ms": 0
+        },
+        "filtered": {
+          "count": 0,
+          "ms": 0
+        },
+        "image": {
+          "count": 3,
+          "ms": 0
+        },
+        "text": {
+          "count": 3,
+          "ms": 0.19999998807907104
+        },
+        "cache": {
+          "hits": 0,
+          "misses": 0,
+          "builds": 0,
+          "evictions": 0,
+          "entries": 72,
+          "bytes": 441120
+        },
+        "zoom": 1,
+        "ratio": 1,
+        "gpu": true,
+        "release": {
+          "geometry": 7.4000000059604645,
+          "validation": 5.399999991059303,
+          "serialization": 38.900000005960464,
+          "history": 4.299999997019768,
+          "publish": 1.5999999940395355,
+          "text": 101.09999996423721,
+          "atlas": 109.6000000089407,
+          "slices": 8
+        },
+        "intervalMs": 52.599999994039536,
+        "frameMs": 51.8999999910593,
+        "flushMs": 7.899999991059303,
+        "generation": 1,
+        "viewportBytes": 6489600,
+        "panX": 640,
+        "panY": 400
+      }
+    ],
+    "inputFirst": 93,
+    "first": 22,
+    "detail": 649,
+    "inputDetail": 719
+  },
+  "pixels": {
+    "mean": 0.008259765625,
+    "peak": 2,
+    "over8": 0
+  }
+}

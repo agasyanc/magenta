@@ -8,6 +8,24 @@ both `server_files.content` and every `server_file_versions.content`.
 each revision. A team delta saves network traffic but the server applies
 it to a full snapshot before recording the result.
 
+## Large full revisions in alpha.11
+
+The editor sends a full update of at least 256 KiB as a PATCH with
+`Content-Type: application/octet-stream`. The body contains the exact UTF-8
+portable document. Forward `X-Magenta-Revision` (decimal lock version) and
+`X-Magenta-Name` (percent-encoded UTF-8 file name) through the proxy along
+with the existing workspace, CSRF and optional idempotency headers. The
+server rejects requests mixing this body with JSON update fields.
+Creation, small writes and collaboration deltas keep the JSON transport.
+The existing JSON full update remains available for older clients.
+
+Both full update paths enforce the same workspace permissions, 32 MiB
+limit, validation, optimistic locking and exact-content retry check.
+Snapshot storage reuses the asset list from validation when the bytes
+still match. Head and revision writes remain in one transaction. No data
+migration is required. Development uses prepared statements to keep
+document literals out of SQL logs. Existing logs may contain old documents.
+
 ## Alpha.2 baseline
 
 [Reproduce the benchmark](../CONTRIBUTING.md#storage-benchmark) ·

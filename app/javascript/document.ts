@@ -1,3 +1,4 @@
+import { stopEncoder } from "./gradients"
 import { validGuides, validGrids, type Grid, type Guide } from "./grid"
 import { validateLibrary, type Library } from "./styles"
 import { validLayout, validSizing, type Layout } from "./auto_layout"
@@ -302,13 +303,14 @@ function checkedJSON(wire:unknown){
 // Parents may change during placement, and commit may reorder or drop
 // children. Reuse a run only at its final page, order and parent IDs.
 export function vectorChunks(items:Item[],pageId:string){
+  const encodeStops=stopEncoder()
   const runs=new Map<Item,{items:Item[],parents:(string|undefined)[],json:string}>()
   function encodeItems(batch:Item[],id:string){
     // Encode typed paints once, then let native JSON walk plain records.
     const wire=batch.map(item=>{
       const record=wireItem(item,id,true)
       if(item.type==="vector" && item.appearance)
-        return Object.assign(record,{appearance:encodeAppearance(item.appearance)})
+        return Object.assign(record,{appearance:encodeAppearance(item.appearance,encodeStops)})
       return record
     })
     const fast=JSON.stringify(wire)
@@ -372,6 +374,16 @@ function serialize(doc: MagentaDocument,assets:ImageAsset[],chunks?:ReturnType<t
     objects:pages.flatMap(page=>page.objects.map(item=>wireItem(item,page.id,!!bulk))),
     assets
   } : assets===doc.assets ? doc : {...doc,assets}
+  // Flat painted scenes can encode appearances once per object instead
+  // of running a replacer on every property of every anchor.
+  if (!pages && !assets.length && wire.objects.length>=500 &&
+      wire.objects.some(item=>item.type==="vector" && item.appearance) &&
+      wire.objects.every(item=>!item.tracks && item.type!=="group")) {
+    const objects=wire.objects.map(item=>item.type==="vector" && item.appearance ?
+      {...item,appearance:encodeAppearance(item.appearance)} : item)
+    const json=JSON.stringify({...wire,objects})
+    if (!json.includes("null")) return json
+  }
   // Plain geometry has no custom paint encoding. Native JSON converts
   // non-finite numbers to null, so retry with the checked serializer on
   // any possible null (including a harmless occurrence in a layer name).

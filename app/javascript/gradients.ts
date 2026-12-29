@@ -27,8 +27,25 @@ export function switchPaint(paint: Paint, kind: PaintKind, selected?: string, sh
   return new ConicGradient({ center, angle: 0, stops })
 }
 
-export function encodeGradient(paint: Ramp) {
-  const stops = paint.stops.map(({ id,offset,color }) => ({ id,offset,color:color.toRgbaString() }))
+function encodeStops(paint:Ramp){
+  return paint.stops.map(({id,offset,color})=>({id,offset,color:color.toRgbaString()}))
+}
+
+// One local entry per bulk serializer. Gradient geometry varies even if
+// adjacent SVG definitions refer to the same immutable stop list.
+export function stopEncoder(){
+  let last:Ramp|undefined,encoded:ReturnType<typeof encodeStops>
+  return (paint:Ramp)=>{
+    if(!last || last.stops.length!==paint.stops.length || !last.stops.every((stop,i)=>stop===paint.stops[i])){
+      last=paint
+      encoded=encodeStops(paint)
+    }
+    return encoded
+  }
+}
+
+export function encodeGradient(paint: Ramp,encode=encodeStops) {
+  const stops=encode(paint)
   if (paint.kind === "linear") return { kind: paint.kind, start: paint.start, end: paint.end, stops } as const
   if (paint.kind === "radial") return { kind: paint.kind, center: paint.center, radius: paint.radius, stops,
     ...(paint.transform.is_identity() ? {} : {transform:paint.transform.toJSON()}),
@@ -121,10 +138,11 @@ export function radialMap(ramp:RadialGradient,center:Point){
 type Palette={stops:Ramp["stops"],colors:Float32Array[],offsets:number[]}
 const palettes=new WeakMap<CanvasKit,Palette>()
 export function shader(kit: CanvasKit, ramp: Ramp, frame: Frame) {
-  const stops=ramp.orderedStops()
+  const stops=ramp.stops
   let cached=palettes.get(kit)
   if(!cached || cached.stops.length!==stops.length || !stops.every((stop,i)=>cached!.stops[i]===stop)){
-    cached={stops,colors:stops.map(s=>kit.Color(...s.color.toArray())),offsets:stops.map(s=>s.offset)}
+    const ordered=ramp.orderedStops()
+    cached={stops,colors:ordered.map(s=>kit.Color(...s.color.toArray())),offsets:ordered.map(s=>s.offset)}
     palettes.set(kit,cached)
   }
   const {colors,offsets}=cached

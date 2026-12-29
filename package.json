@@ -20,7 +20,7 @@
     "saxes": "^6.0.0",
     "typescript": "^7.1.2"
   },
-  "version": "0.1.0-alpha.10",
+  "version": "0.1.0-alpha.11",
   "devDependencies": {
     "@types/rails__actioncable": "^8.0.3",
     "playwright-core": "^1.66.0"

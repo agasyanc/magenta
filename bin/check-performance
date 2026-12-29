@@ -1,6 +1,26 @@
 #!/usr/bin/env ruby
 require_relative "../test/browser/server"
 
+if ARGV.include?("--libraries")
+  require_relative "../test/browser/team"
+  check_browser("library_performance", mode: "team") do
+    options = studio_fixture
+    studio = Workspace.find_by!(name: "Studio")
+    style = { id: "ink", kind: "color", name: "Ink", light: "#224466", dark: "#eeccaa" }
+    doc = { format: "magenta", version: 20, id: "kit", name: "Kit", pages: [ { id: "main", name: "Main" } ],
+      objects: [], assets: [], library: { theme: "light", entries: [ style ] } }
+    file = studio.server_files.create!(name: "Kit", content: doc.to_json)
+    publisher = PublishStyles.new(file)
+    %w[#224466 #abcdef].each_with_index do |color, index|
+      style[:light] = color
+      file.update!(content: doc.to_json)
+      publisher.call(name: "Palette", description: "", style_ids: [ "ink" ], lock_version: file.lock_version, base_version: index)
+    end
+    options
+  end
+  exit
+end
+
 check_browser("performance", mode: "personal") do
   { "CHECK_SVG_IMPORT" => (ARGV & %w[--svg-import --svg-complex]).any? ? "1" : nil,
     "CHECK_SVG_COMPLEX" => ARGV.include?("--svg-complex") ? "1" : nil,

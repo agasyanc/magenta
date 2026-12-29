@@ -1,0 +1,1253 @@
+{
+  "tag": "v0.1.0-alpha.10",
+  "commit": "2fc0202ec613f7444f01e329401371f78b72b434",
+  "runs": [
+    {
+      "environment": {
+        "chrome": "159.0.8154.113",
+        "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version)",
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "os": "darwin x64",
+        "cpu": "Intel(R) Core(TM) i5-8259U CPU @ 2.30GHz",
+        "ramMiB": 8192
+      },
+      "scenes": [
+        {
+          "name": "plain",
+          "open": 212.3,
+          "active": {
+            "js": 10.5,
+            "buffers": 10.4,
+            "rendererRSS": 267.9
+          },
+          "pan": {
+            "fps": 60,
+            "p95": 18.5,
+            "frames": 133
+          },
+          "zoom": {
+            "fps": 60.1,
+            "p95": 18.8,
+            "frames": 133
+          },
+          "after": {
+            "js": 13.4,
+            "buffers": 10.4,
+            "rendererRSS": 283.4
+          }
+        },
+        {
+          "name": "mixed",
+          "open": 590.2,
+          "active": {
+            "js": 14.3,
+            "buffers": 10.2,
+            "rendererRSS": 265.3
+          },
+          "pan": {
+            "fps": 60.1,
+            "p95": 18.1,
+            "frames": 134
+          },
+          "zoom": {
+            "fps": 60,
+            "p95": 18,
+            "frames": 133
+          },
+          "after": {
+            "js": 16.9,
+            "buffers": 10.2,
+            "rendererRSS": 276.1
+          }
+        },
+        {
+          "name": "unique3000",
+          "open": 1204.8,
+          "active": {
+            "js": 19.1,
+            "buffers": 10.4,
+            "rendererRSS": 366.5
+          },
+          "pan": {
+            "fps": 60,
+            "p95": 18.3,
+            "frames": 133
+          },
+          "zoom": {
+            "fps": 58.2,
+            "p95": 28.9,
+            "frames": 129
+          },
+          "after": {
+            "js": 20.8,
+            "buffers": 10.4,
+            "rendererRSS": 321.6
+          }
+        },
+        {
+          "name": "unique6000",
+          "open": 2425.1,
+          "active": {
+            "js": 28.9,
+            "buffers": 10.8,
+            "rendererRSS": 449
+          },
+          "pan": {
+            "fps": 60,
+            "p95": 19.6,
+            "frames": 133
+          },
+          "zoom": {
+            "fps": 60,
+            "p95": 18.4,
+            "frames": 133
+          },
+          "move": {
+            "fps": 60,
+            "p95": 18.7,
+            "frames": 133,
+            "release": {
+              "first": 17,
+              "detail": 642
+            }
+          },
+          "resize": {
+            "fps": 60,
+            "p95": 18.4,
+            "frames": 133,
+            "release": {
+              "first": 15,
+              "detail": 573
+            }
+          },
+          "nudge": {
+            "first": 161,
+            "detail": 161
+          },
+          "undo": {
+            "first": 138,
+            "detail": 138
+          },
+          "redo": {
+            "first": 129,
+            "detail": 129
+          },
+          "after": {
+            "js": 37,
+            "buffers": 11.4,
+            "rendererRSS": 483.3
+          }
+        }
+      ]
+    },
+    {
+      "environment": {
+        "chrome": "159.0.8154.113",
+        "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version)",
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "os": "darwin x64",
+        "cpu": "Intel(R) Core(TM) i5-8259U CPU @ 2.30GHz",
+        "ramMiB": 8192
+      },
+      "scenes": [
+        {
+          "name": "plain",
+          "open": 137.8,
+          "active": {
+            "js": 10.3,
+            "buffers": 10.4,
+            "rendererRSS": 294.8
+          },
+          "pan": {
+            "fps": 59.9,
+            "p95": 19,
+            "frames": 133
+          },
+          "zoom": {
+            "fps": 60,
+            "p95": 18.2,
+            "frames": 133
+          },
+          "after": {
+            "js": 15,
+            "buffers": 10.4,
+            "rendererRSS": 310.9
+          }
+        },
+        {
+          "name": "mixed",
+          "open": 467.8,
+          "active": {
+            "js": 14.3,
+            "buffers": 10.2,
+            "rendererRSS": 338.9
+          },
+          "pan": {
+            "fps": 60,
+            "p95": 19.4,
+            "frames": 133
+          },
+          "zoom": {
+            "fps": 60,
+            "p95": 17.6,
+            "frames": 133
+          },
+          "after": {
+            "js": 16.8,
+            "buffers": 10.2,
+            "rendererRSS": 348.7
+          }
+        },
+        {
+          "name": "unique3000",
+          "open": 1102.5,
+          "active": {
+            "js": 19.1,
+            "buffers": 10.4,
+            "rendererRSS": 454.8
+          },
+          "pan": {
+            "fps": 60,
+            "p95": 18.5,
+            "frames": 133
+          },
+          "zoom": {
+            "fps": 60,
+            "p95": 18.5,
+            "frames": 133
+          },
+          "after": {
+            "js": 20.9,
+            "buffers": 10.4,
+            "rendererRSS": 461
+          }
+        },
+        {
+          "name": "unique6000",
+          "open": 2413.2,
+          "active": {
+            "js": 28.9,
+            "buffers": 10.8,
+            "rendererRSS": 463.6
+          },
+          "pan": {
+            "fps": 60.1,
+            "p95": 18.5,
+            "frames": 133
+          },
+          "zoom": {
+            "fps": 60,
+            "p95": 18.2,
+            "frames": 133
+          },
+          "move": {
+            "fps": 60,
+            "p95": 18.8,
+            "frames": 133,
+            "release": {
+              "first": 15,
+              "detail": 603
+            }
+          },
+          "resize": {
+            "fps": 60,
+            "p95": 19.2,
+            "frames": 133,
+            "release": {
+              "first": 14,
+              "detail": 533
+            }
+          },
+          "nudge": {
+            "first": 154,
+            "detail": 154
+          },
+          "undo": {
+            "first": 134,
+            "detail": 134
+          },
+          "redo": {
+            "first": 158,
+            "detail": 158
+          },
+          "after": {
+            "js": 37,
+            "buffers": 11.4,
+            "rendererRSS": 459.3
+          }
+        }
+      ]
+    },
+    {
+      "environment": {
+        "chrome": "159.0.8154.113",
+        "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version)",
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "os": "darwin x64",
+        "cpu": "Intel(R) Core(TM) i5-8259U CPU @ 2.30GHz",
+        "ramMiB": 8192
+      },
+      "scenes": [
+        {
+          "name": "plain",
+          "open": 179.8,
+          "active": {
+            "js": 10.5,
+            "buffers": 10.4,
+            "rendererRSS": 294.7
+          },
+          "pan": {
+            "fps": 60.2,
+            "p95": 17.9,
+            "frames": 133
+          },
+          "zoom": {
+            "fps": 60,
+            "p95": 18.4,
+            "frames": 133
+          },
+          "after": {
+            "js": 13.8,
+            "buffers": 10.4,
+            "rendererRSS": 311.2
+          }
+        },
+        {
+          "name": "mixed",
+          "open": 541.7,
+          "active": {
+            "js": 14.3,
+            "buffers": 10.2,
+            "rendererRSS": 259.3
+          },
+          "pan": {
+            "fps": 57.3,
+            "p95": 20.6,
+            "frames": 128
+          },
+          "zoom": {
+            "fps": 60,
+            "p95": 17.6,
+            "frames": 133
+          },
+          "after": {
+            "js": 16.8,
+            "buffers": 10.2,
+            "rendererRSS": 270.7
+          }
+        },
+        {
+          "name": "unique3000",
+          "open": 1244.7,
+          "active": {
+            "js": 19.1,
+            "buffers": 10.4,
+            "rendererRSS": 378.4
+          },
+          "pan": {
+            "fps": 56.8,
+            "p95": 26.2,
+            "frames": 126
+          },
+          "zoom": {
+            "fps": 60,
+            "p95": 18.4,
+            "frames": 133
+          },
+          "after": {
+            "js": 21,
+            "buffers": 10.4,
+            "rendererRSS": 323.8
+          }
+        },
+        {
+          "name": "unique6000",
+          "open": 2679.7,
+          "active": {
+            "js": 28.9,
+            "buffers": 10.8,
+            "rendererRSS": 444.7
+          },
+          "pan": {
+            "fps": 60,
+            "p95": 19.2,
+            "frames": 133
+          },
+          "zoom": {
+            "fps": 60,
+            "p95": 18.9,
+            "frames": 133
+          },
+          "move": {
+            "fps": 60,
+            "p95": 18.7,
+            "frames": 133,
+            "release": {
+              "first": 17,
+              "detail": 724
+            }
+          },
+          "resize": {
+            "fps": 60,
+            "p95": 19,
+            "frames": 133,
+            "release": {
+              "first": 13,
+              "detail": 458
+            }
+          },
+          "nudge": {
+            "first": 176,
+            "detail": 176
+          },
+          "undo": {
+            "first": 144,
+            "detail": 144
+          },
+          "redo": {
+            "first": 157,
+            "detail": 157
+          },
+          "after": {
+            "js": 37.1,
+            "buffers": 11.4,
+            "rendererRSS": 436.9
+          }
+        }
+      ]
+    }
+  ],
+  "soak": {
+    "environment": {
+      "chrome": "159.0.8154.113",
+      "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version)",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "os": "darwin x64",
+      "cpu": "Intel(R) Core(TM) i5-8259U CPU @ 2.30GHz",
+      "ramMiB": 8192
+    },
+    "baseline": {
+      "js": 5.4,
+      "buffers": 9.8,
+      "rendererRSS": 277.9,
+      "textures": {
+        "created": 0,
+        "deleted": 0,
+        "lost": 0,
+        "live": 0,
+        "peak": 0
+      }
+    },
+    "rounds": [
+      {
+        "switches": [
+          {
+            "js": 18.8,
+            "buffers": 10.1,
+            "rendererRSS": 494.4,
+            "textures": {
+              "created": 1215,
+              "deleted": 1213,
+              "lost": 0,
+              "live": 2,
+              "peak": 1213
+            }
+          },
+          {
+            "js": 24.5,
+            "buffers": 10.4,
+            "rendererRSS": 473.9,
+            "textures": {
+              "created": 2427,
+              "deleted": 2425,
+              "lost": 0,
+              "live": 2,
+              "peak": 1213
+            }
+          },
+          {
+            "js": 30.1,
+            "buffers": 10.7,
+            "rendererRSS": 446.3,
+            "textures": {
+              "created": 3639,
+              "deleted": 3637,
+              "lost": 0,
+              "live": 2,
+              "peak": 1213
+            }
+          },
+          {
+            "js": 35.8,
+            "buffers": 11,
+            "rendererRSS": 453.3,
+            "textures": {
+              "created": 4851,
+              "deleted": 4849,
+              "lost": 0,
+              "live": 2,
+              "peak": 1213
+            }
+          }
+        ],
+        "evicted": {
+          "js": 7.8,
+          "buffers": 9.8,
+          "rendererRSS": 429.5,
+          "textures": {
+            "created": 4852,
+            "deleted": 4849,
+            "lost": 0,
+            "live": 3,
+            "peak": 1213
+          }
+        },
+        "elapsedSeconds": 16
+      },
+      {
+        "switches": [
+          {
+            "js": 19.2,
+            "buffers": 10.1,
+            "rendererRSS": 443.3,
+            "textures": {
+              "created": 6064,
+              "deleted": 6062,
+              "lost": 0,
+              "live": 2,
+              "peak": 1213
+            }
+          },
+          {
+            "js": 24.8,
+            "buffers": 10.4,
+            "rendererRSS": 449.5,
+            "textures": {
+              "created": 7276,
+              "deleted": 7274,
+              "lost": 0,
+              "live": 2,
+              "peak": 1213
+            }
+          },
+          {
+            "js": 30.4,
+            "buffers": 10.7,
+            "rendererRSS": 461.9,
+            "textures": {
+              "created": 8488,
+              "deleted": 8486,
+              "lost": 0,
+              "live": 2,
+              "peak": 1213
+            }
+          },
+          {
+            "js": 36.1,
+            "buffers": 11,
+            "rendererRSS": 467.3,
+            "textures": {
+              "created": 9700,
+              "deleted": 9698,
+              "lost": 0,
+              "live": 2,
+              "peak": 1213
+            }
+          }
+        ],
+        "evicted": {
+          "js": 8,
+          "buffers": 9.8,
+          "rendererRSS": 439.1,
+          "textures": {
+            "created": 9701,
+            "deleted": 9698,
+            "lost": 0,
+            "live": 3,
+            "peak": 1213
+          }
+        },
+        "elapsedSeconds": 29
+      },
+      {
+        "switches": [
+          {
+            "js": 19.3,
+            "buffers": 10.1,
+            "rendererRSS": 451,
+            "textures": {
+              "created": 10913,
+              "deleted": 10911,
+              "lost": 0,
+              "live": 2,
+              "peak": 1213
+            }
+          },
+          {
+            "js": 24.9,
+            "buffers": 10.4,
+            "rendererRSS": 457.2,
+            "textures": {
+              "created": 12125,
+              "deleted": 12123,
+              "lost": 0,
+              "live": 2,
+              "peak": 1213
+            }
+          },
+          {
+            "js": 30.6,
+            "buffers": 10.7,
+            "rendererRSS": 459.4,
+            "textures": {
+              "created": 13337,
+              "deleted": 13335,
+              "lost": 0,
+              "live": 2,
+              "peak": 1213
+            }
+          },
+          {
+            "js": 36.2,
+            "buffers": 11,
+            "rendererRSS": 466.2,
+            "textures": {
+              "created": 14549,
+              "deleted": 14547,
+              "lost": 0,
+              "live": 2,
+              "peak": 1213
+            }
+          }
+        ],
+        "evicted": {
+          "js": 8.2,
+          "buffers": 9.8,
+          "rendererRSS": 436,
+          "textures": {
+            "created": 14550,
+            "deleted": 14547,
+            "lost": 0,
+            "live": 3,
+            "peak": 1213
+          }
+        },
+        "elapsedSeconds": 43
+      },
+      {
+        "switches": [
+          {
+            "js": 19.4,
+            "buffers": 10.1,
+            "rendererRSS": 449.9,
+            "textures": {
+              "created": 15762,
+              "deleted": 15760,
+              "lost": 0,
+              "live": 2,
+              "peak": 1213
+            }
+          },
+          {
+            "js": 25.1,
+            "buffers": 10.4,
+            "rendererRSS": 456.3,
+            "textures": {
+              "created": 16974,
+              "deleted": 16972,
+              "lost": 0,
+              "live": 2,
+              "peak": 1213
+            }
+          },
+          {
+            "js": 30.7,
+            "buffers": 10.7,
+            "rendererRSS": 462.3,
+            "textures": {
+              "created": 18186,
+              "deleted": 18184,
+              "lost": 0,
+              "live": 2,
+              "peak": 1213
+            }
+          },
+          {
+            "js": 36.4,
+            "buffers": 11,
+            "rendererRSS": 469.5,
+            "textures": {
+              "created": 19398,
+              "deleted": 19396,
+              "lost": 0,
+              "live": 2,
+              "peak": 1213
+            }
+          }
+        ],
+        "evicted": {
+          "js": 8.4,
+          "buffers": 9.8,
+          "rendererRSS": 441.7,
+          "textures": {
+            "created": 19399,
+            "deleted": 19396,
+            "lost": 0,
+            "live": 3,
+            "peak": 1213
+          }
+        },
+        "elapsedSeconds": 56
+      },
+      {
+        "switches": [
+          {
+            "js": 19.7,
+            "buffers": 10.1,
+            "rendererRSS": 454.9,
+            "textures": {
+              "created": 20611,
+              "deleted": 20609,
+              "lost": 0,
+              "live": 2,
+              "peak": 1213
+            }
+          },
+          {
+            "js": 25.6,
+            "buffers": 10.4,
+            "rendererRSS": 461.7,
+            "textures": {
+              "created": 21824,
+              "deleted": 21821,
+              "lost": 0,
+              "live": 3,
+              "peak": 1214
+            }
+          },
+          {
+            "js": 31.2,
+            "buffers": 10.7,
+            "rendererRSS": 466.4,
+            "textures": {
+              "created": 23036,
+              "deleted": 23033,
+              "lost": 0,
+              "live": 3,
+              "peak": 1214
+            }
+          },
+          {
+            "js": 36.8,
+            "buffers": 11,
+            "rendererRSS": 473.1,
+            "textures": {
+              "created": 24248,
+              "deleted": 24245,
+              "lost": 0,
+              "live": 3,
+              "peak": 1214
+            }
+          }
+        ],
+        "evicted": {
+          "js": 8.7,
+          "buffers": 9.8,
+          "rendererRSS": 416.3,
+          "textures": {
+            "created": 24249,
+            "deleted": 24245,
+            "lost": 0,
+            "live": 4,
+            "peak": 1214
+          }
+        },
+        "elapsedSeconds": 69
+      },
+      {
+        "switches": [
+          {
+            "js": 20,
+            "buffers": 10.1,
+            "rendererRSS": 427,
+            "textures": {
+              "created": 25461,
+              "deleted": 25458,
+              "lost": 0,
+              "live": 3,
+              "peak": 1214
+            }
+          },
+          {
+            "js": 25.6,
+            "buffers": 10.4,
+            "rendererRSS": 434.3,
+            "textures": {
+              "created": 26673,
+              "deleted": 26670,
+              "lost": 0,
+              "live": 3,
+              "peak": 1214
+            }
+          },
+          {
+            "js": 31.2,
+            "buffers": 10.7,
+            "rendererRSS": 440.7,
+            "textures": {
+              "created": 27885,
+              "deleted": 27882,
+              "lost": 0,
+              "live": 3,
+              "peak": 1214
+            }
+          },
+          {
+            "js": 36.9,
+            "buffers": 11,
+            "rendererRSS": 447.1,
+            "textures": {
+              "created": 29097,
+              "deleted": 29094,
+              "lost": 0,
+              "live": 3,
+              "peak": 1214
+            }
+          }
+        ],
+        "evicted": {
+          "js": 9,
+          "buffers": 9.8,
+          "rendererRSS": 418.7,
+          "textures": {
+            "created": 29098,
+            "deleted": 29094,
+            "lost": 0,
+            "live": 4,
+            "peak": 1214
+          }
+        },
+        "elapsedSeconds": 83
+      },
+      {
+        "switches": [
+          {
+            "js": 20.2,
+            "buffers": 10.1,
+            "rendererRSS": 431.4,
+            "textures": {
+              "created": 30310,
+              "deleted": 30307,
+              "lost": 0,
+              "live": 3,
+              "peak": 1214
+            }
+          },
+          {
+            "js": 25.8,
+            "buffers": 10.4,
+            "rendererRSS": 437.5,
+            "textures": {
+              "created": 31522,
+              "deleted": 31519,
+              "lost": 0,
+              "live": 3,
+              "peak": 1214
+            }
+          },
+          {
+            "js": 31.4,
+            "buffers": 10.7,
+            "rendererRSS": 427.3,
+            "textures": {
+              "created": 32734,
+              "deleted": 32731,
+              "lost": 0,
+              "live": 3,
+              "peak": 1214
+            }
+          },
+          {
+            "js": 37,
+            "buffers": 11,
+            "rendererRSS": 435.6,
+            "textures": {
+              "created": 33946,
+              "deleted": 33943,
+              "lost": 0,
+              "live": 3,
+              "peak": 1214
+            }
+          }
+        ],
+        "evicted": {
+          "js": 9,
+          "buffers": 9.8,
+          "rendererRSS": 407.5,
+          "textures": {
+            "created": 33947,
+            "deleted": 33943,
+            "lost": 0,
+            "live": 4,
+            "peak": 1214
+          }
+        },
+        "elapsedSeconds": 97
+      },
+      {
+        "switches": [
+          {
+            "js": 20.2,
+            "buffers": 10.1,
+            "rendererRSS": 412,
+            "textures": {
+              "created": 35159,
+              "deleted": 35156,
+              "lost": 0,
+              "live": 3,
+              "peak": 1214
+            }
+          },
+          {
+            "js": 25.9,
+            "buffers": 10.4,
+            "rendererRSS": 422.2,
+            "textures": {
+              "created": 36371,
+              "deleted": 36368,
+              "lost": 0,
+              "live": 3,
+              "peak": 1214
+            }
+          },
+          {
+            "js": 31.5,
+            "buffers": 10.7,
+            "rendererRSS": 430.4,
+            "textures": {
+              "created": 37583,
+              "deleted": 37580,
+              "lost": 0,
+              "live": 3,
+              "peak": 1214
+            }
+          },
+          {
+            "js": 37.1,
+            "buffers": 11,
+            "rendererRSS": 435.2,
+            "textures": {
+              "created": 38795,
+              "deleted": 38792,
+              "lost": 0,
+              "live": 3,
+              "peak": 1214
+            }
+          }
+        ],
+        "evicted": {
+          "js": 9,
+          "buffers": 9.8,
+          "rendererRSS": 406.8,
+          "textures": {
+            "created": 38796,
+            "deleted": 38792,
+            "lost": 0,
+            "live": 4,
+            "peak": 1214
+          }
+        },
+        "elapsedSeconds": 111
+      },
+      {
+        "switches": [
+          {
+            "js": 20.3,
+            "buffers": 10.1,
+            "rendererRSS": 419,
+            "textures": {
+              "created": 40008,
+              "deleted": 40005,
+              "lost": 0,
+              "live": 3,
+              "peak": 1214
+            }
+          },
+          {
+            "js": 25.9,
+            "buffers": 10.4,
+            "rendererRSS": 425.1,
+            "textures": {
+              "created": 41220,
+              "deleted": 41217,
+              "lost": 0,
+              "live": 3,
+              "peak": 1214
+            }
+          },
+          {
+            "js": 31.5,
+            "buffers": 10.7,
+            "rendererRSS": 428.4,
+            "textures": {
+              "created": 42432,
+              "deleted": 42429,
+              "lost": 0,
+              "live": 3,
+              "peak": 1214
+            }
+          },
+          {
+            "js": 37.7,
+            "buffers": 11,
+            "rendererRSS": 439.6,
+            "textures": {
+              "created": 43645,
+              "deleted": 43641,
+              "lost": 0,
+              "live": 4,
+              "peak": 1215
+            }
+          }
+        ],
+        "evicted": {
+          "js": 9.7,
+          "buffers": 9.8,
+          "rendererRSS": 411.1,
+          "textures": {
+            "created": 43646,
+            "deleted": 43641,
+            "lost": 0,
+            "live": 5,
+            "peak": 1215
+          }
+        },
+        "elapsedSeconds": 124
+      },
+      {
+        "switches": [
+          {
+            "js": 20.9,
+            "buffers": 10.1,
+            "rendererRSS": 423.1,
+            "textures": {
+              "created": 44858,
+              "deleted": 44854,
+              "lost": 0,
+              "live": 4,
+              "peak": 1215
+            }
+          },
+          {
+            "js": 26.5,
+            "buffers": 10.4,
+            "rendererRSS": 428.9,
+            "textures": {
+              "created": 46070,
+              "deleted": 46066,
+              "lost": 0,
+              "live": 4,
+              "peak": 1215
+            }
+          },
+          {
+            "js": 32.1,
+            "buffers": 10.7,
+            "rendererRSS": 434.4,
+            "textures": {
+              "created": 47282,
+              "deleted": 47278,
+              "lost": 0,
+              "live": 4,
+              "peak": 1215
+            }
+          },
+          {
+            "js": 37.7,
+            "buffers": 11,
+            "rendererRSS": 440.1,
+            "textures": {
+              "created": 48494,
+              "deleted": 48490,
+              "lost": 0,
+              "live": 4,
+              "peak": 1215
+            }
+          }
+        ],
+        "evicted": {
+          "js": 9.7,
+          "buffers": 9.8,
+          "rendererRSS": 411.3,
+          "textures": {
+            "created": 48495,
+            "deleted": 48490,
+            "lost": 0,
+            "live": 5,
+            "peak": 1215
+          }
+        },
+        "elapsedSeconds": 137
+      },
+      {
+        "switches": [
+          {
+            "js": 20.9,
+            "buffers": 10.1,
+            "rendererRSS": 422.3,
+            "textures": {
+              "created": 49707,
+              "deleted": 49703,
+              "lost": 0,
+              "live": 4,
+              "peak": 1215
+            }
+          },
+          {
+            "js": 26.5,
+            "buffers": 10.4,
+            "rendererRSS": 429,
+            "textures": {
+              "created": 50919,
+              "deleted": 50915,
+              "lost": 0,
+              "live": 4,
+              "peak": 1215
+            }
+          },
+          {
+            "js": 32.1,
+            "buffers": 10.7,
+            "rendererRSS": 434.6,
+            "textures": {
+              "created": 52131,
+              "deleted": 52127,
+              "lost": 0,
+              "live": 4,
+              "peak": 1215
+            }
+          },
+          {
+            "js": 37.8,
+            "buffers": 11,
+            "rendererRSS": 438.9,
+            "textures": {
+              "created": 53343,
+              "deleted": 53339,
+              "lost": 0,
+              "live": 4,
+              "peak": 1215
+            }
+          }
+        ],
+        "evicted": {
+          "js": 9.7,
+          "buffers": 9.8,
+          "rendererRSS": 409.9,
+          "textures": {
+            "created": 53344,
+            "deleted": 53339,
+            "lost": 0,
+            "live": 5,
+            "peak": 1215
+          }
+        },
+        "elapsedSeconds": 150
+      },
+      {
+        "switches": [
+          {
+            "js": 20.9,
+            "buffers": 10.1,
+            "rendererRSS": 418.1,
+            "textures": {
+              "created": 54556,
+              "deleted": 54552,
+              "lost": 0,
+              "live": 4,
+              "peak": 1215
+            }
+          },
+          {
+            "js": 26.6,
+            "buffers": 10.4,
+            "rendererRSS": 425.8,
+            "textures": {
+              "created": 55768,
+              "deleted": 55764,
+              "lost": 0,
+              "live": 4,
+              "peak": 1215
+            }
+          },
+          {
+            "js": 32.2,
+            "buffers": 10.7,
+            "rendererRSS": 431.7,
+            "textures": {
+              "created": 56980,
+              "deleted": 56976,
+              "lost": 0,
+              "live": 4,
+              "peak": 1215
+            }
+          },
+          {
+            "js": 37.8,
+            "buffers": 11,
+            "rendererRSS": 430.7,
+            "textures": {
+              "created": 58192,
+              "deleted": 58188,
+              "lost": 0,
+              "live": 4,
+              "peak": 1215
+            }
+          }
+        ],
+        "evicted": {
+          "js": 9.7,
+          "buffers": 9.8,
+          "rendererRSS": 402.5,
+          "textures": {
+            "created": 58193,
+            "deleted": 58188,
+            "lost": 0,
+            "live": 5,
+            "peak": 1215
+          }
+        },
+        "elapsedSeconds": 163
+      }
+    ],
+    "reference": {
+      "js": 6.7,
+      "buffers": 9.8,
+      "rendererRSS": 306.3,
+      "textures": {
+        "created": 1,
+        "deleted": 0,
+        "lost": 0,
+        "live": 1,
+        "peak": 1
+      }
+    }
+  },
+  "pixelCheck": {
+    "mean": 0.008259765625,
+    "peak": 2,
+    "over8": 0
+  }
+}

@@ -1,7 +1,7 @@
 import { faceName, variations, verticalOffset } from "./type_style"
 import { Color } from "@agasyanc/palka/color"
 import { registerFont } from "./outlines"
-import type { Canvas, CanvasKit, Paragraph, TypefaceFontProvider } from "canvaskit-wasm"
+import type { Canvas, CanvasKit, Paragraph, ParagraphBuilder, TypefaceFontProvider } from "canvaskit-wasm"
 import { Point } from "@agasyanc/palka/geometry"
 import { newId, type TextObject, type CharacterStyle } from "./document"
 
@@ -38,6 +38,17 @@ export function textLayout(kit: CanvasKit, fonts: TypefaceFontProvider) {
   type Entry=Layout & {users:number}
   const cache = new Map<string, Entry>()
   const shared = new Map<string, Entry>()
+  // Shaping a batch of distinct labels often uses just a few base styles.
+  // Builders are scratch space. Only immutable paragraphs survive a batch.
+  let builders:Map<string,ParagraphBuilder>|undefined
+  function batch<T>(work:()=>T) {
+    if (builders) return work()
+    builders=new Map()
+    try {return work()} finally {
+      for (const builder of builders.values()) builder.delete()
+      builders=undefined
+    }
+  }
   function release(entry:Entry) {
     if (--entry.users) return
     shared.delete(entry.key)
@@ -61,21 +72,34 @@ export function textLayout(kit: CanvasKit, fonts: TypefaceFontProvider) {
         color: s.color ? kit.Color(...new Color(s.color).toArray()) : kit.Color(42,38,51), heightMultiplier: s.leading / 100, halfLeading: true,
         letterSpacing: s.tracking / 100 * s.size })
     }
-    const style = new kit.ParagraphStyle({
-      textAlign: kit.TextAlign[t.align], disableHinting: true, textStyle: face(t)
-    })
-    const builder = kit.ParagraphBuilder.MakeFromFontProvider(style, fonts)
-    if (t.runs) {
-      let start = 0
-      for (const run of t.runs) {
-        builder.pushStyle(face(run))
-        builder.addText(t.text.slice(start,run.end))
-        builder.pop()
-        start = run.end
+    const styleKey=builders && JSON.stringify([t.color,t.family,t.bold,t.size,t.leading,t.tracking,t.align,
+      t.weight,t.fontWidth,t.opticalSize,t.italic,t.kerning,t.ligatures])
+    let builder=styleKey ? builders?.get(styleKey) : undefined
+    let pooled=!!builder
+    if (builder) builder.reset()
+    else {
+      const style=new kit.ParagraphStyle({
+        textAlign:kit.TextAlign[t.align],disableHinting:true,textStyle:face(t)
+      })
+      builder=kit.ParagraphBuilder.MakeFromFontProvider(style,fonts)
+      if (builders && styleKey && builders.size<32) {
+        builders.set(styleKey,builder)
+        pooled=true
       }
-    } else builder.addText(t.text || "\u200b")
-    const paragraph = builder.build()
-    builder.delete()
+    }
+    let paragraph:Paragraph
+    try {
+      if (t.runs) {
+        let start = 0
+        for (const run of t.runs) {
+          builder.pushStyle(face(run))
+          builder.addText(t.text.slice(start,run.end))
+          builder.pop()
+          start = run.end
+        }
+      } else builder.addText(t.text || "\u200b")
+      paragraph=builder.build()
+    } finally {if (!pooled) builder.delete()}
     paragraph.layout(t.column ?? 1e7)
     const width = t.column ?? Math.max(t.size * 0.6, Math.ceil(paragraph.getMaxIntrinsicWidth() + 0.1))
     if (!t.column) paragraph.layout(width)
@@ -149,5 +173,5 @@ export function textLayout(kit: CanvasKit, fonts: TypefaceFontProvider) {
       cache.delete(id)
     }
   }
-  return { layout, reflow, indexAt, draw, retain }
+  return { layout, reflow, indexAt, draw, retain, batch }
 }

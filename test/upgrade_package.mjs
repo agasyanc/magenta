@@ -38,8 +38,9 @@ if (old) {
   assert.equal(serializeDocument(parseDocument(back.content,back.assets)),content)
   assert.deepEqual(back.thumbnail,drawing.thumbnail)
 }
-// Exercise the new SVG paint fields only on the candidate installation.
+// Save publishable styles and editable SVG paint fields on the candidate.
 // The rollback point must be the old backup, before these edits.
+doc.library={theme:"light",entries:[{id:"ink",name:"Ink",kind:"color",light:"#224466",dark:"#eeccaa"}]}
 const shape=doc.objects.at(-1)
 shape.compositeOpacity=.7
 shape.appearance=[{id:"line",kind:"stroke",width:2,visible:true,blendMode:"normal",
@@ -57,7 +58,9 @@ assert.equal(item.compositeOpacity,shape.compositeOpacity)
 for(const field of ["focal","transform"])
   assert.deepEqual(item.appearance[0].gradient[field],shape.appearance[0].gradient[field])
 if (old) {
-  const saved=JSON.parse(old.serializeDocument(old.parseDocument(candidate))).objects.at(-1)
+  const roundTrip=old.serializeDocument(old.parseDocument(candidate))
+  if(process.argv[3]==="--alpha10") assert.equal(roundTrip,candidate)
+  const saved=JSON.parse(roundTrip).objects.at(-1)
   const lost=["focal","transform"].filter(field=>saved.appearance?.[0]?.gradient?.[field]==null)
   if (saved.compositeOpacity==null) lost.unshift("compositeOpacity")
   if (lost.length) console.error("Tagged editor dropped "+lost.join(", ")+". Roll back from the pre-upgrade backup.")

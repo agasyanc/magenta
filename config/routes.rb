@@ -57,6 +57,12 @@ Rails.application.routes.draw do
   get "guest", to: "editor#show", defaults: { guest: true }
   get "server_files/recent", to: "recent_documents#index", defaults: { format: :json }
   concern :documents do
+    get "style_libraries", to: "style_libraries#index", defaults: { format: :json }
+    get "style_libraries/:id", to: "style_libraries#show", defaults: { format: :json }
+    get "style_libraries/:id/versions", to: "style_libraries#versions", defaults: { format: :json }
+    get "style_libraries/:id/versions/:number", to: "style_libraries#show",
+      constraints: { number: /[1-9][0-9]{0,17}/ }, defaults: { format: :json }
+    post "server_files/:server_file_id/style_library", to: "style_libraries#create", defaults: { format: :json }
     resources :server_files, except: %i[new edit], defaults: { format: :json } do
       collection do
         get :library

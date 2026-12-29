@@ -1,3 +1,4 @@
+import { changeColors, replayColors, trackColors, type ColorCheckpoint } from "./color_history"
 import { importShaders } from "./import_shaders"
 import { svgDocument, svgImportAdapter, svgLimits, transferSVG } from "./files/svg_import"
 import type { ImportSource, ImportTarget, ImportMetrics } from "./files/import_plan"
@@ -58,7 +59,7 @@ import { GradientEditor } from "./gradient_editor"
 import { gradientFrame, isRamp, switchPaint } from "./gradients"
 import { Appearance, Fill, Stroke } from "@agasyanc/palka/appearance"
 import { appearanceControls } from "./appearance_controls"
-import { appearance, layers, stroke, svgLayers } from "./appearance"
+import { appearance, colorOf, layers, stroke, svgLayers } from "./appearance"
 import { Toggle } from "@agasyanc/palka/ui"
 import { notify } from "./notifications"
 import { outlineText } from "./outlines"
@@ -112,6 +113,10 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     if (!navigation.ready || !spatial || !content || !checkpoint || doc.objects.length<200) return false
     let ids:Set<string>
     if (allTransformed && cachedAssets===doc.assets) {
+      // Reflowing thousands of resized paragraphs just to compute damage
+      // delays the committed preview. Rebuild this fully transformed view
+      // from its new bounds after the first submission.
+      if (doc.objects.length>=1000 && doc.objects.some(item=>item.type==="text")) return false
       // A full-scene transform keeps membership and paint order. Skip
       // decoding two snapshots while still preserving untouched cells.
       ids=new Set(doc.objects.map(item=>item.id))
@@ -134,13 +139,16 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     return true
   }
   let shifted=false
-  function publish(content?:string, identity = {},vertices?:Checkpoint["vertices"],allTransformed=false,delta?:Point) {
+  function publish(content?:string, identity = {},vertices?:Checkpoint["vertices"],allTransformed=false,delta?:Point,repaint=false) {
     passes=undefined
     shifted=!!delta && !released && vertices?.from===version && cachedAssets===doc.assets &&
       vertices.indices.length===doc.objects.length && !doc.objects.some(i=>i.parentId) &&
       navigation.translate(delta.x,delta.y)
     if (shifted) spatial=undefined
-    else if (!updateTiles(content,vertices,allTransformed)) {
+    else if (repaint) {
+      navigation.clear()
+      cachedAssets=[]
+    } else if (!updateTiles(content,vertices,allTransformed)) {
       navigation.clear()
       spatial=undefined
       cachedAssets=[]
@@ -151,8 +159,11 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     version = identity
     checkpoint=content ?? (observer ? snapshotContent(doc) : undefined)
     snapVersion=undefined
-    paths.retain(doc.objects)
-    rasters.retain(doc.objects)
+    if (repaint) paths.recolor(checkpointFrom,identity)
+    else {
+      paths.retain(doc.objects)
+      rasters.retain(doc.objects)
+    }
     observer?.({session,version,name:doc.name,content:checkpoint!,assets:doc.assets,vertices})
   }
   function watchDocument(listener:(state:Checkpoint)=>void) {
@@ -1262,12 +1273,24 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     return {session,version,page:activePage(doc),isolation,content,assets:doc.assets,
       blocks:[...blocks].map(item=>item.id),active:active?.id,whole,selected:partial}
   }
-  type SVGCommit={metrics?:ImportMetrics,start:number,prepared:number,count:number,chunks?:ReturnType<typeof vectorChunks>,frame?:Awaited<ReturnType<typeof prepareFrame>>}
+  type SVGCommit={detached?:Awaited<ReturnType<typeof prepareVectorPage>>,metrics?:ImportMetrics,start:number,prepared:number,count:number,chunks?:ReturnType<typeof vectorChunks>,frame?:Awaited<ReturnType<typeof prepareFrame>>}
   function commit(snapshot: Snapshot,transformed=false,allTransformed=false,svg?:SVGCommit) {
-    const timing=stats && svg
+    const timing=stats && (svg || stats.release)
     const started=timing ? performance.now() : 0
     componentCache=undefined
     flags = undefined
+    if(svg?.detached){
+      const {validationMs,serializeMs,content}=svg.detached
+      // The new page replaces the entire empty canvas. No old tiles can
+      // survive and diffing two snapshots here would parse every path.
+      navigation.clear()
+      recordCheckpoint(snapshot,content,undefined,false,true)
+      // Account for yields and spatial staging as placement. History
+      // starts at the same synchronous checkpoint as an ordinary import.
+      const validated=started-serializeMs
+      stats?.svg(svg.start,svg.prepared,validated-validationMs,validated,started,performance.now(),svg.frame,svg.chunks?.ms,svg.metrics)
+      return
+    }
     doc.objects=fitGroups(orderFrames(doc.objects))
     if (arrange(doc.objects,typography?.reflow)) doc.objects=fitGroups(doc.objects)
     reconcileStyles(doc)
@@ -1297,11 +1320,14 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     // A bulk insertion invalidates most tiles. Avoid parsing and diffing
     // both complete snapshots to discover the new object list.
     if(svg && svg.count>=2000) navigation.clear()
-    recordCheckpoint(snapshot,content,undefined,allTransformed,!!svg)
-    if(timing) stats?.svg(timing.start,timing.prepared,started,validated,serialized,performance.now(),timing.frame,timing.chunks?.ms,timing.metrics)
+    const mixed=transformed && allTransformed && doc.objects.length>=1000 &&
+      doc.objects.some(item=>item.type==="text" || item.type==="image")
+    recordCheckpoint(snapshot,content,undefined,allTransformed,!!svg || mixed)
+    if(stats && svg) stats.svg(svg.start,svg.prepared,started,validated,serialized,performance.now(),svg.frame,svg.chunks?.ms,svg.metrics)
+    else if(stats?.release) Object.assign(stats.release,{validation:validated-started,serialization:serialized-validated,history:performance.now()-serialized})
   }
   function recordCheckpoint(snapshot:Snapshot,content:string,
-    pair?:VertexCheckpoint,allTransformed=false,structural=false) {
+    pair?:VertexCheckpoint|ColorCheckpoint,allTransformed=false,structural=false) {
     if (snapshot.content === content && snapshot.assets === doc.assets && session === snapshot.session) {
       if (version!==snapshot.version) publish(content,snapshot.version)
       return
@@ -1309,9 +1335,15 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     revision++
     if (session===snapshot.session) snapshot.expected = {content,assets:doc.assets}
     undo.push(history.store(snapshot,pair,structural))
+    if (snapshot.session!==session) history.leaveDocument()
     redo.length = 0
     trimHistory(undo,redo)
-    publish(content,{},pair && {from:snapshot.version,indices:pair.changed},allTransformed,snapshot.step?.multiply(-1))
+    const identity={}
+    if (pair && !("changed" in pair)) trackColors(snapshot.version,identity,pair)
+    const started=stats?.release ? performance.now() : 0
+    publish(content,identity,pair && "changed" in pair ? {from:snapshot.version,indices:pair.changed} : undefined,
+      allTransformed,snapshot.step?.multiply(-1),!!pair && "colors" in pair.next)
+    if (stats?.release) stats.release.publish=performance.now()-started
   }
   const cameras = new WeakMap<object,Map<string,{zoom:number,pan:Point}>>()
   function switchScene(next:typeof doc, nextSession=session) {
@@ -1359,8 +1391,8 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     }
     refresh()
   }
-  function restore(state: Snapshot,vertices?:Checkpoint["vertices"],keepSelection=false,delta?:Point) {
-    const next = vertices ? doc : parseDocument(state.content,state.assets)
+  function restore(state: Snapshot,vertices?:Checkpoint["vertices"],keepSelection=false,delta?:Point,repaint=false) {
+    const next = vertices || repaint ? doc : parseDocument(state.content,state.assets)
     try {
       for (const asset of next.assets) cache.get(asset)
     } catch (error) {
@@ -1368,7 +1400,7 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
       throw error
     }
     revision++
-    if (vertices && keepSelection) {
+    if ((vertices || repaint) && keepSelection) {
       // Packed replay updates existing nodes in place. The selected
       // anchors and blocks are still valid, including their handles.
       hovered=undefined
@@ -1392,7 +1424,7 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     }
     preview = marquee = undefined
     guides = {}
-    publish(state.content,state.version,vertices,false,delta)
+    publish(state.content,state.version,vertices,false,delta,repaint)
   }
   function cancel() {
     if (pointer === undefined) return
@@ -1488,6 +1520,29 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
   }
   const svgAdapter=svgImportAdapter(kit,fonts,canvas)
   let importing:AbortController|undefined
+  // Prepare an independent page in cancellable tasks. Recheck the
+  // destination after the last yield before publishing a single checkpoint.
+  async function prepareVectorPage(source:typeof doc,frame:Awaited<ReturnType<typeof prepareFrame>>,
+    chunks:ReturnType<typeof vectorChunks>,signal:AbortSignal){
+    async function pause(){
+      await new Promise(resolve=>setTimeout(resolve,0))
+      signal.throwIfAborted()
+    }
+    const started=performance.now()
+    const page=pageDocument(source,scenes(source),activePage(source))
+    page.objects=fitGroups(orderFrames(page.objects))
+    const validated=performance.now()
+    if(validated-started>=6) await pause()
+    const encoding=performance.now()
+    const content=snapshotContent(page,chunks)
+    const serialized=performance.now()
+    if(serialized-encoding>=6) await pause()
+    const index=sceneIndex(page.objects,frame.entries)
+    if(performance.now()-serialized>=6) await pause()
+    const progressive=frame.staged>=2048 ? importPasses(page.objects) : undefined
+    await pause()
+    return {page,validationMs:validated-started,serializeMs:serialized-encoding,content,index,progressive}
+  }
   async function importSVG(source:ImportSource,mode:ImportTarget["kind"],point?:Point){
     if(!sharedReady() || previewing || comments.enabled){
       notify("Finish the current edit or preview first.","error")
@@ -1551,22 +1606,33 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
         done=>ui.progress("frame",done,plan.objects.length),offset,chunks?.encode,
         plan.objects.length>=2048 ? shaders : undefined) : undefined
       shaders?.stop()
+      // Pure vector pages have no existing component, typography or
+      // layout dependencies. An empty legacy page can use the same path
+      // on Paste without replacing its session, camera or timeline.
+      const standalone=next ?? (placed && !offset && !doc.book && !doc.library && !isolation ?
+        {...doc,objects:placed.items,assets:placed.assets} : undefined)
+      const detached=standalone && frame && chunks && !standalone.assets.length &&
+        standalone.objects.every(item=>item.type==="group" || item.type==="vector" || item.type==="frame")
+        ? await prepareVectorPage(standalone,frame,chunks,controller.signal) : undefined
       ui.close()
       if(controller.signal.aborted) return false
       if(!sharedReady() || previewing || comments.enabled || session!==original.session || version!==original.version ||
         target.kind==="place" && (target.pageId!==activePage(doc) || target.parentId!==isolation))
         throw Error("Document changed. Import the SVG again.")
-      const svg={start,prepared,count:plan.objects.length,frame,metrics,chunks}
+      const svg={start,prepared,count:plan.objects.length,frame,metrics,chunks,detached}
       if(next){
         for(const asset of next.assets) cache.get(asset)
-        installFile(next,svg)
+        installFile(detached?.page ?? next,svg)
       } else if(placed && target.kind==="place"){
         const {items,roots,assets}=placed
         for(const asset of assets.slice(doc.assets.length)) cache.get(asset)
         const snapshot=save(true)
-        reparent(editable(),roots,target.parentId)
-        doc.assets=assets
-        doc.objects=doc.objects.concat(items)
+        if(detached) doc=detached.page
+        else {
+          reparent(editable(),roots,target.parentId)
+          doc.assets=assets
+          doc.objects=doc.objects.concat(items)
+        }
         commit(snapshot,false,false,svg)
         if(!doc.objects.includes(roots[0])) return false
         select()
@@ -1579,9 +1645,9 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
         choose("move")
       }
       if(frame){
-        if(stable) spatial=sceneIndex(doc.objects,frame.entries)
+        if(stable) spatial=detached?.index ?? sceneIndex(doc.objects,frame.entries)
         stage.publish(stable ? version : undefined)
-        if(frame.staged>=2048) passes=importPasses(doc.objects)
+        if(frame.staged>=2048) passes=detached ? detached.progressive : importPasses(doc.objects)
       }
       return true
     } catch(error){
@@ -2447,13 +2513,18 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
           {...current,step:translation?.multiply(-1),content:expected.content,expected:{content,assets:snapshot.assets}} : history.store(current)
         ;(cmd.redo ? undo : redo).push(inverse)
         trimHistory(undo,redo)
+        const repaint=!!local && expected && snapshot.session===session && snapshot.assets===current.assets &&
+          typeof content!=="string" && "colors" in content && typeof expected.content!=="string" &&
+          "colors" in expected.content && replayColors(doc,expected.content,content)
         const indices:number[]=[]
         const replay=!!local && expected && snapshot.session===session && snapshot.assets===current.assets &&
           restoreVertices(doc,expected.content,content,indices,!!step)
         if (replay && step && doc.book) fitGroups(doc.objects)
         const saved=takeKeyboard(current,translation)
         restore(target,replay ? {from:version,indices} : undefined,
-          !!translation && current.active===snapshot.active && current.isolation===snapshot.isolation && current.page===snapshot.page,translation)
+          (!!translation || !!repaint && !current.selected.length && !snapshot.selected.length &&
+            !current.whole.length && !snapshot.whole.length && !current.blocks.length && !snapshot.blocks.length) &&
+          current.active===snapshot.active && current.isolation===snapshot.isolation && current.page===snapshot.page,translation,!!repaint)
         keyboardEdit(saved)
       }
     } else if (cmd.action === "enter") {
@@ -3161,6 +3232,7 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     // Keep the displayed result unless the release supplies a new position.
     if (!last || !release.equals(last)) drag?.(release, e)
     const transformed=!!batch
+    const transformStart=stats && transformed ? performance.now() : 0
     const translateAll=batch?.moving && batch.members.size===doc.objects.length
     const capture=batch && before && before.version===version && before.assets===doc.assets
       ? history.vertices(doc,before.content,translateAll) : undefined
@@ -3178,6 +3250,7 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     restoreFrame = undefined
     if (!editing && before) {
       const pair=capture?.()
+      if (stats && transformed && !pair) stats.release={geometry:performance.now()-transformStart,validation:0,serialization:0,history:0,publish:0,text:0,atlas:0,slices:0}
       if (pair) recordCheckpoint(before,pair.content,pair)
       else commit(before,transformed,reuse?.whole)
     } else publish()
@@ -3192,6 +3265,7 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     if (pointer === e.pointerId) cancel()
   }, true)
 
+  let linkedPaint:Paint|undefined,linkedLayer:Fill|undefined
   function solidFill(){
     if(!plainFill){
       plainFill=new kit.Paint()
@@ -3230,7 +3304,20 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     const rect=!previewStack && plainRect(shape)
     const path=rect ? undefined : paths.get(shape,stable ? version : undefined)
     if (!rect && !path) return
-    if (!previewStack && shape.fill && !shape.appearance) {
+    const single=!previewStack && shape.links && shape.appearance?.items.length===1 && shape.appearance.items[0]
+    if (single instanceof Fill && single.visible && single.blendMode==="normal" && single.paint.kind==="solid") {
+      if (!linkedPaint) {
+        linkedPaint=new kit.Paint()
+        linkedPaint.setAntiAlias(true)
+      }
+      if (linkedLayer!==single) {
+        const color=colorOf(single)
+        linkedPaint.setColor(kit.Color(...color.toArray()))
+        if (single.opacity!==1) linkedPaint.setAlphaf(color.alpha*single.opacity)
+        linkedLayer=single
+      }
+      ctx.drawPath(path!,linkedPaint)
+    } else if (!previewStack && shape.fill && !shape.appearance) {
       const fill=solidFill()
       if (rect) ctx.drawRect(rect,fill)
       else ctx.drawPath(path!,fill)
@@ -3263,15 +3350,35 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     }
   }
 
+  function styleUsage() {
+    const usage=new Map<string,string[]>()
+    for (const page of scenes(doc)) for (const [index,item] of page.objects.entries()) {
+      if (!item.links) continue
+      const label=page.name+" / "+layerName(item)+" · #"+(index+1)
+      for (const id of new Set(item.links.map(link=>link.styleId))) {
+        if (!usage.has(id)) usage.set(id,[])
+        usage.get(id)!.push(label)
+      }
+    }
+    return usage
+  }
+
   function styleSelection() {
     const items=previewing || editing ? [] : [...blocks,...pickedShapes()].filter(inScope)
-    return {library:doc.library,items,fields:styleFields(items),disabled:previewing || !!editing}
+    return {documentId:doc.id,library:doc.library,items,fields:styleFields(items),disabled:previewing || !!editing}
   }
 
   function styleAction(cmd:StyleAction) {
     if (!sharedReady() || previewing) return false
-    const before=save()
+    const before=save(true)
     try {
+      const colors=changeColors(doc,cmd,before.content,history.colors(before.content))
+      if (colors) {
+        componentCache=undefined
+        recordCheckpoint(before,colors.content,colors)
+        refresh()
+        return true
+      }
       const changed=editStyles(doc,styleSelection().items,cmd,typography?.reflow)
       if (changed) for (const page of scenes(doc)) {
         if (page.id===activePage(doc) || !page.objects.some(i=>changed.has(i))) continue
@@ -3877,7 +3984,35 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
       else {
         checkpoint ??= snapshotContent(doc)
         cachedAssets=doc.assets
-        index().paintBounds(typography)
+        const deferred=released?.whole && !released.keyboard && !navigation.ready && !navigating &&
+          !hand && tool==="move" && doc.objects.length>=1000
+        if (deferred && released?.fresh && typography && doc.objects.some(item=>item.type==="text")) {
+          // Keep the bitmap visible while shaping resized labels. Never
+          // retain a paragraph builder or canvas state across a yield.
+          const work=atlasWork=new MessageChannel()
+          const items=doc.objects
+          let cursor=0
+          work.port1.onmessage=()=>{
+            if (atlasWork!==work) return
+            const start=performance.now()
+            typography.batch(()=>{
+              while (cursor<items.length) {
+                const item=items[cursor++]
+                if (item.type!=="text") continue
+                typography.layout(item)
+                if (performance.now()-start>=8) break
+              }
+            })
+            if (stats?.release) stats.release.text+=performance.now()-start
+            if (cursor<items.length) work.port2.postMessage(null)
+            else {
+              stopAtlasWork()
+              refresh()
+            }
+          }
+          work.port2.postMessage(null)
+        }
+        if (!deferred || !atlasWork) index().paintBounds(typography)
       }
     } else if (pointer===undefined) {
       navigation.clear()
@@ -3919,7 +4054,7 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
     }
     const fallback=cacheable && released && !navigating && !hand && tool==="move" ? drawRelease : undefined
     // Submit the final pointer position before spending time on detail.
-    let first=fallback && (keyboardFrame || released?.fresh)
+    let first=fallback && (keyboardFrame || released?.fresh || !atlas && !!atlasWork)
     if (fallback && !first && released?.whole && doc.objects.length>=1000) {
       const scale=z*ratio,px=camera.pan.x*ratio,py=camera.pan.y*ratio
       if (atlas && !atlas.matches(scale,px,py)) {
@@ -3935,10 +4070,18 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
           const work=atlasWork=new MessageChannel()
           work.port1.onmessage=()=>{
             if (atlasWork!==work) return
-            const done=batch.prepare(ctx,(target,item)=>{
-              const path=paths.get(item,version)
+            const start=stats?.release ? performance.now() : 0
+            const painter=importPainter(kit)
+            let done:boolean
+            try {done=batch.prepare(ctx,(target,item)=>{
+              if (painter.draw(target,item,paths,version,true)) return
+              const path=paths.nativePath(item,version)
               if (path) paintLayers(kit,target,paint,path,item,item.appearance!,assets,cache,undefined,true)
-            })
+            })} finally {painter.dispose()}
+            if (stats?.release) {
+              stats.release.atlas+=performance.now()-start
+              stats.release.slices++
+            }
             if (done) {
               stopAtlasWork()
               refresh()
@@ -3964,7 +4107,11 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
         // The cold seed covers the viewport plus overscan. When every
         // object already fits, reuse the first pass. Otherwise scan the
         // larger area without constructing a tree just for this frame.
-        if(tiled) visible=index().tile(area.expanded(3/z),typography)
+        // A flat whole-scene release has no parent clips or unselected
+        // siblings. Traverse the ordered tile hits once instead of testing
+        // every root for each tile.
+        const ordered=tiled && fallback && released?.whole && roots===doc.objects
+        if(tiled) visible=index().tile(area.expanded(3/z),typography,!!ordered)
         else if(visible?.size!==doc.objects.length){
           const expanded=area.expanded(7/z)
           visible=pass && passes ? passes.visible(expanded,index(),true) : index().visible(expanded,true)
@@ -3975,7 +4122,7 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
         seed=!tiled && !denseInk && !fallback
         tile=true
         if(pass) fast=importPainter(kit)
-        try {(pass?.get(undefined) ?? roots)?.forEach(item=>render(target,item))}
+        try {(ordered ? visible : pass?.get(undefined) ?? roots)?.forEach(item=>render(target,item))}
         finally {
           fast?.dispose()
           fast=pass=undefined
@@ -3990,7 +4137,9 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
         stats.frame.kind=painted
         stats.frame.tiles={built:first ? 0 : navigation.builds,retained:navigation.count}
       }
-      if (painted==="refining" && (!fallback || !keyboardTimer && !atlasWork)) refresh()
+      // Progressive SVG passes schedule their next frame after the GPU
+      // flush, once the full submission time is known.
+      if (painted==="refining" && !passes?.pacing.used && (!fallback || !keyboardTimer && !atlasWork)) refresh()
       if (!denseInk && !(fallback && painted==="refining") && !hand && tool!=="hand" && (active || selected.size)) {
         for (const shape of roots ?? []) {
           if (shape.type==="vector" && !shape.hidden && visible?.has(shape) &&
@@ -4296,7 +4445,8 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
 
   function exportFile() {
     if (pointer !== undefined) return
-    return { name: doc.name, content: serializeDocument(doc) }
+    const reuse=checkpoint && !doc.assets.length && sharedReady() && !previewing && history.colors(checkpoint)
+    return { name: doc.name, content: reuse ? checkpoint! : serializeDocument(doc) }
   }
 
   function openFile(content: string) {
@@ -4543,14 +4693,22 @@ export function createEditor(kit: CanvasKit, camera: Camera, canvas: HTMLCanvasE
       draw(ctx,ratio,time)
     }
   }
-  return { changePreset, changeMeshSize, toggleMesh, resetMesh, effectSelection, applyEffect, distributeBlend, alignBlend, changeEffect, effectAction, pathOperands, pathOperation, selectedBoolean, booleanAction, pageGuides, guideVisibility, changeGuide, gridFrame, changeGrid, styleSelection, styleAction, layoutSelection, enableLayout, changeLayout, changeSizing, constraintSelection, changeConstraint, nestedVariants, variantSelection, variantAction, selectedInstance, swapOptions, overrideTargets, setOverride, replaceInstanceImage, resetOverrides,
+  return { changePreset, changeMeshSize, toggleMesh, resetMesh, effectSelection, applyEffect, distributeBlend, alignBlend, changeEffect, effectAction, pathOperands, pathOperation, selectedBoolean, booleanAction, pageGuides, guideVisibility, changeGuide, gridFrame, changeGrid, styleUsage, styleEntries:()=>doc.library?.entries ?? [], styleSelection, styleAction, layoutSelection, enableLayout, changeLayout, changeSizing, constraintSelection, changeConstraint, nestedVariants, variantSelection, variantAction, selectedInstance, swapOptions, overrideTargets, setOverride, replaceInstanceImage, resetOverrides,
     overrideImage:(id:string)=>doc.assets.find(a=>a.id===id)?.data, componentLibrary, componentAction, goToComponent, selectionProperties, changeProperty, alignSelection, groupSelection, primitiveSelection, changePrimitive, expandPrimitive, highlightCorner, cornerSelection, changeCorner, resetCorners, pointActions, pointAction, maskAction, selectedMask, exitGroup, isolatedGroup:()=>!previewing && isolation ? state().groups.get(isolation) : undefined,
     layerItems:()=>doc.objects, selectLayers, updateLayer, layerSelection,
     pageAction, pageId:()=>activePage(doc), pages:()=>scenes(doc).map(({id,name})=>({id,name})),
     down, draw(...args:Parameters<typeof draw>) {
       draw(...args)
       displayedTime=args[2]
-    }, frameSubmitted(ms:number){passes?.pacing.submitted(ms)}, navigationPending:()=>!!released || navigation.previewing || navigation.refining, clearRasterCache(){batch?.clearImage();discardRelease();navigation.clear();rasters.clear()},
+    }, frameSubmitted(ms:number){
+      const plan=passes
+      if(!plan || !plan.pacing.used) return
+      plan.pacing.submitted(ms)
+      // Let input run between expensive submissions, without deferring
+      // light frames that can still meet the next display deadline.
+      if(ms>=24) setTimeout(()=>{if(passes===plan) refresh()},0)
+      else refresh()
+    }, navigationPending:()=>!!released || navigation.previewing || navigation.refining, clearRasterCache(){batch?.clearImage();discardRelease();navigation.clear();rasters.clear()},
     viewportBytes:()=>navigation.bytes,
     animation, copyImage, prepareExport, exportArtwork, exportName:()=>doc.name, exportFile, openFile, importSVG, openPackage, packageCheckpoint, packageThumbnail, watchDocument, comments, sharedSelection, sharedReady, applyShared, gesturePaths, fileSession: () => session }
 }

@@ -219,8 +219,8 @@ async function renderWorkload(page,environment,errors) {
 
 function checkTextureRelease(result) {
   // Allow a small pool of reusable scratch textures across GPU backends.
-  for (const {switches,evicted} of result.rounds) {
-    for (const {textures} of [...switches,evicted]) {
+  for (const {switches,evicted,idle} of result.rounds) {
+    for (const {textures} of [...switches,evicted,...(idle ? [idle] : [])]) {
       assert.equal(textures.lost,0)
       assert.ok(textures.deleted>0 && textures.live<=result.reference.textures.live+32)
     }
@@ -245,6 +245,9 @@ async function switchWorkload({page,memory},environment,errors) {
   result.reference=await evict(0)
   const rounds=Number(process.env.SWITCH_ROUNDS ?? 3)
   assert.ok(Number.isInteger(rounds) && rounds>0)
+  const idleMs=Number(process.env.SWITCH_IDLE_MS ?? 0)
+  assert.ok(Number.isSafeInteger(idleMs) && idleMs>=0)
+  if (idleMs) result.idleMs=idleMs
   const start=performance.now()
   for (let i=1;i<=rounds;i++) {
     const switches=[]
@@ -271,6 +274,10 @@ async function switchWorkload({page,memory},environment,errors) {
       switches.push(await memory())
     }
     const row={switches,evicted:await evict(i),elapsedSeconds:Math.round((performance.now()-start)/1000)}
+    if (idleMs) {
+      await page.waitForTimeout(idleMs)
+      row.idle=await memory()
+    }
     console.log(row)
     result.rounds.push(row)
   }
@@ -479,8 +486,26 @@ test("editor performance",async t=>{
   const system=await browser.newBrowserCDPSession()
   const errors=[]
   const results=[]
-  async function fresh() {
+  async function fresh(svgBuild) {
     const page=await browser.newPage({viewport,deviceScaleFactor:1})
+    const loaded=new Set()
+    if(svgBuild){
+      // Serve both builds through the same interception path. Each trial
+      // starts a new context and runs against the same temporary server.
+      await page.route(/\/(application|svg_worker)[^/]*\.js(\?.*)?$/,route=>{
+        const file=new URL(route.request().url()).pathname.split("/").at(-1)
+        const entry=file.startsWith("application") ? "application.js" : "svg_worker.js"
+        loaded.add(entry)
+        return route.fulfill({contentType:"text/javascript",path:join(svgBuild,entry)})
+      })
+    }
+    // Install before the editor's capture listeners. A listener installed
+    // after startup misses synchronous commit and history work.
+    if (process.env.CHECK_TARGETS==="1") await page.addInitScript(()=>{
+      for (const type of ["pointerup","keydown"]) window.addEventListener(type,()=>{
+        window.editStart=performance.now()
+      },true)
+    })
     page.setDefaultTimeout(45000)
     if (process.env.CHECK_SWITCH==="1" || process.env.CHECK_GPU==="1") await page.addInitScript(()=>{
       // Count WebGL calls without retaining native objects. Context loss
@@ -547,7 +572,7 @@ test("editor performance",async t=>{
       const textures=await page.evaluate(()=>window.textures)
       return {js:mib(heap.usedSize),buffers:mib(heap.backingStorageSize),rendererRSS:rss && mib(rss),textures}
     }
-    return {page,memory,cdp}
+    return {page,memory,cdp,loaded}
   }
   const first=await fresh()
   const renderer=await first.page.evaluate(()=>{
@@ -1038,30 +1063,34 @@ async function targetWorkload({page,memory},environment,errors) {
     })
   })
   async function measure(event,action) {
-    await page.evaluate(type=>{
-      window.editTimes={}
+    await page.evaluate(({type,profile})=>{
+      window.editTimes=profile ? {frames:[]} : {}
       function begin(e) {
         if (e.key==="Control" || e.key==="Shift") return
         window.removeEventListener(type,begin,true)
         const start=performance.now()
+        const input=window.editStart
         const canvas=document.querySelector("canvas")
         function record({detail}) {
           const elapsed=Math.round(performance.now()-start)
+          window.editTimes.inputFirst??=Math.round(performance.now()-input)
+          if(profile) window.editTimes.frames.push({elapsed,...detail})
           window.editTimes.first??=elapsed
           if(detail.kind==="detail") {
             window.editTimes.detail=elapsed
+            window.editTimes.inputDetail=Math.round(performance.now()-input)
             canvas.removeEventListener("magenta:frame",record)
           }
         }
         canvas.addEventListener("magenta:frame",record)
       }
       window.addEventListener(type,begin,true)
-    },event)
+    },{type:event,profile:event==="pointerup" && process.env.CHECK_RESIZE_PROFILE==="1"})
     await action()
     await page.waitForFunction(()=>window.editTimes.detail!==undefined)
     return page.evaluate(()=>window.editTimes)
   }
-  for(const name of process.env.CHECK_PIXELS==="1" ? ["unique6000"] : ["plain","mixed","unique3000","unique6000"]) {
+  for(const name of process.env.CHECK_PIXELS==="1" || process.env.CHECK_RESIZE_PROFILE==="1" ? ["unique6000"] : ["plain","mixed","unique3000","unique6000"]) {
     const doc=name==="plain" ? scene(name,5000) : name==="mixed" ? await mixedScene(page) : await uniqueScene(page,Number(name.slice(6)))
     const row={name,open:await open(page,doc),active:await memory()}
     for(const mode of ["pan","zoom"]) {

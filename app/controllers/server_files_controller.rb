@@ -129,6 +129,20 @@ class ServerFilesController < WorkspaceController
   def update
     file = files.find(params[:id])
     require_editor!(file)
+    if request.media_type == "application/octet-stream"
+      return head :bad_request if params.key?(:delta) || params.key?(:content) || params.key?(:lock_version) || params.key?(:name)
+      return head 413 if request.content_length.to_i > ServerFile::MAX_BYTES
+
+      revision = request.headers["X-Magenta-Revision"]
+      name = request.headers["X-Magenta-Name"]
+      return head :bad_request unless revision&.match?(/\A\d{1,19}\z/) && name
+
+      params[:lock_version] = revision.to_i
+      params[:name] = CGI.unescapeURIComponent(name).force_encoding(Encoding::UTF_8)
+      params[:content] = request.raw_post.dup.force_encoding(Encoding::UTF_8)
+      return head 413 if params[:content].bytesize > ServerFile::MAX_BYTES
+      return head :bad_request unless params[:name].valid_encoding? && params[:content].valid_encoding?
+    end
     if params[:lock_version] != file.lock_version
       return replay(file) if request.headers["Idempotency-Key"].present?
       return head :conflict

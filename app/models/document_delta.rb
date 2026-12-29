@@ -425,11 +425,11 @@ class DocumentDelta
     def validate_links(item, styles)
       links = item["links"]
       raise Invalid unless links.is_a?(Array) && links.any?
-      paths = Set.new
+      paths = Set.new if links.size > 1
       links.each do |link|
         raise Invalid unless link.is_a?(Hash) && (style = styles[link["styleId"]])
         path = link["path"]
-        raise Invalid unless path.is_a?(Array) && path.any? && path.all?(String) && paths.add?(path)
+        raise Invalid unless path.is_a?(Array) && path.any? && path.all?(String) && (!paths || paths.add?(path))
         case style["kind"]
         when "typography"
           raise Invalid unless item["type"] == "text" && path == [ "typography" ]
@@ -441,7 +441,10 @@ class DocumentDelta
             raise Invalid unless style["kind"] == "number" && style.values_at("light", "dark").all? { |n| n.between?(0, 1_000_000) }
           else
             raise Invalid unless (style["kind"] == "color") == (path.last == "color")
-            %w[light dark].each { |mode| validate_override_value(item, path, style[mode], {}) }
+            # Both color values passed style_index. Only the target path
+            # needs checking here. Numeric ranges depend on the target.
+            validate_override_value(item, path, style["light"], {})
+            validate_override_value(item, path, style["dark"], {}) unless style["kind"] == "color"
           end
         end
       end
@@ -605,9 +608,10 @@ class DocumentDelta
     end
 
     def validate_widths(item)
-      ids = Set.new
+      ids = nil
       item["paths"].each do |path|
         next unless path.is_a?(Hash) && path.key?("widths")
+        ids ||= Set.new
         samples = path["widths"]
         raise Invalid unless document["version"] >= 35 && samples.is_a?(Array) && samples.length.between?(1, 1024)
         previous = -1
@@ -619,11 +623,13 @@ class DocumentDelta
           previous = at
         end
       end
+      return unless item["tracks"]
+
       channels = Set.new
       Array(item["tracks"]).each do |track|
         next unless track.is_a?(Hash) && track["path"].is_a?(Array) && track["path"].first == "widthPoint"
         address = track["path"]
-        raise Invalid unless address.size == 3 && ids.include?(address[1]) && %w[at left right].include?(address[2]) && channels.add?(address)
+        raise Invalid unless address.size == 3 && ids&.include?(address[1]) && %w[at left right].include?(address[2]) && channels.add?(address)
         limit = address[2] == "at" ? 1 : 1000
         keys = track["keys"]
         raise Invalid unless keys.is_a?(Array) && keys.any?

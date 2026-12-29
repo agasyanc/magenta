@@ -37,10 +37,11 @@ async function probe(browser,url){
 }
 
 // Listen before input and only count the frame submitted for this import.
-function observe(element,{markup}){
+function observe(element,{markup,trace}){
   function begin(){
     const label=document.querySelector("#reset")
     delete label.dataset.importResult
+    if(trace){delete label.dataset.fence;performance.mark("svg-input")}
     const start=performance.now()
     let last=start,gap=0
     function tick(){
@@ -71,6 +72,22 @@ function observe(element,{markup}){
       phases.flushMs+=detail.flushMs
       phases.longestFrameMs=Math.max(phases.longestFrameMs,detail.frameMs)
       if(detail.kind==="refining") return
+      if(trace){
+        performance.mark("svg-submitted")
+        const gl=canvas.getContext("webgl2")
+        if(gl){
+          const sent=performance.now()
+          const fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
+          gl.flush()
+          function poll(){
+            const status=gl.clientWaitSync(fence,0,0)
+            if(status===gl.TIMEOUT_EXPIRED && performance.now()-sent<5000) return setTimeout(poll,0)
+            gl.deleteSync(fence)
+            label.dataset.fence=String(status===gl.WAIT_FAILED || status===gl.TIMEOUT_EXPIRED ? -1 : performance.now()-sent)
+          }
+          setTimeout(poll,0)
+        }else label.dataset.fence="-1"
+      }
       canvas.removeEventListener("magenta:frame",submitted)
       for(const key of ["frameMs","flushMs","longestFrameMs"]) phases[key]=Math.round(phases[key]*10)/10
       setTimeout(()=>{
@@ -88,24 +105,35 @@ function observe(element,{markup}){
   element.dispatchEvent(new ClipboardEvent("paste",{clipboardData:data,bubbles:true,cancelable:true}))
 }
 
-async function run({page,memory},mode,count,name="Grid.svg",curves=false,fixture){
+async function run({page,memory,cdp},mode,count,name="Grid.svg",curves=false,fixture){
   const markup=fixture?.markup ?? grid(count,curves)
   const editor=page.locator("canvas").first()
   await editor.focus()
   const before=await memory()
   const previous=page.workers()[0]
+  const trace=process.env.SVG_TRACE==="1"
+  const stop=trace && await (await import("./svg_trace.mjs")).svgTrace(cdp)
   if(mode==="open"){
     const chooser=page.waitForEvent("filechooser")
     await page.click("#files")
     await page.getByText("Open local file…",{exact:true}).click()
     const file=await chooser
-    await file.element().evaluate(observe,{})
+    await file.element().evaluate(observe,{trace})
     await file.setFiles({name,mimeType:"image/svg+xml",buffer:Buffer.from(markup)})
   }else{
-    await editor.evaluate(observe,{markup})
+    await editor.evaluate(observe,{markup,trace})
   }
   const times=JSON.parse(await page.locator("#reset[data-import-result]").getAttribute("data-import-result"))
-  assert.ok(times.phases.xmlChunks>0 && times.phases.xmlMs>=0)
+  if(stop){
+    times.trace=await stop()
+    times.trace.fenceMs=Number(await page.locator("#reset[data-fence]").getAttribute("data-fence"))
+  }
+  if(times.phases.replayed){
+    assert.equal(mode,"paste")
+    assert.equal(times.phases.replayed,count+(fixture?.kind==="clips"?100:0))
+    assert.equal(times.phases.xmlChunks,0)
+    assert.equal(times.phases.batches,0)
+  }else assert.ok(times.phases.xmlChunks>0 && times.phases.xmlMs>=0)
   assert.ok(times.phases.encodeMs>=0)
   assert.equal(times.phases.copies,fixture ? 0 : count)
   if(fixture) assert.equal(times.phases.runs,0)
@@ -123,7 +151,7 @@ async function run({page,memory},mode,count,name="Grid.svg",curves=false,fixture
   assert.equal(moduleReused,Number(curves))
   if(fixture){
     assert.equal(gradientPlans,Number(fixture.kind!=="geometry"))
-    assert.ok(times.phases.prefetched>0 && times.phases.overlapped>0)
+    if(!times.phases.replayed) assert.ok(times.phases.prefetched>0 && times.phases.overlapped>0)
     assert.equal(times.phases.preloaded,count+(fixture.kind==="clips"?100:0))
     assert.ok(times.frames>1 && times.previewMs<times.firstMs,"Expected partial and complete frames")
   }
@@ -149,7 +177,8 @@ async function run({page,memory},mode,count,name="Grid.svg",curves=false,fixture
 export async function measureSVGImport({browser,first,fresh,environment,url}){
   if(process.env.CHECK_SVG_COMPLEX==="1"){
     await first.page.context().close()
-    const {measureComplex}=await import("./svg_complex.mjs")
+    const {measureComplex,compareBuilds}=await import("./svg_complex.mjs")
+    if(process.env.SVG_BASELINE_BUILD) return compareBuilds({fresh,environment,run,baseline:process.env.SVG_BASELINE_BUILD})
     return measureComplex({fresh,environment,run})
   }
   const {page}=first
@@ -233,6 +262,14 @@ export async function measureSVGImport({browser,first,fresh,environment,url}){
     assert.equal(small.objects.length,1)
     assert.equal(small.objects[0].paths[0].nodes[0].p.x,95)
     report.evicted=await memory()
+    // Sample the same document again without input. Keep the extra pause
+    // separate from the import timings and the immediate eviction sample.
+    if(process.env.SVG_IDLE_MS){
+      report.idleMs=Number(process.env.SVG_IDLE_MS)
+      assert.ok(Number.isSafeInteger(report.idleMs) && report.idleMs>0)
+      await page.waitForTimeout(report.idleMs)
+      report.idle=await memory()
+    }
     await save()
   }finally{await opens.page.context().close()}
   const sameTab=await fresh()

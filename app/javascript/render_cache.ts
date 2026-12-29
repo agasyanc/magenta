@@ -90,10 +90,10 @@ export function pathCache(kit:CanvasKit,native=false) {
     entry.profiles.outlines.set(layer,outline)
     return outline
   }
-  function get(shape:VectorObject, version?:object,store=paths) {
+  function get(shape:VectorObject, version?:object,store=paths,useCommands=native) {
     const old = store.get(shape.id)
     if (version && old?.version===version && old.geometry===shape.paths && old.evenOdd===!!shape.evenOdd) return old.path
-    const d=store!==paths || native || shape.paths.some(path=>path.nodes.length>=256) ? commands(kit,shape) : pathData(shape)
+    const d=store!==paths || useCommands || shape.paths.some(path=>path.nodes.length>=256) ? commands(kit,shape) : pathData(shape)
     const evenOdd=!!shape.evenOdd
     if (old && sameGeometry(old.d,d) && old.evenOdd===evenOdd) {
       if (old.profiles && !matches(shape,old.profiles)) clearProfiles(old)
@@ -167,7 +167,12 @@ export function pathCache(kit:CanvasKit,native=false) {
       paths.delete(id)
     }
   }
-  return {get,retain,profile,stage}
+  // A solid fill edit leaves path geometry and object membership intact.
+  function recolor(from:object,to:object) {
+    for (const entry of paths.values()) if (entry.version===from && !entry.profiles) entry.version=to
+  }
+  return {get,retain,profile,stage,recolor,
+    nativePath:(shape:VectorObject,version:object)=>get(shape,version,paths,true)}
 }
 
 // Axis-aligned rectangles can be painted without encoding and parsing an
@@ -249,7 +254,9 @@ export async function prepareFrame(items:Item[],view:Rectangle,stage:ReturnType<
           template=items.length>=512 && item.parentId && solidContour(item) ? item : undefined
         }
       }
-      if(i-encoded===256){encode?.(i);encoded=i}
+      // Split paint-heavy JSON before a single encode dominates a slice.
+      const chunk=shaders && item.type==="vector" && item.appearance ? 128 : 256
+      if(i-encoded>=chunk){encode?.(i);encoded=i}
       if(i%32===0 && performance.now()-start>=5) break
     }
     if(i>encoded) encode?.(i)
@@ -327,10 +334,12 @@ export function sceneIndex(items:Item[],prepared?:PreparedEntry[]) {
     },
     // Tile queries use finite paint bounds. Keep containers in the
     // traversal for clips and children extending beyond their frames.
-    tile(area:Rectangle,typography?:ReturnType<typeof textLayout>|null) {
+    tile(area:Rectangle,typography?:ReturnType<typeof textLayout>|null,ordered=false) {
       const boxes=paintBounds(typography)
       tiles ??= new SpatialIndex(entries,e=>boxes[e.order])
-      return new Set([...tiles.query(area),...containers].map(e=>e.item))
+      const hits=[...tiles.query(area),...containers]
+      if (ordered) hits.sort((a,b)=>a.order-b.order)
+      return new Set(hits.map(e=>e.item))
     },
     visible(area:Rectangle,scan=false) {
       if (first || scan) {
@@ -519,10 +528,14 @@ export function importPacing(){
       if(!used) return
       if(first){
         first=false
-        allowance=ms>80 ? 4 : 6
+        // Cold shaders can leave queued GPU work behind the first flush.
+        allowance=ms>80 ? 3 : 5
       }else{
         const target=Math.max(1,Math.min(12,used*33/Math.max(1,ms)))
-        allowance=Math.max(1,Math.min(used+2,Math.round((target+used)/2)))
+        // Avoid getting stuck at one or two batches after a stall.
+        // Cut back immediately on a missed budget, grow gradually.
+        const next=ms>=50 ? target : ms<26 ? Math.ceil((target+used)/2) : Math.round((target+used)/2)
+        allowance=Math.max(1,Math.min(used+2,Math.round(next)))
       }
       used=0
     }

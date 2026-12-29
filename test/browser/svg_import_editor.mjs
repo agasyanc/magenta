@@ -525,3 +525,50 @@ test("progressive SVG frames converge to the ordinary WebGL snapshot and can be 
   assert.equal((await snapshot(page)).objects.length,0)
   assert.deepEqual(errors,[])
 })
+
+test("cached SVG pastes isolate path IDs, masks and undo checkpoints",async t=>{
+  const browser=await chromium.launch({channel:"chrome",args:["--enable-unsafe-swiftshader"]})
+  t.after(()=>browser.close())
+  const page=await browser.newPage()
+  await page.goto("http://127.0.0.1:"+process.env.CHECK_PORT+"/?canvas&renderStats")
+  await page.waitForSelector("#file-state.palka-button")
+  const canvas=page.locator("canvas").first()
+  const artwork=svg('<defs><linearGradient id="l"><stop stop-color="red"/><stop offset="1" stop-color="blue"/></linearGradient>'+
+    '<clipPath id="m"><rect width="100" height="100"/></clipPath></defs>'+
+    '<g clip-path="url(#m)" stroke="black" fill="url(#l)">'+
+    Array.from({length:520},(_,i)=>`<path d="M${i%25*4} ${Math.floor(i/25)*4}c1 1 1 3 3 3Z"/>`).join("")+'</g>')
+  async function paste(markup){
+    await canvas.focus()
+    return canvas.evaluate((el,text)=>new Promise(resolve=>{
+      function submitted({detail}){
+        if(!detail.svg) return
+        el.removeEventListener("magenta:frame",submitted)
+        resolve(detail.svg.replayed ?? 0)
+      }
+      el.addEventListener("magenta:frame",submitted)
+      const clipboardData=new DataTransfer()
+      clipboardData.setData("image/svg+xml",text)
+      el.dispatchEvent(new ClipboardEvent("paste",{clipboardData,bubbles:true,cancelable:true}))
+    }),markup)
+  }
+  assert.equal(await paste(artwork),0)
+  const first=(await snapshot(page)).objects
+  assert.equal(await paste(artwork),521)
+  const both=(await snapshot(page)).objects
+  assert.equal(both.length,2*first.length)
+  const ids=both.flatMap(o=>[o.id,...(o.paths ?? []).flatMap(p=>[p.id,...p.nodes.map(n=>n.id)])])
+  assert.equal(new Set(ids).size,ids.length)
+  for(const copy of [both.slice(0,first.length),both.slice(first.length)]){
+    const mask=copy.find(o=>o.maskId)
+    assert.equal(copy.find(o=>o.id===mask.maskId).parentId,mask.id)
+    assert.equal(copy.filter(o=>o.appearance?.[0]?.gradient?.kind==="linear").length,520)
+    assert.ok(copy.every(o=>!o.parentId || copy.some(p=>p.id===o.parentId)))
+  }
+  await canvas.focus()
+  await page.keyboard.press("Control+z")
+  assert.deepEqual((await snapshot(page)).objects,first)
+  await canvas.focus()
+  await page.keyboard.press("Control+Shift+z")
+  assert.deepEqual((await snapshot(page)).objects,both)
+  assert.equal(await paste(artwork.replace("red","tan")),0)
+})

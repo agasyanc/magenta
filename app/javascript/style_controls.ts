@@ -4,10 +4,14 @@ import { applyNumberChange } from "@agasyanc/palka/number"
 import type { createEditor } from "./editor"
 import type { StyleAction, StyleKind, StyleValue, Theme } from "./styles"
 import { effectNames, type EffectKind } from "./effects"
+import { LocalStorageAdapter } from "./files/storage"
+import { publishColor, readPublication, reviewColor, sourceKey } from "./shared_colors"
 
 const kinds={color:"Color",number:"Number",typography:"Typography",effects:"Effects"}
 
-export function bindStyles(editor:ReturnType<typeof createEditor>,panel:HTMLElement) {
+export function bindStyles(editor:ReturnType<typeof createEditor>,panel:HTMLElement,libraries:()=>void) {
+  const sharing=new URLSearchParams(location.search).has("sharedColors")
+  const files=new LocalStorageAdapter()
   const section=document.createElement("details")
   section.id="styles"
   const title=document.createElement("summary")
@@ -18,9 +22,13 @@ export function bindStyles(editor:ReturnType<typeof createEditor>,panel:HTMLElem
   let entryId="",property="",key="",revision=-1,selection=""
   const controls:{destroy():void}[]=[]
   function keep<T extends {destroy():void}>(control:T) {controls.push(control);return control}
-  function row(...children:(string|HTMLElement)[]) {
+  function line(...children:(string|HTMLElement)[]) {
     const r=document.createElement("div")
     r.append(...children)
+    return r
+  }
+  function row(...children:(string|HTMLElement)[]) {
+    const r=line(...children)
     body.append(r)
     return r
   }
@@ -43,6 +51,8 @@ export function bindStyles(editor:ReturnType<typeof createEditor>,panel:HTMLElem
   function action(cmd:StyleAction) {
     const ok=editor.styleAction(cmd)
     if (ok && (cmd.action==="new" || cmd.action==="create")) entryId=editor.styleSelection().library?.entries.at(-1)?.id ?? ""
+    if (ok && cmd.action==="receive")
+      entryId=editor.styleSelection().library?.entries.find(s=>s.source && !("libraryId" in s.source) && sourceKey(s.source)===sourceKey(cmd.color.source))?.id ?? ""
     key=""
     sync(true)
   }
@@ -51,7 +61,7 @@ export function bindStyles(editor:ReturnType<typeof createEditor>,panel:HTMLElem
     const ids=JSON.stringify([editor.layerSelection(),document.body.classList.contains("animating")])
     if (!force && revision===editor.animation.revision() && selection===ids) return
     revision=editor.animation.revision()
-    const {library,fields,disabled}=editor.styleSelection()
+    const {documentId,library,fields,disabled}=editor.styleSelection()
     if (ids!==selection) {property="";entryId=""}
     selection=ids
     const theme=library?.theme ?? "light"
@@ -60,12 +70,13 @@ export function bindStyles(editor:ReturnType<typeof createEditor>,panel:HTMLElem
     property=field?.label ?? ""
     const entry=entries.find(s=>s.id===entryId) ?? entries.find(s=>s.id===field?.linked) ?? entries.find(s=>s.kind===field?.kind) ?? entries[0]
     entryId=entry?.id ?? ""
-    const signature=JSON.stringify([ids,disabled,library,fields.map(f=>[f.label,f.linked,f.any,f.value]),property,entryId])
+    const signature=JSON.stringify([documentId,ids,disabled,library,fields.map(f=>[f.label,f.linked,f.any,f.value]),property,entryId])
     if (signature===key) return
     key=signature
     controls.splice(0).forEach(c=>c.destroy())
     body.replaceChildren()
     if (disabled) {row("Finish editing to manage document styles.");return}
+    if (document.getElementById("account")) row(button("Libraries…",libraries))
     row("Theme",select<Theme>("Document theme",theme,[{value:"light",label:"Light"},{value:"dark",label:"Dark"}],
       theme=>action({action:"theme",theme})))
     function name(kind:StyleKind) {
@@ -84,9 +95,62 @@ export function bindStyles(editor:ReturnType<typeof createEditor>,panel:HTMLElem
     const kind=select<StyleKind>("New style type",next,
       (Object.keys(kinds) as StyleKind[]).map(value=>({value,label:kinds[value]})),v=>{next=v})
     row(kind,button("New",()=>action({action:"new",kind:next,name:name(next)})))
+    function sample(label:string,value:string,old?:string) {
+      function swatch(css:string) {
+        const node=document.createElement("span")
+        node.className="shared-swatch"
+        const color=new Color(css)
+        node.style.backgroundColor=color.toRgbaString()
+        node.title=color.toRgbaString()
+        node.textContent=color.toHexString()+(color.alpha<1?" · "+Math.round(color.alpha*100)+"%":"")
+        return node
+      }
+      return old ? line(label,swatch(old),"→",swatch(value)) : line(label,swatch(value))
+    }
+    if (sharing) {
+      const review=document.createElement("section")
+      review.setAttribute("aria-live","polite")
+      const reset=()=>{key="";sync(true)}
+      const load=()=>files.pick(".json",async file=>{
+        try {
+          if (file.size>8192) throw Error("Choose a shared color file under 8 KiB.")
+          const color=readPublication(JSON.parse(await file.text()))
+          if (!review.isConnected || editor.styleSelection().documentId!==documentId) return
+          const {previous,unchanged}=reviewColor(documentId,entries,color)
+          review.replaceChildren(line(color.name+(unchanged?" · Already current":"")),
+            sample("Light",color.light,previous && String(previous.light)),
+            sample("Dark",color.dark,previous && String(previous.dark)))
+          if (!unchanged) {
+            buttons.hidden=true
+            review.append(line(button(previous?"Update color":"Add color",()=>action({
+              action:"receive",color,expected:previous?.source?.snapshot
+            })),button("Cancel",reset)))
+          }
+        } catch (error) {
+          review.textContent=error instanceof SyntaxError?"Invalid shared color file.":String(error)
+        }
+      })
+      const buttons=row(button("Load color",load))
+      if (entry?.kind==="color" && !entry.source) buttons.append(button("Publish color",async()=>{
+        try {
+          const color=publishColor(documentId,entry)
+          await files.write({name:"shared-color.json",blob:new Blob([JSON.stringify(color)],{type:"application/json"})})
+        } catch (error) { review.textContent=String(error) }
+      }))
+      body.append(review)
+    }
     if (!entry) return
     row(select("Library style",entry.id,entries.map(s=>({value:s.id,label:kinds[s.kind]+" · "+s.name})),
       id=>{entryId=id;sync(true)}))
+    if (entry.source) {
+      row("libraryId" in entry.source ? entry.source.libraryName+" · v"+entry.source.version : entry.name+" · Shared color")
+      if (entry.kind==="color") body.append(sample("Light",String(entry.light)),sample("Dark",String(entry.dark)))
+      if (field?.kind===entry.kind) row(button(field.linked===entry.id?"Linked":"Apply",()=>
+        action({action:"bind",field:property,id:entry.id}),field.linked===entry.id))
+      row(button("Make local",()=>action({action:"localize",id:entry.id})),
+        button("Delete style",()=>action({action:"delete",id:entry.id})))
+      return
+    }
     const input=keep(new Input({label:"Style name",hideLabel:true,value:entry.name,onCommit:text=>{
       if (text.trim()!==entry.name) action({action:"rename",id:entry.id,name:text})
     }}))

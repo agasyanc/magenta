@@ -82,13 +82,14 @@ function fixture(kind){
 export async function measureComplex({fresh,environment,run}){
   // The GPU process can retain shader caches between fresh contexts.
   // Run the clipped drawing first in a separate Chrome process to check it.
+  const trace=process.env.SVG_TRACE==="1"
   const profile=process.env.CHECK_SVG_PROFILE==="1"
-  const fixtures=(profile ? ["clips"] : ["geometry","paint","clips"]).map(fixture)
+  const fixtures=(trace ? ["paint","clips"] : profile ? ["clips"] : ["geometry","paint","clips"]).map(fixture)
   const report={environment,inputs:fixtures.map(({kind,bytes})=>({kind,bytes})),trials:[]}
-  const path=profile ? "tmp/performance-svg-complex-first.json" : "tmp/performance-svg-complex.json"
+  const path=trace ? "tmp/performance-svg-trace.json" : profile ? "tmp/performance-svg-complex-first.json" : "tmp/performance-svg-complex.json"
   const save=()=>writeFile(path,JSON.stringify(report,null,2)+"\n")
   await save()
-  for(let pass=0;pass<(profile ? 1 : 3);pass++){
+  for(let pass=0;pass<(profile || trace ? 1 : 3);pass++){
     async function trial(source,mode){
       const context=await fresh()
       try{
@@ -100,10 +101,37 @@ export async function measureComplex({fresh,environment,run}){
           await save()
         }
         await measure()
-        if(!profile && source.kind==="clips" && mode==="open") await measure(true)
+        if(!profile && source.kind==="clips" && (mode==="open" || process.env.SVG_REPEAT_PASTE==="1")) await measure(true)
       }finally{await context.page.context().close()}
     }
     for(const source of fixtures) await trial(source,"open")
     if(!profile) await trial(fixtures.at(-1),"paste")
+  }
+}
+
+// Interleave builds so a long period of CPU or memory pressure does not
+// affect just one version. Both use the same Rails page and WASM binary.
+export async function compareBuilds({fresh,environment,run,baseline}){
+  const report={environment,trials:[]}
+  const builds={baseline,current:"app/assets/builds"}
+  const paint=fixture("paint"),clips=fixture("clips")
+  const cases=[["open"],["paste"],["open",paint],["open",clips],["paste",clips]]
+  for(let pass=1;pass<=4;pass++){
+    const order=Object.keys(builds)
+    if(pass%2===0) order.reverse()
+    for(const [mode,source] of cases) for(const version of order){
+      const ctx=await fresh(builds[version])
+      try{
+        for(const repeated of mode==="paste" ? [false,true] : [false]){
+          const result=await run(ctx,mode,count,"Artwork.svg",!!source,source)
+          assert.deepEqual(ctx.loaded,new Set(["application.js","svg_worker.js"]))
+          assert.equal(result.worker.reused,repeated)
+          const kind=source?.kind ?? "straight"
+          console.log(pass,version,kind,mode,repeated,result.firstMs,result.gapMs)
+          report.trials.push({pass,version,kind,repeated,...result})
+          await writeFile("tmp/performance-svg-paired.json",JSON.stringify(report,null,2)+"\n")
+        }
+      }finally{await ctx.page.context().close()}
+    }
   }
 }

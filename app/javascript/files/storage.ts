@@ -1,3 +1,4 @@
+import type { LibrarySummary, Publication, PublishRequest } from "../workspace_styles"
 import type { DrawingDelta } from "./delta"
 import type { Pin } from "../comment_anchors"
 export type Thread = { id:number, anchor:Pin, resolved:boolean, comments:{author:string,body:string,at:string}[] }
@@ -61,14 +62,16 @@ export class ServerError extends Error {
 export class ServerStorageAdapter implements StorageAdapter<ServerHandle> {
   constructor(private url: string, private token: string, readonly workspace?:string, readonly team?:import("../teams").TeamContext) {}
 
-  private async request<T>(path: string, method = "GET", data?: object, requestId?:string): Promise<T> {
-    const response = await fetch(this.url + path, {
+  private async request<T>(path: string, method = "GET", data?: object, requestId?:string, base=this.url,
+    upload?:{blob:Blob,name:string,revision:number}): Promise<T> {
+    const response = await fetch(base + path, {
       method, credentials: "same-origin", cache: "no-store",
       signal:AbortSignal.timeout(30000),
-      headers: { Accept: "application/json", "Content-Type": "application/json", "X-CSRF-Token": this.token,
+      headers: { Accept: "application/json", "Content-Type": upload ? "application/octet-stream" : "application/json", "X-CSRF-Token": this.token,
+        ...(upload ? {"X-Magenta-Revision":String(upload.revision),"X-Magenta-Name":encodeURIComponent(upload.name)} : {}),
         ...(this.workspace ? {"X-Magenta-Workspace":this.workspace} : {}),
         ...(requestId ? {"Idempotency-Key":requestId} : {}) },
-      body: data && JSON.stringify(data)
+      body: upload ? upload.blob : data && JSON.stringify(data)
     })
     if (response.status === 409 && path==="/empty_trash") throw new ServerError(409,"Trash changed. Reopen the file manager and check the contents.")
     if (response.status === 409) throw new ServerError(response.status,"A newer version exists. Save a copy or reopen the server file.")
@@ -100,6 +103,17 @@ export class ServerStorageAdapter implements StorageAdapter<ServerHandle> {
   recent() { return this.request<RecentCard[]>("/recent") }
   recordOpen(id:number) { return this.request<void>("/"+id+"/recent","POST") }
   forget(id:number) { return this.request<void>("/"+id+"/recent","DELETE") }
+
+  styleLibraries() {
+    const base=this.url.replace(/\/server_files$/, "/style_libraries")
+    const get=<T>(path:string)=>this.request<T>(path,"GET",undefined,undefined,base)
+    return {
+      list:()=>get<LibrarySummary[]>(""),
+      versions:(id:string,before?:number)=>get<LibrarySummary[]>("/"+encodeURIComponent(id)+"/versions"+(before?"?before="+before:"")),
+      read:(id:string,number:number)=>get<Publication>("/"+encodeURIComponent(id)+"/versions/"+number),
+      publish:(file:number,data:PublishRequest)=>this.request<Publication>("/"+file+"/style_library","POST",data)
+    }
+  }
 
   library() { return this.request<Library>("/library") }
 
@@ -157,6 +171,10 @@ export class ServerStorageAdapter implements StorageAdapter<ServerHandle> {
   }
 
   async write({ name, blob, projectId }: Payload, handle?: ServerHandle, requestId?:string) {
+    if (handle && blob.size>=256*1024) {
+      return this.request<ServerHandle>("/"+handle.id,"PATCH",undefined,requestId,this.url,
+        {blob,name:name.replace(/\.magenta$/i,""),revision:handle.lock_version})
+    }
     return this.request<ServerHandle>(handle ? "/" + handle.id : "", handle ? "PATCH" : "POST", {
       name: name.replace(/\.magenta$/i,""), content: await blob.text(), lock_version: handle?.lock_version, project_id: handle ? undefined : projectId
     },requestId)

@@ -1,3 +1,4 @@
+import { archiveColors, colorContent, type ColorSnapshot, type ColorCheckpoint } from "./color_history"
 import { assetPayload } from "./binary_asset"
 import { Point } from "@agasyanc/palka/geometry"
 import type { MagentaDocument, ImageAsset } from "./document"
@@ -7,7 +8,7 @@ import type { Drawing } from "./files/merge"
 // the JSON around coordinate pairs and keep exact IEEE-754 values per step.
 // A raw NUL cannot occur in JSON, including escaped user text.
 type Packed={layout:string,values:Float64Array,verticesOnly:boolean}
-type Content=string|Packed
+type Content=string|Packed|ColorSnapshot
 export type VertexCheckpoint={base:Packed,next:Packed,changed:number[],content:string}
 type StoredDrawing={content:Content,assets:ImageAsset[]}
 type Entry=StoredDrawing & {expected?:StoredDrawing,selected?:string[],blocks?:string[],whole?:string[]}
@@ -32,13 +33,14 @@ export function historyCodec() {
     })
     recent=content
     if (values.length<1024) return packed=content
-    const shared=packed && typeof packed!=="string" && packed.layout===layout ? packed.layout : layout
+    const shared=packed && typeof packed!=="string" && !("colors" in packed) && packed.layout===layout ? packed.layout : layout
     return packed={layout:shared,values:new Float64Array(values),verticesOnly}
   }
   function decode(content:Content):string {
     if (typeof content==="string") return content
     if (content===packed && recent!==undefined) return recent
     let i=0
+    if ("colors" in content) return colorContent(content)
     return content.layout.replace(/\0/g,()=>'"x":'+content.values[i++]+',"y":'+content.values[i++])
   }
   // Plain polygon transforms and whole-scene translations change only
@@ -46,8 +48,11 @@ export function historyCodec() {
   // applying the gesture. An unsupported layout uses normal serialization.
   function vertices(doc:MagentaDocument,source:string,translateAll=false):(()=>VertexCheckpoint|undefined)|undefined {
     if (doc.library || source.length<65536 || doc.book && (!translateAll || doc.book.pages.length!==1)) return
+    // Resizing blocks changes dimensions as well as coordinates. Avoid
+    // packing a large checkpoint only to reject it in coordinateSlots.
+    if (!translateAll && doc.objects.some(item=>item.type!=="vector" || item.appearance)) return
     const previous=encode(source)
-    if (typeof previous==="string" || !previous.verticesOnly && !translateAll) return
+    if (typeof previous==="string" || "colors" in previous || !previous.verticesOnly && !translateAll) return
     const base=previous
     const slots=coordinateSlots(doc,base,translateAll)
     if (!slots) return
@@ -76,10 +81,14 @@ export function historyCodec() {
     }
   }
   function store<T extends Drawing & {expected?:Drawing}>(snapshot:T,
-    pair?:VertexCheckpoint,structural=false):Stored<T> {
+    pair?:VertexCheckpoint|ColorCheckpoint,structural=false):Stored<T> {
     const {content,expected,...state}=snapshot
-    // Import changes object membership. Coordinates cannot replay across
-    // this boundary. Keep the existing immutable JSON instead of packing it.
+    if (pair && "colors" in pair.next) {
+      recent=pair.content
+      packed=pair.next
+    }
+    // Import changes membership and mixed transforms change dimensions.
+    // Coordinates alone cannot replay either edit. Keep the immutable JSON.
     if(structural){
       const base=content===recent && packed ? packed : content
       recent=packed=undefined
@@ -93,7 +102,14 @@ export function historyCodec() {
     packed=typeof content==="string" ? undefined : content
     return recent
   }
-  return {store,read,decode,encode,vertices}
+  function colors(content:string) {
+    return content===recent && packed && typeof packed!=="string" && "colors" in packed ? packed : undefined
+  }
+  function leaveDocument() {
+    if (packed && typeof packed!=="string" && "colors" in packed) archiveColors(packed)
+    recent=packed=undefined
+  }
+  return {store,read,decode,encode,vertices,colors,leaveDocument}
 }
 
 // Match structured coordinates in the same order for capture and replay.
@@ -147,7 +163,7 @@ function coordinateSlots(doc:MagentaDocument,base:Packed,translateAll:boolean) {
 // Verify untouched pairs before writing anything, including relative handles
 // and filter offsets. Read saved doubles to avoid accumulating rounding error.
 export function restoreVertices(doc:MagentaDocument,from:Content,to:Content,changed?:number[],translation=false) {
-  if (typeof from==="string" || typeof to==="string" || from.layout!==to.layout ||
+  if (typeof from==="string" || typeof to==="string" || "colors" in from || "colors" in to || from.layout!==to.layout ||
       from.values.length!==to.values.length || doc.library ||
       doc.book && (!translation || doc.book.pages.length!==1) ||
       !translation && (!from.verticesOnly || !to.verticesOnly)) return false
@@ -203,11 +219,18 @@ export function trimHistory(undo:Entry[],redo:Entry[],budget=64*1024*1024) {
   const strings=new Set<string | Uint8Array>()
   const lists=new Set<ImageAsset[]>()
   const arrays=new Set<Float64Array>()
+  const palettes=new Set<ColorSnapshot["colors"]>()
   function charge(snapshot:StoredDrawing) {
     const {content,assets}=snapshot
-    const text=typeof content==="string" ? content : content.layout
-    if (!strings.has(text)) { strings.add(text); budget-=text.length*2 }
-    if (typeof content!=="string" && !arrays.has(content.values)) {
+    const text=typeof content==="string" ? content : "colors" in content ? content.layout.data : content.layout
+    if (!strings.has(text)) { strings.add(text); budget-=typeof text==="string" ? text.length*2 : text.byteLength }
+    if (typeof content!=="string" && "colors" in content) {
+      if (!palettes.has(content.colors)) {
+        palettes.add(content.colors)
+        for (const [id,value] of content.colors) budget-=2*(id.length+value.length)
+      }
+      if (!strings.has(content.library)) { strings.add(content.library); budget-=content.library.length*2 }
+    } else if (typeof content!=="string" && !arrays.has(content.values)) {
       arrays.add(content.values)
       budget-=content.values.byteLength
     }

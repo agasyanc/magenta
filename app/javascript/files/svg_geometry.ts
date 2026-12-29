@@ -1,4 +1,4 @@
-import { preparePaint,type PaintInput,type PaintResult } from "./svg_paint_plan"
+import { paintBatch,type PaintInput,type PaintResult } from "./svg_paint_plan"
 import { Point } from "@agasyanc/palka/geometry"
 import type { CanvasKit } from "canvaskit-wasm"
 import { closeContour, decode, decodeCommands, type Anchor, type Contour } from "../geometry"
@@ -88,6 +88,7 @@ function validate(paths:Contour[],remaining:number){
 export function packGeometry(kit:CanvasKit|undefined,{inputs,remaining}:GeometryRequest,prefix?:Map<string,Float32Array>){
   const values:number[]=[]
   const paints=inputs.some(input=>input.paint) ? new Array<PaintResult|undefined>(inputs.length) : undefined
+  const preparePaint=paintBatch()
   let used=0,prefetched=0
   for(let i=0;i<inputs.length;i++){
     const input=inputs[i]
@@ -116,7 +117,7 @@ export function packGeometry(kit:CanvasKit|undefined,{inputs,remaining}:Geometry
 export function geometryReader(data:Float64Array){
   let i=0
   const point=()=>new Point(data[i++],data[i++])
-  return ()=>{
+  function read(){
     const paths:Contour[]=[]
     for(let n=data[i++];n>0;n--){
       const count=data[i++]
@@ -133,4 +134,6 @@ export function geometryReader(data:Float64Array){
     }
     return paths
   }
+  read.done=()=>i===data.length
+  return read
 }

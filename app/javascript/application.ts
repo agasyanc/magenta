@@ -68,7 +68,7 @@ async function start() {
   const timeline = bindTimeline(editor, refresh)
   const pages = bindPages(editor)
   const layers = bindLayers(editor,()=>inspector.open())
-  const inspector = bindInspector(editor)
+  const inspector = bindInspector(editor,()=>change.libraries())
   const rulers=bindRulers(editor,camera,refresh)
   const token = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? ""
   const change = bindDocumentFiles(editor,editorFormats(kit,fonts),new LocalStorageAdapter(),

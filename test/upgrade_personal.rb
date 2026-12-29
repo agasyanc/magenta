@@ -5,7 +5,7 @@ require "open3"
 require "tmpdir"
 
 flag = ARGV.first || "--alpha2"
-abort "Expected one baseline from --alpha1 to --alpha9" unless ARGV.size <= 1 && flag.match?(/\A--alpha[1-9]\z/)
+abort "Expected one baseline from --alpha1 to --alpha10" unless ARGV.size <= 1 && flag.match?(/\A--alpha(?:[1-9]|10)\z/)
 baseline_number = flag.delete_prefix("--alpha").to_i
 from_seven = baseline_number >= 7
 from_four = baseline_number >= 4
@@ -31,7 +31,7 @@ Dir.mktmpdir("magenta-personal-") do |dir|
 
   if from_seven
     args = [ "node", "test/upgrade_package.mjs" ]
-    args << old if baseline_number >= 8
+    args.concat([ old, flag ]) if baseline_number >= 8
     content, status = Open3.capture2(*args)
     abort "Package import failed" unless status.success?
     File.write("#{current}/tmp/import.magenta", content)
@@ -107,6 +107,7 @@ Dir.mktmpdir("magenta-personal-") do |dir|
     abort "Personal data changed" unless rails(target, "runner", "--skip-executor", probe) == baseline
     if target == current
       rails(target, "runner", <<~'CODE')
+        raise unless ActiveRecord::Base.connection.select_value("SELECT MAX(version) FROM schema_migrations") == "20261229000016"
         raise unless LoginSession.count.zero? && RecentDocument.count.zero?
         user = User.sole
         RecentDocument.record!(user.memberships.sole, ServerFile.sole)
@@ -127,10 +128,16 @@ Dir.mktmpdir("magenta-personal-") do |dir|
           paths: [ { id: "path", closed: false, nodes: [ { id: "a", p: { x: 0, y: 0 } }, { id: "b", p: { x: 100, y: 0 } } ],
             widths: [ { id: "middle", at: 0.5, left: 7, right: 3 } ] } ] }
         content = File.exist?("tmp/import.magenta") ? File.read("tmp/import.magenta") : book.to_json
-        file.update!(name: "Only in alpha.10", content: content)
+        file.update!(name: "Only in alpha.11", content: content)
         raise unless file.snapshots.read == content && WorkspaceResource.count == 1
         if File.exist?("tmp/import.magenta")
           raise unless file.versions.order(:number).last.revision_assets.count == 2
+          raise unless StyleLibrary.count.zero?
+          2.times do |number|
+            PublishStyles.new(file).call(lock_version: file.lock_version, base_version: number,
+              name: "Palette #{number}", description: "Test", style_ids: [ "ink" ])
+          end
+          File.write("tmp/publications.json", [ StyleLibrary.sole, StyleLibraryVersion.order(:number).to_a ].to_json)
         end
         raise unless ServerFile.sole.versions.count == 3
       CODE
@@ -141,7 +148,7 @@ Dir.mktmpdir("magenta-personal-") do |dir|
       rails(target, "runner", <<~'CODE')
         file = ServerFile.sole
         raise unless RecentDocument.sole.server_file_id == file.id
-        raise unless file.name == "Only in alpha.10" && file.versions.count == 3 && WorkspaceResource.count.zero?
+        raise unless file.name == "Only in alpha.11" && file.versions.count == 3 && WorkspaceResource.count.zero?
         book = JSON.parse(file.snapshots.read)
         raise unless book.fetch("pages").size == 2 && book.fetch("version") == 35
         raise unless book.dig("objects", -1, "paths", 0, "widths", 0, "left") == 7
@@ -149,6 +156,8 @@ Dir.mktmpdir("magenta-personal-") do |dir|
         raise unless ActiveRecord::Base.connection.select_all("PRAGMA foreign_key_check").empty?
         if File.exist?("tmp/import.magenta")
           raise unless file.snapshots.read == File.read("tmp/import.magenta")
+          raise unless StyleLibrary.sole.server_file == file && StyleLibrary.sole.latest_number == 2
+          raise unless [ StyleLibrary.sole, StyleLibraryVersion.order(:number).to_a ].to_json == File.read("tmp/publications.json")
         end
         file.versions.each do |revision|
           assets = JSON.parse(file.snapshots.read_version(revision)).fetch("assets")
@@ -158,12 +167,13 @@ Dir.mktmpdir("magenta-personal-") do |dir|
         raise unless file.reload.versions.count == 4 && WorkspaceResource.count == 1
         raise unless file.snapshots.read == file.snapshots.read_version(file.versions.first)
       CODE
-      puts "Personal alpha.10 · upgraded, restored standalone backup and saved an older version"
+      puts "Personal alpha.11 · upgraded, restored standalone backup and saved an older version"
     else
       rails(target, "runner", <<~CODE)
         raise unless ActiveRecord::Base.connection.table_exists?(:login_sessions) == #{from_four}
         raise unless ActiveRecord::Base.connection.table_exists?(:recent_documents) == #{from_four}
         raise unless WorkspaceResource.sole.revision_assets.count == 2 if defined?(WorkspaceResource)
+        raise if ActiveRecord::Base.connection.table_exists?(:style_libraries)
         ServerFile.sole.update!(name: "After rollback")
         raise unless ServerFile.sole.versions.count == 3
       CODE

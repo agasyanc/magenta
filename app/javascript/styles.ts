@@ -7,16 +7,21 @@ import type { Item } from "./frames"
 import { overrideFields, type Reflow } from "./overrides"
 import { runsOf } from "./text_runs"
 import { spacing } from "./auto_layout"
+import { readPublication, reviewColor, sourceKey, type ColorSource, type PublishedColor } from "./shared_colors"
+import { connectStyles, libraryKey, type LibrarySource, type Publication } from "./workspace_styles"
 
 export type Theme="light"|"dark"
 export type StyleKind="color"|"number"|"typography"|"effects"
 type Shadow={type:EffectKind,x:number,y:number,blur:number,color:string,visible:boolean}
 export type StyleValue=string|number|Omit<CharacterStyle,"color">|Shadow[]
-export type Style={id:string,name:string,kind:StyleKind,light:StyleValue,dark:StyleValue}
+export type Style={id:string,name:string,kind:StyleKind,light:StyleValue,dark:StyleValue,source?:ColorSource|LibrarySource}
 export type Library={theme:Theme,entries:Style[]}
 export type Link={styleId:string,path:string[]}
 type Field={label:string,kind:StyleKind,path:string[],value:StyleValue,min?:number,max?:number}
 export type StyleAction=
+  | {action:"connect",publication:Publication,selected?:string[]}
+  | {action:"receive",color:PublishedColor,expected?:string}
+  | {action:"localize",id:string}
   | {action:"theme",theme:Theme}
   | {action:"new",kind:StyleKind,name:string}
   | {action:"create",name:string,field:string}
@@ -83,13 +88,25 @@ export function validateLibrary(doc:MagentaDocument) {
   const entries=new Map<string,Style>()
   if (library!==undefined) {
     check(library && ["light","dark"].includes(library.theme) && Array.isArray(library.entries))
-    const names=new Set<string>()
+    const names=new Set<string>(),sources=new Set<string>()
     for (const style of library.entries) {
       check(style && typeof style.id==="string" && /^[a-zA-Z0-9_-]{1,128}$/.test(style.id) && !entries.has(style.id))
       check(typeof style.name==="string" && style.name.trim() && style.name.length<=120)
       const name=style.kind+"/"+style.name.trim()
       if (names.has(name)) throw new Error("Choose a unique name for this style.")
       names.add(name)
+      if (style.source!==undefined) {
+        check(style.source && typeof style.source==="object")
+        let key:string
+        if ("libraryId" in style.source) {
+          key=libraryKey(style.source)
+        } else {
+          check(style.kind==="color" && style.source.documentId!==doc.id)
+          key=sourceKey(style.source)
+        }
+        check(!sources.has(key))
+        sources.add(key)
+      }
       validateValue(style.kind,style.light)
       validateValue(style.kind,style.dark)
       entries.set(style.id,style)
@@ -183,7 +200,29 @@ export function editStyles(doc:MagentaDocument,items:Item[],cmd:StyleAction,refl
   const library=doc.library ??= {theme:"light",entries:[]}
   const entry="id" in cmd ? library.entries.find(s=>s.id===cmd.id) : undefined
   if ("id" in cmd) check(entry)
+  if (cmd.action==="localize") {
+    check(entry?.source)
+    delete entry.source
+    return
+  }
+  if (entry?.source && (cmd.action==="rename" || cmd.action==="value"))
+    throw Error("Make the shared style local before editing it.")
+  const connected=cmd.action==="connect" ? connectStyles(library.entries,cmd.publication,cmd.selected,library.theme) : undefined
   let updated=entry
+  if (cmd.action==="receive") {
+    const color=readPublication(cmd.color)
+    const {previous,unchanged}=reviewColor(doc.id,library.entries,color)
+    if (previous?.source?.snapshot!==cmd.expected) throw Error("Review the changed color again.")
+    if (unchanged) return
+    const {name,light,dark,source}=color
+    if (!previous) {
+      library.entries.push({id:newId(),kind:"color",name,light,dark,source})
+      validateLibrary(doc)
+      return
+    }
+    Object.assign(previous,{name,light,dark,source})
+    updated=previous
+  }
   if (cmd.action==="new") {
     const initial:Record<StyleKind,StyleValue>={
       color:"#ed007c",number:8,
@@ -222,7 +261,7 @@ export function editStyles(doc:MagentaDocument,items:Item[],cmd:StyleAction,refl
   const changed=new Set<Item>()
   const selection=new Set(items)
   for (const page of scenes(doc)) for (const item of page.objects) {
-    if (!item.links || cmd.action!=="theme" && !item.links.some(l=>l.styleId===updated?.id)) continue
+    if (!item.links || cmd.action!=="theme" && !item.links.some(l=>connected ? connected.has(l.styleId) : l.styleId===updated?.id)) continue
     if ("field" in cmd && !selection.has(item)) continue
     // Apply compound styles first so explicit variables take precedence.
     for (const compound of [true,false]) for (const link of item.links) {

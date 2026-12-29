@@ -14,6 +14,7 @@ function sample() {
 }
 
 export class RenderStats {
+  release?:{geometry:number,validation:number,serialization:number,history:number,publish:number,text:number,atlas:number,slices:number}
   private imported?:{prepareMs:number,placementMs:number,validationMs:number,serializeMs:number,historyMs:number,ready:number,slices:number,maxSliceMs:number,encodeMs?:number}
 
   svg(start:number,prepared:number,commit:number,validated:number,serialized:number,recorded:number,frame?:{slices:number,maxMs:number,preloaded?:number},encodeMs?:number,metrics?:ImportMetrics) {
@@ -49,7 +50,7 @@ export class RenderStats {
     const end=this.now()
     const {ready,...phases}=this.imported ?? {}
     const result={
-      ...this.current!,zoom,ratio,gpu,
+      ...this.current!,zoom,ratio,gpu,release:this.release && {...this.release},
       input:this.pending?.type,
       inputMs:this.pending && end-this.pending.time,
       intervalMs:this.last===undefined ? undefined : end-this.last,
@@ -57,6 +58,7 @@ export class RenderStats {
       frameMs:end-this.start,flushMs:end-beforeFlush
     }
     this.imported=undefined
+    if (result.kind!=="refining") this.release=undefined
     this.current=undefined
     this.pending=undefined
     this.last=end

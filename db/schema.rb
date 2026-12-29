@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_000015) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_000016) do
   create_table "access_rules", force: :cascade do |t|
     t.integer "membership_id", null: false
     t.integer "project_id"
@@ -219,6 +219,30 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_000015) do
     t.index ["workspace_id"], name: "index_server_files_on_workspace_id"
   end
 
+  create_table "style_libraries", force: :cascade do |t|
+    t.integer "workspace_id", null: false
+    t.integer "server_file_id", null: false
+    t.string "public_id", null: false
+    t.integer "latest_number", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["public_id"], name: "index_style_libraries_on_public_id", unique: true
+    t.index ["server_file_id"], name: "index_style_libraries_on_server_file_id", unique: true
+    t.index ["workspace_id"], name: "index_style_libraries_on_workspace_id"
+  end
+
+  create_table "style_library_versions", force: :cascade do |t|
+    t.integer "style_library_id", null: false
+    t.integer "number", null: false
+    t.integer "source_version", null: false
+    t.string "name", null: false
+    t.text "description", null: false
+    t.json "entries", null: false
+    t.datetime "created_at", null: false
+    t.index ["style_library_id", "number"], name: "index_style_library_versions_on_style_library_id_and_number", unique: true
+    t.check_constraint "number > 0 AND source_version >= 0"
+  end
+
   create_table "team_favorites", force: :cascade do |t|
     t.integer "membership_id", null: false
     t.integer "server_file_id", null: false
@@ -303,6 +327,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_000015) do
   add_foreign_key "server_file_versions", "server_files"
   add_foreign_key "server_files", "projects", on_delete: :nullify
   add_foreign_key "server_files", "workspaces"
+  add_foreign_key "style_libraries", "server_files", on_delete: :cascade
+  add_foreign_key "style_libraries", "workspaces", on_delete: :cascade
+  add_foreign_key "style_library_versions", "style_libraries", on_delete: :cascade
   add_foreign_key "team_favorites", "memberships", on_delete: :cascade
   add_foreign_key "team_favorites", "server_files", on_delete: :cascade
   add_foreign_key "workspace_resources", "active_storage_blobs", column: "blob_id"

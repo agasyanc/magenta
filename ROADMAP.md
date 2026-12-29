@@ -9,6 +9,62 @@ The same editable document should travel between all three.
 This is a working list. The order reflects current priorities. Dates, pricing
 and plan limits are open questions.
 
+## Released · 0.1.0-alpha.11 · Shared styles and variables
+
+Publish selected styles from a design document. Apply them to two other
+files in the same workspace. Publish a new palette, preview the changes
+and update one file. The other file keeps its previous appearance.
+
+### Implementation order
+
+1. **[Style audit and portable color prototype](docs/alpha-11-shared-colors.md).**
+   Tested explicit file exchange with both themes and measured model
+   operations up to 10,000 links.
+2. **[Server publication and history](docs/alpha-11-shared-colors.md#server-publication).**
+   Publish selected styles from the current saved revision with stable IDs
+   and source permissions.
+3. **[Libraries in Palka](docs/editor.md#workspace-libraries).** Browse and
+   publish selected styles in Personal and Team workspaces.
+   Require edit access to publish from the source, read access to fetch
+   entries and edit access on the destination to apply changes. Explain
+   that copied values remain readable by anyone who can open the destination.
+4. **[Version pinning](docs/alpha-11-shared-colors.md#libraries-interface).**
+   Connect colors, numbers, typography and effects with both themes.
+   Preserve local bindings on a version switch and support detaching.
+5. **[Library Updates](docs/editor.md#workspace-libraries).** Announce
+   newer releases, compare both themes and show linked layers. Apply
+   selected styles in one undoable edit. Preserve removed entries as local values.
+   Recheck permissions and the destination revision before committing.
+6. **[Offline and workspace checks](docs/alpha-11-shared-colors.md#offline-and-workspace-checks).**
+   Exercise queued edits, restored connections, unavailable sources,
+   revoked reads and package transfers between teams.
+   Prevent automatic reconnection to unrelated installations.
+
+### Release checks
+
+- [ ] Rename an entry without breaking links. Update one of two consumers,
+      undo, redo and restore a historical version with its original values.
+- [x] [Verify both themes, layout reflow, overrides and animation](docs/alpha-11-shared-colors.md#layout-instances-and-animated-png).
+      Compare PNG exports after reopening server files and both local formats offline.
+- [x] [Check simultaneous updates and conflicting versions](docs/alpha-11-shared-colors.md#concurrent-updates-and-history),
+      denied reads, revoked access and isolation across workspaces.
+- [x] [Compare 10,000 linked layers against a local style](docs/alpha-11-shared-colors.md#10000-linked-fills)
+      for open, update, save, Undo/Redo and memory.
+- [x] [Share serialized geometry across bulk color edits and Undo/Redo](docs/alpha-11-shared-colors.md#incremental-color-changes)
+- [x] [Reduce full revision upload time and retained history across documents](docs/alpha-11-shared-colors.md#server-writes-and-inactive-document-history)
+- [x] [Compare editor interactions, Resize and document switching against alpha.10](docs/alpha-11-rendering.md).
+- [x] [Profile Resize from input capture and reduce first submission latency](docs/alpha-11-rendering.md#resize-follow-up).
+- [ ] Recheck occasional Resize delays above 750 ms under controlled load.
+- [x] [Compare SVG import fidelity, editing and performance against alpha.10](docs/alpha-11-svg.md).
+- [x] [Reuse clipboard geometry and compare gradient and clip imports in alternating builds](docs/alpha-11-svg.md#paired-runs).
+- [x] [Profile SVG GPU submission, garbage collection and mask preparation](docs/alpha-11-svg.md#gpu-garbage-collection-and-mask-preparation).
+- [ ] Reduce clipped SVG Open latency and long frame intervals on repeated clipped Paste.
+- [x] [Verify Personal and Team upgrade, backup, restore and rollback from alpha.10](docs/alpha-11-upgrade.md#rehearsal-results).
+- [x] [Run browser regression, export checks and local CI](docs/alpha-11-upgrade.md#local-release-verification).
+
+Defer shared components, nested dependencies, cross-workspace publishing
+and public links. Keep existing document-only styles available offline.
+
 ## Released · 0.1.0-alpha.10 · Editable SVG import
 
 Drop an SVG illustration onto an existing canvas, edit a point, change a

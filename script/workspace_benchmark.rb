@@ -23,7 +23,7 @@ module WorkspaceBenchmark
     # The working tree may add build entry points before the release commit.
     FileUtils.cp(%w[package.json package-lock.json], root)
     checkouts = { "current" => root }
-    %w[alpha.9 alpha.8 alpha.7 alpha.5 alpha.4 alpha.2].each do |tag|
+    %w[alpha.10 alpha.9 alpha.8 alpha.7 alpha.5 alpha.4 alpha.2].each do |tag|
       dir = File.join(root, tag)
       Dir.mkdir(dir)
       tar = File.join(root, "#{tag}.tar")

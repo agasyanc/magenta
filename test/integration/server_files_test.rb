@@ -95,6 +95,37 @@ class ServerFilesTest < ActionDispatch::IntegrationTest
     assert_not response.parsed_body.key?("creation_token")
   end
 
+  test "raw revisions preserve bytes, access checks, replay and validation" do
+    post server_files_path, params: { name: "Test", content: @content }, as: :json
+    file = ServerFile.find(response.parsed_body["id"])
+    path = server_file_path(file)
+    name = "Палитра + 50%"
+    content = JSON.pretty_generate(JSON.parse(@content).merge("name" => name)) + "\n"
+    headers = { "CONTENT_TYPE" => "application/octet-stream", "ACCEPT" => "application/json",
+      "X-Magenta-Revision" => "0", "X-Magenta-Name" => CGI.escapeURIComponent(name), "Idempotency-Key" => "c" * 32 }
+    patch path, params: content, headers: headers.merge("X-Magenta-Workspace" => "wrong")
+    assert_response :forbidden
+    patch path, params: content, headers: headers.except("X-Magenta-Revision")
+    assert_response :bad_request
+    patch path, params: content, headers: headers.merge("X-Magenta-Name" => "%FF")
+    assert_response :bad_request
+    patch path, params: +"{", headers: headers
+    assert_response :unprocessable_content
+    assert_difference "file.versions.count", 1 do
+      2.times do
+        patch path, params: content, headers: headers
+        assert_response :ok
+        assert_equal 1, response.parsed_body["lock_version"]
+      end
+    end
+    patch path, params: @content, headers: headers
+    assert_response :conflict
+    assert_equal name, file.reload.name
+    assert_equal Encoding::UTF_8, file.snapshots.read.encoding
+    assert_equal content.b, file.snapshots.read.b
+    assert_equal @content, file.versions.find_by!(number: 0).content
+  end
+
   test "a pending upload cannot silently cross workspace boundaries" do
     assert_no_difference "ServerFile.count" do
       post server_files_path, params: { name: "Test", content: @content },

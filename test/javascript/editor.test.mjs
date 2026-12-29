@@ -4,6 +4,7 @@ import { build } from "esbuild"
 
 const result = await build({
   stdin: { contents: `
+    export { publishColor, readPublication } from "./app/javascript/shared_colors"
     export { planExport, rasterSize } from "./app/javascript/export_plan"
     export { thumbnailPNG } from "./app/javascript/thumbnail"
     export { RenderStats } from "./app/javascript/render_stats"
@@ -51,7 +52,7 @@ const result = await build({
   `, resolveDir: process.cwd() },
   bundle: true, write: false, format: "esm", platform: "node"
 })
-const { importPasses, importPacing, vectorChunks, snapshotContent, pageDocument, firstPage, imageCache, planExport, rasterSize, thumbnailPNG, layerState, layerRows, moveLayers, changePage, pruneImages, RenderStats, navigationPreview, viewportTiles, Rectangle, rasterCache, pathCache, sceneIndex, around, trimHistory, historyCodec, restoreVertices, shareAssets, transformPreview, drawMarkers, distances, drawingDelta, applyDelta, mergeDrawing, EditConflict, commentScene, DraftManager, recordChanges, paintChanges, textChanges, editTracks, offsetKeys, playbackTime, snapTime, frameTimes, timelineScopes, localTime, clipTime, defaultTimeline, sampleObject, animationProperties, validateTracks, pruneTracks, reverse, sharedLayers, decodeAppearance, editorFormats, ServerStorageAdapter, pathData, outlineText, registerFont, replaceText, commonStyle, formatRange, textLayout, textBlock, bindDocumentFiles, newDocument, vector, serializeDocument, parseDocument, removePoints, knots, handle, markerAt, shapeMarkerAt, translation, curvePull, selectedParts, edgeKnots, breakEdge, connect, segmentAt, toggleSmooth, frameHit,
+const { publishColor, readPublication, importPasses, importPacing, vectorChunks, snapshotContent, pageDocument, firstPage, imageCache, planExport, rasterSize, thumbnailPNG, layerState, layerRows, moveLayers, changePage, pruneImages, RenderStats, navigationPreview, viewportTiles, Rectangle, rasterCache, pathCache, sceneIndex, around, trimHistory, historyCodec, restoreVertices, shareAssets, transformPreview, drawMarkers, distances, drawingDelta, applyDelta, mergeDrawing, EditConflict, commentScene, DraftManager, recordChanges, paintChanges, textChanges, editTracks, offsetKeys, playbackTime, snapTime, frameTimes, timelineScopes, localTime, clipTime, defaultTimeline, sampleObject, animationProperties, validateTracks, pruneTracks, reverse, sharedLayers, decodeAppearance, editorFormats, ServerStorageAdapter, pathData, outlineText, registerFont, replaceText, commonStyle, formatRange, textLayout, textBlock, bindDocumentFiles, newDocument, vector, serializeDocument, parseDocument, removePoints, knots, handle, markerAt, shapeMarkerAt, translation, curvePull, selectedParts, edgeKnots, breakEdge, connect, segmentAt, toggleSmooth, frameHit,
   widthPreset, applyWidthPreset, widthAt, profileOutline, EditorStroke, roundedPath, knifeHits, cutPaths, createEditor, Camera, binding, Point, box, corners, roundDrag, frame, frameDrag, references, extrude, insertAt, transformNodes, brush } =
   await import("data:text/javascript;base64," + Buffer.from(result.outputFiles[0].contents).toString("base64"))
 
@@ -878,6 +879,19 @@ test("text box side reflows and corner scales the type, Alt-drag duplicates", t 
   assert.equal(b.center.x,a.center.x+100)
 })
 
+test("batch shaping resets prior text and rich styles and matches isolated layout",t=>{
+  const {fonts}=textScene(t)
+  const engine=textLayout(skia,fonts),reference=textLayout(skia,fonts)
+  const items=["Первая","WWW","i","Next"].map(text=>({...textBlock(new Point()),text}))
+  items[0].runs=[{end:6,size:60,bold:true,family:"Inter",leading:120,tracking:0}]
+  items[3].bold=true
+  const metrics=layout=>[layout.width,layout.height,layout.paragraph.getLongestLine()]
+  const actual=engine.batch(()=>items.map(item=>engine.layout(item)))
+  assert.deepEqual(actual.map(metrics),items.map(item=>metrics(reference.layout(item))))
+  engine.retain(new Set())
+  reference.retain(new Set())
+})
+
 test("paragraph renders local fonts, selection and caret in CanvasKit", t => {
   const {fonts} = textScene(t)
   const engine = textLayout(skia,fonts)
@@ -1198,6 +1212,13 @@ test("Rails adapter uses the loaded revision and reports conflicts", async t => 
   assert.equal(requests[1].method,"PATCH")
   assert.equal(requests[1].headers["X-CSRF-Token"],"csrf")
   assert.equal(JSON.parse(requests[1].body).lock_version,4)
+  const blob=new Blob(["x".repeat(256*1024)])
+  await assert.rejects(server.write({name:"Плюс +%.magenta",blob},source.current,"retry"),/newer version/)
+  assert.equal(requests[2].body,blob)
+  assert.equal(requests[2].headers["X-Magenta-Revision"],"4")
+  assert.equal(decodeURIComponent(requests[2].headers["X-Magenta-Name"]),"Плюс +%")
+  assert.equal(requests[2].headers["Idempotency-Key"],"retry")
+  assert.equal(requests[2].headers["Content-Type"],"application/octet-stream")
 })
 
 test("T previews the rectangle while dragging backwards and preserves both dimensions during input", t => {
@@ -4735,6 +4756,45 @@ test("dragging an image through an auto layout reorders it without losing its fr
   assert.deepEqual(read().objects.map(i=>i.id),[frame.id,path.id,image.id])
 })
 
+test("shared color snapshots keep stable local links and reject conflicting updates",t=>{
+  const {editor,key,read}=rasterScene(t)
+  const style={id:"brand",kind:"color",name:"Brand",light:"#224466",dark:"#eeccaa80"}
+  const color=publishColor("source",style)
+  const receive=(value,expected)=>editor.styleAction({action:"receive",color:value,expected})
+  assert.throws(()=>readPublication({...color,dark:"#xx"}))
+  assert.throws(()=>publishColor("source",{...style,kind:"number"}))
+  assert.equal(receive(publishColor(read().id,style)),false)
+  assert.ok(receive(color))
+  const {id}=read().library.entries[0]
+  assert.notEqual(id,style.id)
+  key("KeyA",{metaKey:true})
+  assert.ok(editor.styleAction({action:"bind",field:"Fill 1 color",id}))
+  editor.pageAction("duplicate",editor.pageId())
+  const before=read()
+  editor.openFile(JSON.stringify(before))
+  assert.equal(receive(publishColor("other",style)),false)
+  assert.equal(editor.styleAction({action:"value",id,theme:"light",value:"#000"}),false)
+  assert.deepEqual(read(),before)
+  style.name="Primary"
+  style.light="#ff0066"
+  const next=publishColor("source",style)
+  assert.ok(receive(next,color.source.snapshot))
+  const saved=read()
+  assert.equal(saved.library.entries[0].id,id)
+  assert.equal(saved.library.entries[0].name,"Primary")
+  assert.equal(saved.objects.length,2)
+  assert.ok(saved.objects.every(o=>o.appearance[0].color===next.light && o.links[0].styleId===id))
+  const delta=drawingDelta(drawing(before),drawing(saved))
+  assert.deepEqual(JSON.parse(applyDelta(drawing(before),delta,saved.name).content).library,saved.library)
+  assert.equal(receive(color,color.source.snapshot),false)
+  assert.deepEqual(read(),saved)
+  const bad=structuredClone(saved)
+  bad.library.entries.push({...bad.library.entries[0],name:"Duplicate",id:"duplicate"})
+  assert.throws(()=>parseDocument(JSON.stringify(bad)))
+  assert.ok(editor.styleAction({action:"theme",theme:"dark"}))
+  assert.ok(read().objects.every(o=>o.appearance[0].color===next.dark))
+})
+
 test("linked colors switch across pages and survive deltas, undo and detaching one copy",t=>{
   const {editor,key,read}=rasterScene(t)
   key("KeyA",{metaKey:true})
@@ -7971,6 +8031,39 @@ test("dirty seed cells stay transparent after eviction and edits during refineme
   assert.ok(Math.abs(alpha(60)-128)<=1)
 })
 
+test("mixed Resize checkpoints match export and survive Undo during deferred text layout",async t=>{
+  const {editor,key,pointer}=textScene(t)
+  const doc=newDocument()
+  const appearance=decodeAppearance([{kind:"fill",visible:true,id:"ink",color:"#123456",blendMode:"normal"}])
+  for(let i=0;i<1000;i++){
+    const x=40+i%40*17,y=40+Math.floor(i/40)*20
+    doc.objects.push(i%5===4 ? {...textBlock(new Point(x+5,y+5)),width:10,height:10,text:String(i),size:7} :
+      vector({fill:true,appearance,paths:[box(new Point(x,y),new Point(x+10,y+10),false,false,false)]}))
+  }
+  editor.openFile(serializeDocument(doc))
+  const states=[]
+  editor.watchDocument(s=>states.push(s))
+  const surface=skia.MakeSurface(800,600)
+  t.after(()=>{editor.clearRasterCache(); surface.dispose()})
+  const draw=()=>editor.draw(surface.getCanvas(),1,undefined,false)
+  key("KeyA",{metaKey:true})
+  draw()
+  pointer("pointerdown",40,40)
+  pointer("pointermove",65,60,{ctrlKey:true})
+  draw()
+  pointer("pointerup",70,60,{ctrlKey:true})
+  draw()
+  const after=states.at(-1).content
+  assert.equal(after,editor.exportFile().content)
+  assert.equal(JSON.parse(after).objects[0].paths[0].nodes[0].p.x,70)
+  assert.ok(JSON.parse(after).objects[4].size<7)
+  key("KeyZ",{metaKey:true})
+  await new Promise(resolve=>setImmediate(resolve))
+  assert.equal(editor.exportFile().content,states[0].content)
+  key("KeyZ",{metaKey:true,shiftKey:true})
+  assert.equal(editor.exportFile().content,after)
+})
+
 test("progressive release commits the last matrix, keeps siblings and cancels on Undo or new input",async t=>{
   const stats=new RenderStats()
   const {editor,key,pointer,read}=rasterScene(t,stats)
@@ -8820,6 +8913,10 @@ test("SVG pacing responds to flush time, caps growth and stops after expensive g
   assert.equal(frame(45,28),1)
   assert.equal(frame(12),1)
   assert.ok(frame(10)>1)
+  frame(150)
+  assert.equal(frame(24),1)
+  assert.equal(frame(24),2)
+  assert.equal(frame(24),3)
 })
 
 test("staged import paths are isolated until publish and released on cancel",()=>{
@@ -8888,6 +8985,17 @@ test("staged SVG checkpoint matches live serialization including page changes an
     new Point(i,2),new Point(i+1,3),false,false,false)]}))
   items[2].paths[0].nodes[0].right=new Point(4,8)
   items[5].paths[0].nodes[1].left=new Point(-1,2)
+  // Shared stop identities span a chunk boundary, but geometry changes.
+  // An equal-length palette with a different color must invalidate it.
+  function ramp(color){
+    return decodeAppearance([{kind:"fill",visible:true,id:"base",blendMode:"normal",
+      gradient:{kind:"linear",start:{x:0,y:0},end:{x:1,y:0},
+        stops:[{id:"b",offset:1,color},{id:"a",offset:0,color:"#ff0000"}]}}])
+  }
+  const first=ramp("#0000ff")
+  items[255].appearance=first
+  items[256].appearance=first.update("base",{paint:first.items[0].paint.with({end:{x:0,y:1}})})
+  items[257].appearance=ramp("#00ff00")
   items[519].appearance=decodeAppearance([{kind:"fill",visible:true,id:"base",blendMode:"normal",color:"#0000ff"}])
   const pages=[{id:firstPage,name:"A",objects:[...items]},{id:"other",name:"B",objects:[]}]
   const doc=pageDocument(base,pages,firstPage)
@@ -8906,4 +9014,209 @@ test("staged SVG checkpoint matches live serialization including page changes an
   check()
   items[0].paths[0].nodes[0].p={x:NaN,y:0}
   assert.throws(()=>vectorChunks(items,firstPage).encode(items.length))
+})
+
+test("pin a workspace library, preserve links on switching versions and localize removed styles",t=>{
+  const {editor,key,read}=rasterScene(t)
+  const id="11111111-2222-3333-4444-555555555555"
+  const color={id:"a".repeat(64),kind:"color",name:"Brand",light:"#224466",dark:"#eeccaa"}
+  const gap={id:"b".repeat(64),kind:"number",name:"Gap",light:8,dark:12}
+  const text={family:"Inter",size:18,leading:110,tracking:0,bold:false}
+  const type={id:"c".repeat(64),kind:"typography",name:"Body",light:text,dark:text}
+  const fx={id:"d".repeat(64),kind:"effects",name:"Plain",light:[],dark:[]}
+  const connect=(number,...entries)=>editor.styleAction({action:"connect",publication:{id,name:"Kit",number,entries}})
+  assert.ok(editor.styleAction({action:"new",kind:"color",name:"Brand"}))
+  assert.ok(connect(1,color,gap,type,fx))
+  const first=read()
+  assert.equal(first.library.entries[1].name,"Brand (2)")
+  const local=first.library.entries[1].id
+  editor.openFile(JSON.stringify(first))
+  key("KeyA",{metaKey:true})
+  assert.ok(editor.styleAction({action:"bind",id:local,field:"Fill 1 color"}))
+  assert.ok(editor.styleAction({action:"theme",theme:"dark"}))
+  const before=read()
+  assert.ok(connect(2,{...color,name:"Surface",dark:"#ff0000"},type,fx))
+  const after=read()
+  assert.equal(after.library.entries[1].source.version,2)
+  assert.equal(after.library.entries[1].id,local)
+  assert.equal(after.library.entries[1].name,"Surface")
+  assert.equal(after.library.entries[2].source,undefined)
+  assert.equal(after.objects[0].links[0].styleId,local)
+  assert.equal(after.objects[0].appearance[0].color,"rgba(255, 0, 0, 1)")
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read(),before)
+  assert.equal(connect(3,color,{...gap,light:NaN}),false)
+  assert.deepEqual(read(),before)
+})
+
+test("selective library updates survive mixed revisions, skipped additions and undo",t=>{
+  const {editor,key,read}=rasterScene(t)
+  const id="11111111-2222-3333-4444-555555555555"
+  const color={id:"a".repeat(64),kind:"color",name:"Brand",light:"#224466",dark:"#eeccaa"}
+  const gap={id:"b".repeat(64),kind:"number",name:"Gap",light:8,dark:12}
+  const extra={...gap,id:"c".repeat(64),name:"Small"}
+  const apply=(number,entries,selected)=>editor.styleAction({action:"connect",publication:{id,name:"Kit",number,entries},selected})
+  assert.ok(apply(1,[color,gap]))
+  const local=read().library.entries[0].id
+  key("KeyA",{metaKey:true})
+  assert.ok(editor.styleAction({action:"bind",id:local,field:"Fill 1 color"}))
+  assert.ok(editor.styleUsage().get(local).length)
+  const before=read()
+  const next=[{...color,light:"#ff0000"},{...gap,name:"Large"},extra]
+  assert.ok(apply(2,next,[color.id]))
+  const mixed=read()
+  assert.deepEqual(mixed.library.entries[1],before.library.entries[1])
+  assert.equal(mixed.objects[0].appearance[0].color,"rgba(255, 0, 0, 1)")
+  key("KeyZ",{metaKey:true})
+  assert.deepEqual(read(),before)
+  key("KeyZ",{metaKey:true,shiftKey:true})
+  assert.deepEqual(read(),mixed)
+  editor.openFile(JSON.stringify(mixed))
+  assert.ok(apply(2,next,[gap.id]))
+  const partial=read()
+  assert.equal(partial.library.entries[1].name,"Large")
+  assert.ok(partial.library.entries.every(s=>s.source.partial))
+  assert.equal(apply(2,next,[color.id]),false)
+  assert.deepEqual(read(),partial)
+  assert.ok(apply(2,next,[extra.id]))
+  assert.ok(read().library.entries.every(s=>s.source.version===2 && !s.source.partial))
+  assert.ok(apply(3,[extra],[color.id]))
+  assert.equal(read().library.entries[0].source,undefined)
+  assert.equal(read().library.entries[1].source.version,2)
+  assert.equal(read().objects[0].links[0].styleId,local)
+})
+
+test("two editors accepting one published addition converge on a single linked style",t=>{
+  const {editor,read}=rasterScene(t)
+  const id="11111111-2222-3333-4444-555555555555"
+  const color={id:"a".repeat(64),kind:"color",name:"Brand",light:"#224466",dark:"#eeccaa"}
+  const gap={id:"b".repeat(64),kind:"number",name:"Gap",light:8,dark:12}
+  const connect=(number,entries)=>editor.styleAction({action:"connect",publication:{id,name:"Kit",number,entries}})
+  assert.ok(connect(1,[color]))
+  const base=read()
+  assert.ok(connect(2,[color,gap]))
+  const a=read()
+  editor.openFile(JSON.stringify(base))
+  assert.ok(connect(2,[color,gap]))
+  const b=read()
+  const merged=JSON.parse(mergeDrawing(drawing(base),drawing(a),drawing(b)).content)
+  assert.deepEqual(merged.library,a.library)
+  assert.deepEqual(merged.library,b.library)
+  const first=a.library.entries[1].id
+  assert.ok(editor.styleAction({action:"localize",id:first}))
+  assert.ok(connect(3,[color,gap]))
+  const styles=read().library.entries
+  assert.equal(styles.length,3)
+  assert.equal(styles[1].source,undefined)
+  assert.notEqual(styles[2].id,first)
+})
+
+test("departing documents compress shared palette history and restore Unicode exactly",()=>{
+  const codec=historyCodec(),assets=[]
+  const prefix='{"name":"Палитра ✏️","library":'
+  const layout={data:prefix+',"items":['+Array(10000).fill('{"name":"Красный","color":"\0"}').join(",")+']}'}
+  const state=value=>({layout,offset:prefix.length,library:JSON.stringify({value}),colors:new Map([["ink",value]])})
+  const base=state("red"),next=state("blue")
+  const before=codec.decode(base),content=codec.decode(next)
+  const entry=codec.store({content:before,assets,expected:{content,assets}},{base,next,content})
+  codec.leaveDocument()
+  assert.ok(layout.data instanceof Uint8Array && layout.data.length<before.length/10)
+  assert.equal(codec.colors(content),undefined)
+  assert.equal(codec.read(entry.content),before)
+  assert.equal(codec.read(entry.expected.content),content)
+})
+
+test("bulk style snapshots match full JSON and preserve unrelated paints through history",t=>{
+  const {editor,key}=rasterScene(t)
+  const manager=new DraftManager({tab:"test",async put(){},async remove(){}},()=>{})
+  editor.watchDocument(state=>manager.change(state))
+  t.after(()=>manager.flush())
+  const id="11111111-2222-3333-4444-555555555555"
+  const color={id:"a".repeat(64),kind:"color",name:"Ink",light:"#224466",dark:"#eeccaa"}
+  const cmd=(number,light)=>({action:"connect",publication:{id,name:"Kit",number,entries:[{...color,light}]}})
+  assert.ok(editor.styleAction(cmd(1,color.light)))
+  const data=JSON.parse(editor.exportFile().content)
+  const local=data.library.entries[0].id
+  const objects=Array.from({length:800},(_,i)=>({
+    type:"vector",id:"v"+i,pageId:i<200?"one":"two",fill:true,layerName:'"appearance":[ rgb(34, 68, 102)',
+    paths:[{id:"p",closed:true,nodes:[[0,0],[4,0],[4,4],[0,4]].map(([x,y],j)=>({id:"n"+j,p:{x:x+i,y}}))}],
+    appearance:[{id:"a"+(i%3),kind:"fill",visible:true,blendMode:"normal",opacity:i%2?.5:1,color:color.light}],
+    links:i%5?[{styleId:local,path:["layer","a"+(i%3),"color"]}]:undefined
+  }))
+  objects[1].tracks=[{path:["layer","a1","color"],keys:[{time:0,value:color.light},{time:1,value:"#ffffff"}]}]
+  editor.openFile(JSON.stringify({...data,pages:[{id:"one",name:"One"},{id:"two",name:"Two"}],objects}))
+  const check=expected=>{
+    const current=editor.packageCheckpoint().content
+    const saved=JSON.parse(current)
+    const full=snapshotContent(parseDocument(current))
+    assert.deepEqual(saved,JSON.parse(full))
+    assert.deepEqual(JSON.parse(editor.exportFile().content),saved)
+    assert.equal(saved.objects[1].tracks[0].keys[0].value,color.light)
+    assert.ok(saved.objects.every((o,i)=>o.appearance[0].color===(i%5?expected:"rgba(34, 68, 102, 1)")))
+    return current
+  }
+  const first=check("rgba(34, 68, 102, 1)")
+  assert.equal(manager.dirty(),false)
+  assert.ok(editor.styleAction(cmd(2,"#f00")))
+  const second=check("rgba(255, 0, 0, 1)")
+  assert.ok(editor.styleAction(cmd(3,"#aabbcc")))
+  const third=check("rgba(170, 187, 204, 1)")
+  assert.ok(third.length>262144)
+  editor.openFile(JSON.stringify({...data,id:"other",name:"Other"}))
+  assert.equal(manager.dirty(),false)
+  key("KeyZ",{metaKey:true})
+  assert.equal(editor.packageCheckpoint().content,third)
+  assert.equal(manager.dirty(),true)
+  for(const [shiftKey,target] of [[false,second],[false,first],[true,second],[true,third]]){
+    key("KeyZ",{metaKey:true,shiftKey})
+    assert.equal(editor.packageCheckpoint().content,target)
+    assert.equal(manager.dirty(),target!==first)
+  }
+  assert.ok(editor.styleAction({action:"theme",theme:"dark"}))
+  check("rgba(238, 204, 170, 1)")
+  // Force a normal structural commit to serialize the live objects again.
+  assert.ok(editor.styleAction({action:"new",kind:"number",name:"Spacing"}))
+  check("rgba(238, 204, 170, 1)")
+})
+
+test("bulk palette replay paints the correct layers and survives intervening document edits",t=>{
+  const {editor,key,read,camera}=rasterScene(t)
+  const entries=[{id:"a",kind:"color",name:"Red",light:"#ff0000",dark:"#0000ff"},
+    {id:"b",kind:"color",name:"Green",light:"#00ff00",dark:"#ffff00"}]
+  const objects=Array.from({length:300},(_,i)=>{
+    const x=i%20*12,y=Math.floor(i/20)*12
+    return {type:"vector",id:"v"+i,pageId:"p",fill:true,
+      paths:[{id:"path",closed:true,nodes:[[0,0],[10,0],[10,10],[0,10]].map(([dx,dy],j)=>({id:"n"+j,p:{x:x+dx,y:y+dy}}))}],
+      appearance:[{id:"ink",kind:"fill",visible:true,blendMode:"normal",color:entries[i%2].light}],
+      links:[{styleId:entries[i%2].id,path:["layer","ink","color"]}]}
+  })
+  editor.openFile(JSON.stringify({format:"magenta",version:20,id:"test",name:"Palette",assets:[],objects,
+    pages:[{id:"p",name:"Page"}],library:{entries,theme:"light"}}))
+  const surface=skia.MakeSurface(800,600)
+  t.after(()=>surface.dispose())
+  const ctx=surface.getCanvas()
+  function verify(dark){
+    ctx.clear(skia.TRANSPARENT)
+    editor.draw(ctx,1,0) // Sample artwork without editor overlays.
+    const rgb=x=>[...ctx.readPixels(Math.floor(camera.pan.x+x*camera.zoom),Math.floor(camera.pan.y+5*camera.zoom),{width:1,height:1,colorType:skia.ColorType.RGBA_8888,
+      alphaType:skia.AlphaType.Unpremul,colorSpace:skia.ColorSpace.SRGB})]
+    assert.deepEqual(rgb(5),dark?[0,0,255,255]:[255,0,0,255])
+    assert.deepEqual(rgb(17),dark?[255,255,0,255]:[0,255,0,255])
+    const doc=read()
+    assert.equal(doc.library.theme,dark?"dark":"light")
+    assert.ok(doc.objects.every((o,i)=>o.appearance[0].color===(dark?
+      ["rgba(0, 0, 255, 1)","rgba(255, 255, 0, 1)"]:["rgba(255, 0, 0, 1)","rgba(0, 255, 0, 1)"])[i%2]))
+  }
+  verify(false)
+  assert.ok(editor.styleAction({action:"theme",theme:"dark"}))
+  verify(true)
+  assert.ok(editor.styleAction({action:"rename",id:"b",name:"Accent"}))
+  key("KeyZ",{metaKey:true})
+  verify(true)
+  key("KeyZ",{metaKey:true})
+  verify(false)
+  key("KeyZ",{metaKey:true,shiftKey:true})
+  verify(true)
+  assert.ok(editor.styleAction({action:"theme",theme:"light"}))
+  verify(false)
 })

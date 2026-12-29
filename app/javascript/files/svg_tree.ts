@@ -69,7 +69,7 @@ const xlink="http://www.w3.org/1999/xlink"
 
 // Traverse the expanded tree in paint order. Only the current chain of
 // references is active, so sibling uses of the same symbol remain independent.
-export async function svgTree(xml:XMLDocument,ctx:Context,{signal,limits,progress}:Parameters<ImportAdapter["prepare"]>[1]){
+export async function svgTree(xml:XMLDocument,ctx:Context,{signal,limits,progress,metrics}:Parameters<ImportAdapter["prepare"]>[1]){
   const {objects,nextId,warn,convert,emit}=ctx
   const root=xml.documentElement
   const ids=ctx.ids ?? new Map<string,Element>()
@@ -133,6 +133,7 @@ export async function svgTree(xml:XMLDocument,ctx:Context,{signal,limits,progres
     if(ref!=="none") emit(()=>{start=objects.length})
     yield* content(el,matrix,size,depth,style,parentId,use)
     if(ref==="none") return
+    const resolving=metrics && performance.now()
     const id=ref.match(/^url\(\s*["']?#([^"')\s]+)["']?\s*\)$/i)?.[1]
     const clip=id && ids.get(id)
     if(!clip || clip.localName!=="clipPath"){
@@ -156,6 +157,10 @@ export async function svgTree(xml:XMLDocument,ctx:Context,{signal,limits,progres
       size={width:1,height:1}
     }
     const group:GroupObject={type:"group",id:nextId(),name:"Clip",parentId,center:new Point(),width:1,height:1,rotation:0}
+    if(metrics){
+      metrics.clipCount=(metrics.clipCount ?? 0)+1
+      metrics.clipResolveMs=(metrics.clipResolveMs ?? 0)+performance.now()-resolving!
+    }
     let maskStart=0
     emit(()=>{maskStart=objects.length})
     active.add(clip)
@@ -169,10 +174,12 @@ export async function svgTree(xml:XMLDocument,ctx:Context,{signal,limits,progres
         for(let i=start;i<maskStart;i++) if(objects[i].parentId===parentId) objects[i].hidden=true
         return
       }
+      const grouping=metrics && performance.now()
       const mask=objects[maskStart]
       group.maskId=mask.id
       for(let i=start;i<maskStart;i++) if(objects[i].parentId===parentId) objects[i].parentId=group.id
       objects.splice(start,0,group)
+      if(metrics) metrics.clipGroupMs=(metrics.clipGroupMs ?? 0)+performance.now()-grouping!
     })
   }
   function* content(el:Element,matrix:DOMMatrix,size:Size,depth:number,style:Style,parentId?:string,use?:Element):Generator<boolean>{
@@ -280,7 +287,7 @@ export async function svgTree(xml:XMLDocument,ctx:Context,{signal,limits,progres
   progress?.("convert",0,ctx.total)
   for(const drain of visit(root,new DOMMatrix(),{width:300,height:150},1)){
     await ctx.flush(drain)
-    if(performance.now()-last>12){
+    if(performance.now()-last>8){
       progress?.("convert",count,count<ctx.total ? ctx.total : undefined)
       // Use a timer task so queued input and timers can run between batches.
       await new Promise(resolve=>setTimeout(resolve,0))

@@ -4,7 +4,7 @@ import { Fill, Stroke, type Appearance } from "@agasyanc/palka/appearance"
 import type { Canvas, CanvasKit, Paint, Path } from "canvaskit-wasm"
 import type { GroupObject, ImageAsset, VectorObject } from "./document"
 import { appearance, colorOf, layers, ink, readColor } from "./appearance"
-import { beginEffects } from "./effects"
+import { beginEffects, Effect } from "./effects"
 import { drawStroke, profileOutline, positionOf } from "./strokes"
 import { textureShader, isTexture } from "./texture"
 import { gradientFrame, isRamp, shader } from "./gradients"
@@ -127,25 +127,36 @@ export function importPainter(kit:CanvasKit){
   stroke.setStyle(kit.PaintStyle.Stroke)
   let previous:Stroke|undefined
   let alpha=-1
-  function draw(ctx:Canvas,item:VectorObject,paths:ReturnType<typeof pathCache>,version:object){
+  function draw(ctx:Canvas,item:VectorObject,paths:ReturnType<typeof pathCache>,version:object,atlas=false){
     const stack=item.appearance
-    if(!stack || stack.items.length>2 || item.paths.some(p=>p.widths?.length || p.nodes.length<2)) return false
+    if(!stack || item.paths.some(p=>p.widths?.length || p.nodes.length<2)) return false
+    if(atlas ? stack.items.length!==3 || !(stack.items[2] instanceof Effect) : stack.items.length>2) return false
     const [base,line]=stack.items
-    if(!(base instanceof Fill) || !base.visible || base.blendMode!=="normal" || !isRamp(base.paint)) return false
+    if(!(base instanceof Fill) || !base.visible || base.blendMode!=="normal") return false
+    if(atlas ? base.paint.kind!=="solid" : !isRamp(base.paint)) return false
     if(line && (!(line instanceof Stroke) || !line.visible || line.blendMode!=="normal" ||
         line.paint.kind!=="solid" || line.dash.length || positionOf(line,item)!=="center")) return false
-    const path=paths.get(item,version)
+    const path=atlas ? paths.nativePath(item,version) : paths.get(item,version)
     if(!path) return false
-    const gradient=shader(kit,base.paint,gradientFrame(item))
-    if(!gradient) return false
-    try{
-      if(alpha!==base.opacity){
-        alpha=base.opacity
-        fill.setColor(kit.Color(255,255,255,alpha))
-      }
-      fill.setShader(gradient)
+    if(isRamp(base.paint)){
+      const gradient=shader(kit,base.paint,gradientFrame(item))
+      if(!gradient) return false
+      try{
+        if(alpha!==base.opacity){
+          alpha=base.opacity
+          fill.setColor(kit.Color(255,255,255,alpha))
+        }
+        fill.setShader(gradient)
+        ctx.drawPath(path,fill)
+      }finally{gradient.delete()}
+    }else{
+      if(alpha!==-1) fill.setShader(null)
+      alpha=-1
+      const color=colorOf(base)
+      fill.setColor(kit.Color(...color.toArray()))
+      if(base.opacity!==1) fill.setAlphaf(color.alpha*base.opacity)
       ctx.drawPath(path,fill)
-    }finally{gradient.delete()}
+    }
     if(line instanceof Stroke){
       if(!previous || previous.width!==line.width || previous.cap!==line.cap || previous.join!==line.join ||
           previous.miterLimit!==line.miterLimit || previous.opacity!==line.opacity ||

@@ -132,13 +132,17 @@ export function svgPaints(xml:XMLDocument,ids:Map<string,Element>,warn:Warn,limi
     return result
   }
 
-  const definitions=new Map<Element,{attrs:Map<string,string>,stops:Stop[]}>()
+  // Read only gradient properties. Iterating NamedNodeMap materializes
+  // an Attr wrapper for each id, href and unrelated metadata attribute.
+  const coordinates=["gradientUnits","x1","x2","y1","y2","cx","cy","fx","fy","r"]
+  const gradientKeys=[...coordinates,"fr","spreadMethod","gradientTransform"]
+  const definitions=new Map<Element,{attrs:Record<string,string>,stops:Stop[]}>()
   const palettes=new WeakMap<Element,Stop[]>()
   let totalStops=0
   function definition(el:Element){
     const cached=definitions.get(el)
     if(cached) return cached
-    const attrs=new Map<string,string>()
+    const attrs:Record<string,string>={}
     const seen=new Set<Element>()
     let source:Element|undefined
     let node:Element|undefined=el
@@ -146,7 +150,10 @@ export function svgPaints(xml:XMLDocument,ids:Map<string,Element>,warn:Warn,limi
       if(seen.has(node)) throw new InvalidSVG("cycle","Circular SVG gradient reference.")
       seen.add(node)
       limit(seen.size>limits.depth)
-      for(const attr of node.attributes) if(!attrs.has(attr.name)) attrs.set(attr.name,attr.value)
+      for(const key of gradientKeys) if(attrs[key]===undefined){
+        const value=node.getAttribute(key)
+        if(value!==null) attrs[key]=value
+      }
       if(!source && node.childElementCount && Array.from(node.children).some(child=>child.localName==="stop")) source=node
       const href:string|null=node.getAttribute("href") ?? node.getAttributeNS("http://www.w3.org/1999/xlink","href")
       if(!href) break
@@ -186,15 +193,12 @@ export function svgPaints(xml:XMLDocument,ids:Map<string,Element>,warn:Warn,limi
     if(!stops.length) return
     const last=()=>new SolidPaint(stops.at(-1)!.color)
     if(stops.length===1) return {input:undefined,paint:last}
-    if((attrs.get("spreadMethod") ?? "pad")!=="pad") warn("gradient spread",el,"approximation")
-    const input:RampInput={linear:el.localName==="linearGradient",attrs:{}}
-    for(const key of ["gradientUnits","x1","x2","y1","y2","cx","cy","fx","fy","r"]){
-      if(attrs.has(key)) input.attrs[key]=attrs.get(key)!
-    }
-    if(!input.linear && length(attrs.get("fr") ?? "0",1)) warn("gradient inner radius",el,"approximation")
-    if(attrs.has("gradientTransform")){
+    if((attrs.spreadMethod ?? "pad")!=="pad") warn("gradient spread",el,"approximation")
+    const input:RampInput={linear:el.localName==="linearGradient",attrs}
+    if(!input.linear && length(attrs.fr ?? "0",1)) warn("gradient inner radius",el,"approximation")
+    if(attrs.gradientTransform!==undefined){
       const proxy=document.createElementNS("http://www.w3.org/2000/svg","g")
-      proxy.setAttribute("transform",attrs.get("gradientTransform")!)
+      proxy.setAttribute("transform",attrs.gradientTransform)
       const t=proxy.transform.baseVal.consolidate()
       if(t){
         const {a,b,c,d,e,f}=t.matrix
@@ -224,6 +228,11 @@ export function svgPaints(xml:XMLDocument,ids:Map<string,Element>,warn:Warn,limi
     return previous={fixed,width:style["stroke-width"],cap:style["stroke-linecap"],join:style["stroke-linejoin"],
       miter:style["stroke-miterlimit"],dash:style["stroke-dasharray"],offset:style["stroke-dashoffset"]}
   }
+  // The worker shares resolved stroke parameters within a batch. Palka
+  // layers are immutable, so adjacent matching strokes need one stack item.
+  let previousLine:PaintResult["line"]
+  let sharedStroke:EditorStroke|undefined
+  const solids=new WeakMap<Color,SolidPaint>()
   function plan(el:Element,style:Style,matrix:DOMMatrix,size:Size){
     const plain=style.stroke==="none" && style.fill===ink && style["fill-opacity"]==="1" && style.alpha===1
     const interior=plain ? undefined : ramp(style.fill)
@@ -240,7 +249,12 @@ export function svgPaints(xml:XMLDocument,ids:Map<string,Element>,warn:Warn,limi
         value=match[2] || "none"
       }
       if(/^url\(/i.test(value)){warn("external paint",el);return}
-      if(value!=="none") return new SolidPaint(color(value,style,el))
+      if(value!=="none"){
+        const c=color(value,style,el)
+        let solid=solids.get(c)
+        if(!solid) solids.set(c,solid=new SolidPaint(c))
+        return solid
+      }
     }
     function apply(item:VectorObject,computed?:PaintResult){
       item.evenOdd=style["fill-rule"]==="evenodd"
@@ -255,10 +269,15 @@ export function svgPaints(xml:XMLDocument,ids:Map<string,Element>,warn:Warn,limi
       if(fill && stroke && style.alpha<1) item.compositeOpacity=style.alpha
       if(fill) layers.push(new Fill({id:"fill",paint:fill,opacity:result.fillAlpha*alpha}))
       if(stroke && result.line){
-        const {approximate,...line}=result.line
-        if(approximate) warn("nonuniform stroke scale",el,"approximation")
-        layers.push(new EditorStroke({id:"stroke",paint:stroke,...line,opacity:result.strokeAlpha*alpha}))
-        item.width=line.width
+        if(result.line.approximate) warn("nonuniform stroke scale",el,"approximation")
+        const opacity=result.strokeAlpha*alpha
+        if(!sharedStroke || previousLine!==result.line || sharedStroke.paint!==stroke || sharedStroke.opacity!==opacity){
+          previousLine=result.line
+          const {approximate,...line}=result.line
+          sharedStroke=new EditorStroke({id:"stroke",paint:stroke,...line,opacity})
+        }
+        layers.push(sharedStroke)
+        item.width=result.line.width
       }
       if(style["paint-order"].startsWith("stroke")) layers.reverse()
       if(!stroke && fill instanceof SolidPaint && fill.color.toHexString()===ink &&
